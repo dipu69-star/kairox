@@ -365,6 +365,18 @@
       .mini-item .mt { font-weight: 600; overflow-wrap: anywhere; }
       .mini-item .mm { color: var(--text-faint); font-size: .76rem; overflow-wrap: anywhere; }
 
+      /* ---------- Community management upgrade: polls / leaderboard / roles ---------- */
+      .poll-box { margin-top: .55rem; display: flex; flex-direction: column; gap: .45rem; max-width: 34rem; }
+      .poll-row .poll-head { display: flex; justify-content: space-between; gap: .8rem; font-size: .82rem; color: var(--text-dim); }
+      .poll-track { height: .5rem; background: var(--bg-input); border-radius: 999px; overflow: hidden; margin-top: .2rem; }
+      .poll-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+      .item.flash { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .lb-rank { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--bg-input); border: 1px solid var(--line); font-weight: 800; font-size: .85rem; flex: none; }
+      .lb-rank.gold { background: rgba(232,179,75,.16); border-color: var(--gold); color: var(--gold); }
+      .lb-rank.silver { background: rgba(192,199,214,.12); border-color: #c0c7d6; color: #c0c7d6; }
+      .lb-rank.bronze { background: rgba(205,127,50,.14); border-color: #cd7f32; color: #e0a266; }
+      .lb-flex { display: flex; gap: .7rem; align-items: center; }
+
       .muted { color: var(--text-faint); font-size: .82rem; }
       .list-item {
         display: flex; justify-content: space-between; align-items: center; gap: 1rem;
@@ -427,7 +439,7 @@
       <aside class="sidebar">
         <div>
           <div class="brand"><span class="mark">Kai<em>Rox</em></span><span class="tag">Admin 2.0</span></div>
-          <p class="side-user"><strong id="user-email">—</strong><span id="user-uid"></span></p>
+          <p class="side-user"><strong id="user-email">—</strong><span id="user-uid"></span> <span id="user-role" class="badge hot hidden">Moderator</span></p>
         </div>
                 <nav class="nav" id="main-nav" aria-label="Catalog sections">
           <button type="button" data-section="dashboard" class="active"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="nav-name">Dashboard</span></span></button>
@@ -1295,6 +1307,8 @@
           </div>
           <div class="card">
             <h3 style="margin-top:0">Registered users</h3>
+            <p class="muted" style="margin-top:0">Panel badges — not yet shown in the app. Badges are computed from real activity loaded by this panel.</p>
+            <p class="muted" id="st-badges-status" style="margin-top:0"></p>
             <div class="list" id="st-userlist"></div>
           </div>
         </section>
@@ -1310,6 +1324,7 @@
             <button type="button" id="cm-tab-posts" class="active">Posts</button>
             <button type="button" id="cm-tab-comments">Comments</button>
             <button type="button" id="cm-tab-reports">Reports</button>
+            <button type="button" id="cm-tab-leaderboard">Leaderboard</button>
           </div>
 
           <div id="cm-panel-posts">
@@ -1327,6 +1342,9 @@
                 <option value="poll">Poll</option>
                 <option value="matchup">Matchup</option>
                 <option value="tier_list">Tier list</option>
+              </select>
+              <select id="cm-author" aria-label="Filter posts by author">
+                <option value="">All authors</option>
               </select>
               <button type="button" class="btn" id="cm-reload">Reload posts</button>
             </div>
@@ -1357,15 +1375,35 @@
 
           <div id="cm-panel-reports" class="hidden">
             <div class="toolbar">
-              <select id="cm-rep-filter" aria-label="Filter reports by status">
-                <option value="">All statuses</option>
-                <option value="pending">Pending</option>
-                <option value="resolved">Resolved</option>
-                <option value="dismissed">Dismissed</option>
-              </select>
+              <div class="chips" id="cm-rep-chips" style="margin-bottom:0">
+                <button type="button" class="chip active" data-repstatus="">All · <span data-repcount="">0</span></button>
+                <button type="button" class="chip" data-repstatus="pending">Pending · <span data-repcount="pending">0</span></button>
+                <button type="button" class="chip" data-repstatus="resolved">Resolved · <span data-repcount="resolved">0</span></button>
+                <button type="button" class="chip" data-repstatus="dismissed">Dismissed · <span data-repcount="dismissed">0</span></button>
+              </div>
               <button type="button" class="btn" id="cm-rep-reload">Reload reports</button>
             </div>
             <div class="list" id="cm-report-list"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
+          </div>
+
+          <div id="cm-panel-leaderboard" class="hidden">
+            <p class="hint" id="cm-lb-note" style="margin-top:0">Open this tab to compute the leaderboard from the loaded community data.</p>
+            <div class="card">
+              <h3 style="margin-top:0">Top posters</h3>
+              <div class="list" id="cm-lb-posters"></div>
+            </div>
+            <div class="card">
+              <h3 style="margin-top:0">Most upvoted authors</h3>
+              <div class="list" id="cm-lb-upvoted"></div>
+            </div>
+            <div class="card">
+              <h3 style="margin-top:0">Most active commenters</h3>
+              <p class="hint" id="cm-lb-comments-note" style="margin-top:0"></p>
+              <div class="list" id="cm-lb-commenters"></div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn" id="cm-lb-reload">Reload leaderboard</button>
+            </div>
           </div>
         </section>
 
@@ -1375,7 +1413,7 @@
             <h2>Notifications</h2>
             <p>Send an in-app announcement to all registered users or to one user. Announcements appear in the app's notification inbox (bell). Messages are limited to 120 characters, like every notification preview.</p>
           </div>
-          <div class="card">
+          <div class="card" id="nt-send-card">
             <h3>Send announcement</h3>
             <div class="form-grid">
               <div class="field span-2">
@@ -1511,6 +1549,12 @@
           <div class="card">
             <h3>Admin activity log</h3>
             <p class="hint" style="margin-top:0">The latest moderation and management actions recorded by this panel (newest first).</p>
+            <div class="toolbar">
+              <input id="sy-log-q" class="search-input" type="search" placeholder="Filter by action, target, detail or admin…" aria-label="Filter admin log" />
+              <select id="sy-log-actor" aria-label="Filter admin log by admin">
+                <option value="">All admins</option>
+              </select>
+            </div>
             <div class="list" id="sy-log"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
             <div class="form-actions">
               <button type="button" class="btn" id="sy-log-reload">Reload log</button>
@@ -1985,10 +2029,12 @@
           const now = new Date();
           const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
           const weekAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
-          const [uSnap, iSnap, bSnap] = await Promise.all([
+          let postErr = null;
+          const [uSnap, iSnap, bSnap, postSnap] = await Promise.all([
             db.collection("users").orderBy("createdAt", "desc").limit(500).get(),
             db.collection("installs").limit(5000).get(),
-            db.collection("blockedUsers").get().catch(() => null)
+            db.collection("blockedUsers").get().catch(() => null),
+            db.collection("posts").orderBy("createdAt", "desc").limit(500).get().catch((e) => { postErr = e; return null; })
           ]);
           const blockedIds = new Set();
           if (bSnap) bSnap.forEach((d) => blockedIds.add(d.id));
@@ -2012,11 +2058,28 @@
           });
           $("st-today").textContent = today;
           $("st-week").textContent = week;
+          // Panel badges, computed from real loaded data only (see the caption above the list).
+          const postCounts = new Map();
+          if (postSnap) postSnap.forEach((d) => { const a = (d.data() || {}).authorId; if (a) postCounts.set(a, (postCounts.get(a) || 0) + 1); });
+          let earliestJoin = null;
+          rows.forEach((r) => { if (r.created && (!earliestJoin || r.created < earliestJoin)) earliestJoin = r.created; });
+          const badgesFor = (r) => {
+            const b = [];
+            if (postSnap && (postCounts.get(r.id) || 0) >= 10) b.push("Top Poster");
+            if (earliestJoin && r.created && r.created.getTime() <= earliestJoin.getTime() + 30 * 24 * 3600 * 1000) b.push("Early Member");
+            return b.length ? '<div class="badges">' + b.map((t) => '<span class="badge on">' + t + "</span>").join("") + "</div>" : "";
+          };
+          const bStatus = $("st-badges-status");
+          if (bStatus) {
+            if (!postSnap) bStatus.textContent = "User badges unavailable: " + humanError(postErr);
+            else if (postSnap.size >= 500) bStatus.textContent = "Badge post counts are based on the newest 500 posts (the cap was reached).";
+            else bStatus.textContent = "";
+          }
           const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
           $("st-userlist").innerHTML = rows.length
-            ? rows.map((r) => `<div class="list-item"><div><strong>${esc(r.name)}</strong>${r.blocked ? ' <span style="color:#e5484d;font-weight:700">· BLOCKED</span>' : ""}<div class="muted">${esc(r.email)}${r.created ? " · joined " + r.created.toLocaleDateString() : ""}</div><div class="muted" id="act-${esc(r.id)}"></div></div><div><button type="button" class="btn" data-activity="${esc(r.id)}">Activity</button> ${r.blocked
+            ? rows.map((r) => `<div class="list-item"><div><strong>${esc(r.name)}</strong>${r.blocked ? ' <span style="color:#e5484d;font-weight:700">· BLOCKED</span>' : ""}<div class="muted">${esc(r.email)}${r.created ? " · joined " + r.created.toLocaleDateString() : ""}</div>${badgesFor(r)}<div class="muted" id="act-${esc(r.id)}"></div></div><div><button type="button" class="btn" data-activity="${esc(r.id)}">Activity</button>${currentRole === "moderator" ? "" : " " + (r.blocked
               ? `<button type="button" class="btn" data-unblock="${esc(r.id)}" data-name="${esc(r.name)}">Unblock</button>`
-              : `<button type="button" class="btn" data-block="${esc(r.id)}" data-name="${esc(r.name)}" data-email="${esc(r.email)}">Block</button>`}</div></div>`).join("")
+              : `<button type="button" class="btn" data-block="${esc(r.id)}" data-name="${esc(r.name)}" data-email="${esc(r.email)}">Block</button>`)}</div></div>`).join("")
             : '<p class="muted">No registered users yet.</p>';
           status.textContent = "Updated " + now.toLocaleTimeString() + ".";
           statsLoaded = true;
@@ -2030,6 +2093,7 @@
         const blockBtn = e.target.closest("button[data-block]");
         const unblockBtn = e.target.closest("button[data-unblock]");
         if (!blockBtn && !unblockBtn) return;
+        if (currentRole === "moderator") return; // moderators cannot block/unblock (buttons are hidden for them too)
         const titleEl = $("confirm-title"), yesEl = $("confirm-yes");
         const defTitle = titleEl.textContent, defYes = yesEl.textContent;
         try {
@@ -3401,17 +3465,19 @@
       const CM_PAGE_SIZE = 25;
       let cmPosts = [], cmPage = 0, cmLoaded = false;
       let cmComments = [], cmPostId = "";
-      let cmReports = [], cmReportsLoaded = false;
+      let cmReports = [], cmReportsLoaded = false, cmRepFilter = "";
       function cmShowTab(name) {
-        for (const t of ["posts", "comments", "reports"]) {
+        for (const t of ["posts", "comments", "reports", "leaderboard"]) {
           $("cm-tab-" + t).classList.toggle("active", t === name);
           $("cm-panel-" + t).classList.toggle("hidden", t !== name);
         }
         if (name === "reports" && !cmReportsLoaded) loadReports();
+        if (name === "leaderboard" && !cmLbLoaded) loadLeaderboard();
       }
       $("cm-tab-posts").addEventListener("click", () => cmShowTab("posts"));
       $("cm-tab-comments").addEventListener("click", () => cmShowTab("comments"));
       $("cm-tab-reports").addEventListener("click", () => cmShowTab("reports"));
+      $("cm-tab-leaderboard").addEventListener("click", () => cmShowTab("leaderboard"));
       document.querySelector('button[data-section="community"]').addEventListener("click", () => { if (!cmLoaded) loadCmPosts(); });
 
       async function loadCmPosts() {
@@ -3423,21 +3489,93 @@
           $("cm-cap").textContent = cmPosts.length >= 500
             ? "Showing the newest 500 posts (the cap was hit — older posts are not loaded)."
             : cmPosts.length + " post(s) loaded.";
+          fillCmAuthors();
           renderCmPosts();
         } catch (e) {
           $("cm-post-list").innerHTML = "";
           errToast(e);
         }
       }
+      function cmAuthorKey(p) { return p.authorId || ("name:" + (p.authorName || "Unknown")); }
+      function fillCmAuthors() {
+        const sel = $("cm-author");
+        if (!sel) return;
+        const prev = sel.value;
+        const seen = new Map();
+        cmPosts.forEach((p) => { const k = cmAuthorKey(p); if (!seen.has(k)) seen.set(k, p.authorName || "Unknown"); });
+        sel.innerHTML = '<option value="">All authors</option>' +
+          [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(v) + "</option>").join("");
+        if (seen.has(prev)) sel.value = prev;
+      }
       function cmFiltered() {
         const q = trimmed("cm-search").toLowerCase();
         const type = val("cm-type");
+        const author = val("cm-author");
         return cmPosts.filter((p) =>
           (!type || p.type === type) &&
+          (!author || cmAuthorKey(p) === author) &&
           (!q || String(p.title || "").toLowerCase().includes(q) || String(p.body || "").toLowerCase().includes(q) || String(p.authorName || "").toLowerCase().includes(q)));
+      }
+      /* Informational anti-spam signals, computed only from the loaded posts.
+         Badges never trigger any automatic action. */
+      function cmSpamInfo() {
+        const norm = (p) => (String(p.title || "") + "|" + String(p.body || "")).toLowerCase().replace(/\s+/g, " ").trim();
+        const dupCounts = new Map();
+        cmPosts.forEach((p) => {
+          const n = norm(p);
+          if (n === "|") return;
+          const k = cmAuthorKey(p) + "||" + n;
+          dupCounts.set(k, (dupCounts.get(k) || 0) + 1);
+        });
+        const byAuthor = new Map();
+        cmPosts.forEach((p) => {
+          const t = tsDate(p.createdAt);
+          if (!t) return;
+          const k = cmAuthorKey(p);
+          if (!byAuthor.has(k)) byAuthor.set(k, []);
+          byAuthor.get(k).push(t.getTime());
+        });
+        const highFreq = new Set();
+        const DAY = 24 * 3600 * 1000;
+        byAuthor.forEach((times, k) => {
+          times.sort((a, b) => a - b);
+          let j = 0;
+          for (let i = 0; i < times.length; i++) {
+            while (times[i] - times[j] > DAY) j++;
+            if (i - j + 1 >= 5) { highFreq.add(k); break; }
+          }
+        });
+        return {
+          isDup: (p) => { const n = norm(p); return n !== "|" && (dupCounts.get(cmAuthorKey(p) + "||" + n) || 0) > 1; },
+          isHighFreq: (p) => highFreq.has(cmAuthorKey(p))
+        };
+      }
+      function cmPollRow(label, count, pct) {
+        return '<div class="poll-row"><div class="poll-head"><span>' + esc(label) + "</span><span>" + count + " · " + pct + '%</span></div><div class="poll-track"><div class="poll-fill" style="width:' + pct + '%"></div></div></div>';
+      }
+      function cmPollHtml(p) {
+        if (p.type === "poll" && Array.isArray(p.pollOptions) && p.pollOptions.length) {
+          const counts = p.pollOptions.map((_, i) => Number(p["pollCount" + i]) || 0);
+          const total = counts.reduce((a, b) => a + b, 0);
+          return '<div class="poll-box">' + p.pollOptions.map((o, i) => {
+            const label = typeof o === "string" ? o : (o && (o.text || o.label)) || ("Option " + (i + 1));
+            return cmPollRow(label, counts[i], total ? Math.round(counts[i] / total * 100) : 0);
+          }).join("") + '<div class="item-meta">Total votes: ' + total + "</div></div>";
+        }
+        if (p.type === "matchup") {
+          const a = Number(p.votesA) || 0, b = Number(p.votesB) || 0, total = a + b;
+          const pa = total ? Math.round(a / total * 100) : 0;
+          const pb = total ? 100 - pa : 0;
+          return '<div class="poll-box">' +
+            cmPollRow(p.optionA || "Option A", a, pa) +
+            cmPollRow(p.optionB || "Option B", b, pb) +
+            '<div class="item-meta">Total votes: ' + total + "</div></div>";
+        }
+        return "";
       }
       function renderCmPosts() {
         const list = cmFiltered();
+        const spam = cmSpamInfo();
         const pages = Math.max(1, Math.ceil(list.length / CM_PAGE_SIZE));
         if (cmPage >= pages) cmPage = pages - 1;
         const slice = list.slice(cmPage * CM_PAGE_SIZE, cmPage * CM_PAGE_SIZE + CM_PAGE_SIZE);
@@ -3447,11 +3585,14 @@
         $("cm-post-list").innerHTML = slice.length ? slice.map((p) => {
           const badgesHtml = '<span class="badge on">' + esc(p.type || "general") + "</span>" +
             (p.pinned ? ' <span class="badge hot">Pinned</span>' : "") +
-            (p.authorRole === "admin" ? ' <span class="badge hot">Admin author</span>' : "");
-          return '<article class="item">' + (p.posterUrl ? '<img class="thumb" src="' + esc(p.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+            (p.authorRole === "admin" ? ' <span class="badge hot">Admin author</span>' : "") +
+            (spam.isDup(p) ? ' <span class="badge err">Possible duplicate</span>' : "") +
+            (spam.isHighFreq(p) ? ' <span class="badge hot">High frequency</span>' : "");
+          return '<article class="item" id="cm-post-' + esc(p.id) + '">' + (p.posterUrl ? '<img class="thumb" src="' + esc(p.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
             '<div class="item-body"><div class="item-title">' + esc(p.title || "(untitled)") + '</div>' +
             '<div class="item-meta">' + esc(p.authorName || "Unknown") + " · " + esc(fmtDT(p.createdAt) || "") + " · ▲ " + (p.upCount || 0) + " · ▼ " + (p.downCount || 0) + " · 💬 " + (p.commentCount || 0) + "</div>" +
             '<div class="item-meta">' + esc(String(p.body || "").slice(0, 220)) + (String(p.body || "").length > 220 ? "…" : "") + "</div>" +
+            cmPollHtml(p) +
             '<div class="badges">' + badgesHtml + '</div><div class="item-meta">ID: ' + esc(p.id) + "</div></div>" +
             '<div class="item-actions"><button type="button" class="btn btn-small" data-cmpin="' + esc(p.id) + '">' + (p.pinned ? "Unpin" : "Pin") + "</button>" +
             '<button type="button" class="btn btn-small" data-cmcomments="' + esc(p.id) + '">Comments</button>' +
@@ -3460,6 +3601,28 @@
       }
       $("cm-search").addEventListener("input", () => { cmPage = 0; renderCmPosts(); });
       $("cm-type").addEventListener("change", () => { cmPage = 0; renderCmPosts(); });
+      $("cm-author").addEventListener("change", () => { cmPage = 0; renderCmPosts(); });
+      async function cmJumpToPost(postId) {
+        cmShowTab("posts");
+        if (!cmLoaded) await loadCmPosts();
+        $("cm-search").value = "";
+        $("cm-type").value = "";
+        $("cm-author").value = "";
+        const list = cmFiltered();
+        const idx = list.findIndex((p) => p.id === postId);
+        if (idx < 0) {
+          toast("That post is not in the loaded list — it may have been deleted, or it is older than the newest 500 posts.", "err");
+          return;
+        }
+        cmPage = Math.floor(idx / CM_PAGE_SIZE);
+        renderCmPosts();
+        const el = $("cm-post-" + postId);
+        if (el) {
+          el.scrollIntoView({ block: "center" });
+          el.classList.add("flash");
+          setTimeout(() => el.classList.remove("flash"), 2600);
+        }
+      }
       $("cm-prev").addEventListener("click", () => { if (cmPage > 0) { cmPage--; renderCmPosts(); } });
       $("cm-next").addEventListener("click", () => { cmPage++; renderCmPosts(); });
       $("cm-reload").addEventListener("click", loadCmPosts);
@@ -3582,27 +3745,58 @@
         }
       }
       function renderReports() {
-        const f = val("cm-rep-filter");
-        const list = cmReports.filter((r) => !f || (r.status || "pending") === f);
+        document.querySelectorAll("#cm-rep-chips .chip").forEach((ch) => {
+          const s = ch.dataset.repstatus;
+          const n = s === "" ? cmReports.length : cmReports.filter((r) => (r.status || "pending") === s).length;
+          const cEl = ch.querySelector("[data-repcount]");
+          if (cEl) cEl.textContent = n;
+          ch.classList.toggle("active", s === cmRepFilter);
+        });
+        const list = cmReports.filter((r) => !cmRepFilter || (r.status || "pending") === cmRepFilter);
         if (!cmReports.length) {
           $("cm-report-list").innerHTML = '<div class="empty"><p>No reports yet. Reports appear here when users report posts or comments from the app.</p></div>';
           return;
         }
+        const reporterKey = (r) => r.reporterId || r.userId || "";
         $("cm-report-list").innerHTML = list.length ? list.map((r) => {
           const status = r.status || "pending";
+          const rk = reporterKey(r);
+          const reporterCount = rk ? cmReports.filter((x) => reporterKey(x) === rk).length : 0;
+          const targetCount = cmReports.filter((x) => x.targetId && x.targetId === r.targetId).length;
+          const jumpBtn = r.targetType === "post" && r.targetId
+            ? '<button type="button" class="btn btn-small" data-repjump="' + esc(r.targetId) + '">View post</button>'
+            : (r.targetType === "comment" && r.postId
+              ? '<button type="button" class="btn btn-small" data-repcomments="' + esc(r.postId) + '">View comments</button>'
+              : "");
           return '<article class="item"><div class="item-body"><div class="item-title" style="font-size:.95rem">' + esc(r.reason || "(no reason given)") + "</div>" +
-            '<div class="item-meta">Target: ' + esc(r.targetType || "?") + " · " + esc(r.targetId || "?") + "</div>" +
-            '<div class="item-meta">Reported by: ' + esc(r.reporterName || r.reporterId || r.userId || "unknown") + " · " + esc(fmtDT(r.createdAt) || "") + "</div>" +
+            '<div class="item-meta">Target: ' + esc(r.targetType || "?") + " · " + esc(r.targetId || "?") + " · " + targetCount + " report(s) on this target (of those loaded)</div>" +
+            (r.targetType === "comment" && r.postId ? '<div class="item-meta">Post: ' + esc(r.postId) + "</div>" : "") +
+            '<div class="item-meta">Reported by: ' + esc(r.reporterName || r.reporterId || r.userId || "unknown") + " · " + esc(fmtDT(r.createdAt) || "") + (reporterCount ? " · Reporter: " + reporterCount + " report(s) filed (of those loaded)" : "") + "</div>" +
             (r.details ? '<div class="item-meta">' + esc(String(r.details).slice(0, 300)) + "</div>" : "") +
             '<div class="badges"><span class="badge ' + (status === "pending" ? "hot" : "on") + '">' + esc(status) + "</span></div></div>" +
-            '<div class="item-actions">' + (status === "pending"
+            '<div class="item-actions">' + jumpBtn + (status === "pending"
               ? '<button type="button" class="btn btn-small" data-represolve="' + esc(r.id) + '">Resolve</button><button type="button" class="btn btn-small btn-danger" data-repdismiss="' + esc(r.id) + '">Dismiss</button>'
               : "") + "</div></article>";
         }).join("") : emptyBox("No reports with this status.");
       }
-      $("cm-rep-filter").addEventListener("change", renderReports);
+      $("cm-rep-chips").addEventListener("click", (e) => {
+        const ch = e.target.closest("[data-repstatus]");
+        if (!ch) return;
+        cmRepFilter = ch.dataset.repstatus || "";
+        renderReports();
+      });
       $("cm-rep-reload").addEventListener("click", loadReports);
       $("cm-report-list").addEventListener("click", async (e) => {
+        const jump = e.target.closest("[data-repjump]");
+        if (jump) { cmJumpToPost(jump.dataset.repjump); return; }
+        const vc = e.target.closest("[data-repcomments]");
+        if (vc) {
+          cmPostId = vc.dataset.repcomments;
+          $("cm-post-id").value = cmPostId;
+          cmShowTab("comments");
+          loadCmComments();
+          return;
+        }
         const res = e.target.closest("[data-represolve]");
         const dis = e.target.closest("[data-repdismiss]");
         const btn = res || dis;
@@ -3621,6 +3815,72 @@
         } catch (err) { errToast(err); }
         btn.disabled = false;
       });
+
+      /* ---------------- community leaderboard ----------------
+         Computed entirely from data this panel already loads: the newest
+         500 posts, plus a clearly-stated sample of comments. No new
+         collections and no invented numbers. */
+      let cmLbLoaded = false;
+      const CM_LB_COMMENT_SAMPLE = 50;
+      function lbRow(i, name, detail) {
+        const medal = i === 0 ? " gold" : i === 1 ? " silver" : i === 2 ? " bronze" : "";
+        return '<article class="item"><div class="item-body"><div class="lb-flex"><span class="lb-rank' + medal + '">' + (i + 1) + '</span><div><div class="item-title" style="font-size:.95rem">' + esc(name) + '</div><div class="item-meta">' + esc(detail) + "</div></div></div></div></article>";
+      }
+      async function loadLeaderboard() {
+        const note = $("cm-lb-note");
+        try {
+          if (!cmLoaded) await loadCmPosts();
+          note.textContent = "Based on the latest " + cmPosts.length + " posts (cap: newest 500 posts).";
+          const byAuthor = new Map();
+          cmPosts.forEach((p) => {
+            const k = cmAuthorKey(p);
+            if (!byAuthor.has(k)) byAuthor.set(k, { name: p.authorName || "Unknown", posts: 0, score: 0 });
+            const a = byAuthor.get(k);
+            a.posts++;
+            a.score += (Number(p.upCount) || 0) - (Number(p.downCount) || 0);
+          });
+          const authors = [...byAuthor.values()];
+          const topPosters = [...authors].sort((x, y) => y.posts - x.posts).slice(0, 10);
+          const topUpvoted = [...authors].sort((x, y) => y.score - x.score).slice(0, 10);
+          $("cm-lb-posters").innerHTML = topPosters.length
+            ? topPosters.map((a, i) => lbRow(i, a.name, a.posts + " post(s)")).join("")
+            : emptyBox("No posts loaded yet.");
+          $("cm-lb-upvoted").innerHTML = topUpvoted.length
+            ? topUpvoted.map((a, i) => lbRow(i, a.name, "Net score " + a.score + " (upvotes − downvotes across their loaded posts)")).join("")
+            : emptyBox("No posts loaded yet.");
+          cmLbLoaded = true;
+        } catch (e) {
+          note.textContent = "Could not load the leaderboard: " + humanError(e);
+          return;
+        }
+        loadLbCommenters();
+      }
+      async function loadLbCommenters() {
+        const noteEl = $("cm-lb-comments-note");
+        const listEl = $("cm-lb-commenters");
+        try {
+          const sample = cmPosts.slice(0, CM_LB_COMMENT_SAMPLE);
+          noteEl.textContent = "Comment counts are sampled from the " + sample.length + " most recent posts — open a post's Comments tab for its full list.";
+          const counts = new Map();
+          await Promise.all(sample.map(async (p) => {
+            const snap = await db.collection("posts").doc(p.id).collection("comments").get();
+            snap.forEach((d) => {
+              const c = d.data() || {};
+              const k = c.authorId || ("name:" + (c.authorName || "Unknown"));
+              if (!counts.has(k)) counts.set(k, { name: c.authorName || "Unknown", n: 0 });
+              counts.get(k).n++;
+            });
+          }));
+          const arr = [...counts.values()].sort((x, y) => y.n - x.n).slice(0, 10);
+          listEl.innerHTML = arr.length
+            ? arr.map((a, i) => lbRow(i, a.name, a.n + " comment(s) in the sample")).join("")
+            : emptyBox("No comments in the sampled posts.");
+        } catch (e) {
+          noteEl.textContent = "Commenter ranking unavailable: " + humanError(e);
+          listEl.innerHTML = "";
+        }
+      }
+      $("cm-lb-reload").addEventListener("click", () => { cmLbLoaded = false; loadLeaderboard(); });
 
       /* ---------------- notifications (announcements) ---------------- */
       let ntUsers = null, ntSending = false;
@@ -4025,19 +4285,37 @@
         }
         loadAdminLog();
       }
+      let syLogDocs = [];
+      function renderAdminLog() {
+        const q = trimmed("sy-log-q").toLowerCase();
+        const actor = val("sy-log-actor");
+        const list = syLogDocs.filter((l) =>
+          (!actor || (l.actorUid || l.actorName || "") === actor) &&
+          (!q || String(l.action || "").toLowerCase().includes(q) || String(l.target || "").toLowerCase().includes(q) || String(l.actorName || "").toLowerCase().includes(q) || String(l.detail || "").toLowerCase().includes(q)));
+        $("sy-log").innerHTML = list.length ? list.map((l) =>
+          '<article class="item"><div class="item-body"><div class="item-title" style="font-size:.93rem">' + esc(l.action || "") + ' <span style="color:var(--text-faint);font-weight:500">' + esc(l.target || "") + "</span></div>" +
+          '<div class="item-meta">' + esc(l.actorName || l.actorUid || "") + " · " + esc(fmtDT(l.createdAt) || "") + "</div>" +
+          (l.detail ? '<div class="item-meta">' + esc(l.detail) + "</div>" : "") + "</div></article>"
+        ).join("") : emptyBox(syLogDocs.length ? "No log entries match the filter." : "No admin actions recorded yet. Actions taken in this panel (deletes, pins, blocks, announcements, imports…) will appear here.");
+      }
       async function loadAdminLog() {
         try {
           const snap = await db.collection("adminLogs").orderBy("createdAt", "desc").limit(50).get();
-          const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          $("sy-log").innerHTML = docs.length ? docs.map((l) =>
-            '<article class="item"><div class="item-body"><div class="item-title" style="font-size:.93rem">' + esc(l.action || "") + ' <span style="color:var(--text-faint);font-weight:500">' + esc(l.target || "") + "</span></div>" +
-            '<div class="item-meta">' + esc(l.actorName || l.actorUid || "") + " · " + esc(fmtDT(l.createdAt) || "") + "</div>" +
-            (l.detail ? '<div class="item-meta">' + esc(l.detail) + "</div>" : "") + "</div></article>"
-          ).join("") : emptyBox("No admin actions recorded yet. Actions taken in this panel (deletes, pins, blocks, announcements, imports…) will appear here.");
+          syLogDocs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const actors = new Map();
+          syLogDocs.forEach((l) => { const k = l.actorUid || l.actorName || ""; if (k && !actors.has(k)) actors.set(k, l.actorName || k); });
+          const sel = $("sy-log-actor");
+          const prev = sel.value;
+          sel.innerHTML = '<option value="">All admins</option>' +
+            [...actors.entries()].map(([k, v]) => '<option value="' + esc(k) + '">' + esc(v) + "</option>").join("");
+          if (actors.has(prev)) sel.value = prev;
+          renderAdminLog();
         } catch (e) {
           $("sy-log").innerHTML = '<div class="empty"><p>Admin log is not available yet (collection not enabled).</p><p class="hint">' + esc(humanError(e)) + "</p></div>";
         }
       }
+      $("sy-log-q").addEventListener("input", renderAdminLog);
+      $("sy-log-actor").addEventListener("change", renderAdminLog);
       document.querySelector('button[data-section="system"]').addEventListener("click", () => { if (!sysLoaded) loadSystem(); });
       $("sy-refresh").addEventListener("click", loadSystem);
       $("sy-log-reload").addEventListener("click", loadAdminLog);
@@ -4054,6 +4332,51 @@
         }
         $("sy-backup").disabled = false;
       });
+
+      /* ---------------- role gating ----------------
+         ONE place decides what a signed-in staff member can see.
+         Roles come from the `role` field of the user's own admins/{uid}
+         doc: "moderator" = community staff; anything else (including a
+         missing field on an existing doc) = full "admin".
+         Moderators keep: Dashboard, Community, Users (view + Activity,
+         no Block/Unblock), Notifications history (no send form) and the
+         System activity log. Everything else is hidden. If the role read
+         fails, we default to the least-privilege moderator view. */
+      let currentRole = "admin";
+      const MOD_HIDDEN_SECTIONS = ["quick", "anime", "genres", "seasons", "episodes", "subtitles", "assets", "discovery", "schedule", "import", "appupdate"];
+      async function applyRole() {
+        let role = "admin";
+        try {
+          const u = auth.currentUser;
+          if (!u) return;
+          const snap = await db.collection("admins").doc(u.uid).get();
+          const r = snap.exists ? (snap.data() || {}).role : null;
+          role = r === "moderator" ? "moderator" : "admin";
+        } catch (e) {
+          role = "moderator";
+          toast("Could not read your staff role, so the restricted moderator view is shown. " + humanError(e), "err");
+        }
+        currentRole = role;
+        const mod = role === "moderator";
+        for (const s of MOD_HIDDEN_SECTIONS) {
+          const navBtn = document.querySelector('#main-nav button[data-section="' + s + '"]');
+          if (navBtn) navBtn.classList.toggle("hidden", mod);
+          const sec = $("section-" + s);
+          if (sec) sec.classList.toggle("hidden", mod);
+        }
+        const roleBadge = $("user-role");
+        if (roleBadge) roleBadge.classList.toggle("hidden", !mod);
+        const sendCard = $("nt-send-card");
+        if (sendCard) sendCard.classList.toggle("hidden", mod);
+        if (mod) {
+          const visible = document.querySelector(".section:not(.hidden)");
+          if (visible && MOD_HIDDEN_SECTIONS.includes(visible.id.replace("section-", ""))) {
+            document.querySelectorAll(".section").forEach((s) => s.classList.add("hidden"));
+            $("section-dashboard").classList.remove("hidden");
+            document.querySelectorAll("#main-nav button").forEach((b) => b.classList.toggle("active", b.dataset.section === "dashboard"));
+          }
+        }
+      }
 
       /* ---------------- auth ---------------- */
       function showView(name) {
@@ -4122,6 +4445,7 @@
         $("user-email").textContent = displayName(user);
         $("user-uid").textContent = user.uid;
         showView("view-panel");
+        await applyRole();
         if (!panelLoaded) {
           panelLoaded = true;
           await loadAll();
