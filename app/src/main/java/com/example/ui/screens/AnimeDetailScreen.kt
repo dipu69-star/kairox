@@ -77,6 +77,7 @@ import com.example.data.model.WatchHistoryEntry
 import com.example.data.model.WatchlistStatus
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
+import com.example.ui.components.AnimeMetaBadge
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.formatDurationMs
@@ -277,6 +278,12 @@ fun AnimeDetailScreen(
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                 )
                                             }
+                                        }
+                                        if (anime.type.isNotBlank()) {
+                                            AnimeMetaBadge(text = anime.type)
+                                        }
+                                        if (anime.ageRating.isNotBlank()) {
+                                            AnimeMetaBadge(text = anime.ageRating)
                                         }
                                     }
                                 }

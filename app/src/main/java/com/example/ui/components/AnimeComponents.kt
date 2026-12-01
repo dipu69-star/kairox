@@ -207,6 +207,31 @@ fun SectionHeader(
     }
 }
 
+/**
+ * Outlined badge for panel-provided catalog metadata (format type such as TV/ONA/Movie,
+ * or an age rating such as R / PG-13). Callers must only render it when the underlying
+ * field is non-blank — the badge is never derived from other data.
+ */
+@Composable
+fun AnimeMetaBadge(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        color = Color(0xCC070B14),
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, AnifamCyan.copy(alpha = 0.7f))
+    ) {
+        Text(
+            text = text.uppercase(Locale.US),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = AnifamCyan,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+        )
+    }
+}
+
 @Composable
 fun AnimePosterCard(
     anime: Anime,
@@ -233,6 +258,14 @@ fun AnimePosterCard(
                     contentDescription = "${anime.title} poster",
                     modifier = Modifier.fillMaxSize()
                 )
+                if (anime.type.isNotBlank()) {
+                    AnimeMetaBadge(
+                        text = anime.type,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp)
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

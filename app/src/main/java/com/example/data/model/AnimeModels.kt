@@ -45,6 +45,10 @@ data class Anime(
     val bannerUrl: String = "",
     val releaseYear: Long = 0L,
     val status: String = "ongoing",
+    // Optional catalog metadata written by the admin panel (Phase 3). Blank = not set;
+    // badges render only when these are populated. Never derived from other fields.
+    val type: String = "",
+    val ageRating: String = "",
     val rating: Double = 0.0,
     val popularityScore: Long = 0L,
     val episodeCount: Long = 0L,
