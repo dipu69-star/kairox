@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -84,9 +85,11 @@ import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.TrendingScreen
 import com.example.ui.screens.WatchHistoryScreen
 import com.example.ui.screens.WatchlistScreen
+import com.example.data.remote.BlockCheck
 import com.example.data.remote.CommunityRepository
 import com.example.data.remote.InstallHeartbeat
 import com.example.ui.components.AppUpdateGate
+import com.example.ui.screens.BlockedScreen
 import com.example.ui.screens.CommunityScreen
 import com.example.ui.screens.PostComposerScreen
 import com.example.ui.screens.PostDetailScreen
@@ -147,6 +150,31 @@ fun AnifamRootApp(
         }
     }
 
+    // Admin block gate (1.4.3): whenever the signed-in account changes
+    // (app start with a persisted session, fresh sign-in, sign-out),
+    // one-shot-check blockedUsers/{uid}. The check runs from the root,
+    // concurrently with the splash/onboarding steps, so by the time the
+    // main shell would show it has normally resolved. While it is
+    // unresolved for a signed-in user the shell is NOT composed (see
+    // the EntryStep.Main branch below), so no signed-in surface is
+    // reachable before the verdict. BlockCheck fails open on network
+    // errors and nothing is persisted, so a failed check is retried on
+    // the next app start / sign-in rather than locking anyone out.
+    var blockGate by remember { mutableStateOf<BlockGate>(BlockGate.Checking) }
+    LaunchedEffect(currentUser?.uid) {
+        val user = currentUser
+        if (user == null) {
+            blockGate = BlockGate.Clear
+        } else {
+            blockGate = BlockGate.Checking
+            blockGate = if (BlockCheck.isBlocked(context, user.uid)) {
+                BlockGate.Blocked(user.email.orEmpty())
+            } else {
+                BlockGate.Clear
+            }
+        }
+    }
+
     // Entry flow: splash -> (first-run onboarding) -> main shell. The shell is
     // always available: signed-out users browse and watch as guests, and
     // sign-in is optional (offered from Profile and the personal-list screens).
@@ -168,19 +196,52 @@ fun AnifamRootApp(
             }
         )
 
-        EntryStep.Main -> key(currentUser?.uid ?: "guest") {
-            AppShell(
-                currentUserId = currentUser?.uid ?: "",
-                isSignedIn = currentUser != null,
-                widthSizeClass = widthSizeClass,
-                preferencesDataStore = preferencesDataStore,
+        EntryStep.Main -> when {
+            // Blocked account: the blocked screen replaces the entire
+            // shell — AppShell is never composed, so there is no
+            // navigation graph (and no Back path) into Home/Community/
+            // Profile behind it.
+            currentUser != null && blockGate is BlockGate.Blocked -> BlockedScreen(
+                accountEmail = (blockGate as BlockGate.Blocked).email,
                 onSignedOut = { currentUser = Firebase.auth.currentUser }
             )
+
+            // Signed in but the block check has not resolved yet: hold
+            // on a plain loading screen instead of composing the shell.
+            currentUser != null && blockGate != BlockGate.Clear -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = AnifamCyan)
+            }
+
+            else -> key(currentUser?.uid ?: "guest") {
+                AppShell(
+                    currentUserId = currentUser?.uid ?: "",
+                    isSignedIn = currentUser != null,
+                    widthSizeClass = widthSizeClass,
+                    preferencesDataStore = preferencesDataStore,
+                    onSignedOut = { currentUser = Firebase.auth.currentUser }
+                )
+            }
         }
     }
 }
 
 private enum class EntryStep { Splash, Onboarding, Main }
+
+/**
+ * Verdict of the admin block check for the current account.
+ * [Checking] = no verdict yet (initial state, and while a check for a
+ * freshly changed account is in flight). [Clear] = guest, or a
+ * signed-in user whose blockedUsers/{uid} document does not exist (or
+ * whose check failed open). [Blocked] = the document exists.
+ */
+private sealed interface BlockGate {
+    data object Checking : BlockGate
+    data object Clear : BlockGate
+    data class Blocked(val email: String) : BlockGate
+}
 
 @Composable
 private fun AppShell(
