@@ -196,6 +196,10 @@ fun PlayerScreen(
     var showEpisodesSheet by remember { mutableStateOf(false) }
     var controlsTouchTick by remember { mutableIntStateOf(0) }
 
+    // Skip intro/outro (1.4): per-episode-view flags, reset when the episode changes.
+    var introSkipped by remember { mutableStateOf(false) }
+    var outroSkipped by remember { mutableStateOf(false) }
+
     // Phase 4 additions: resize mode (Fit), lock mode, gesture feedback, PiP.
     var resizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
     var controlsLocked by remember { mutableStateOf(false) }
@@ -534,6 +538,13 @@ fun PlayerScreen(
         }
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
+    }
+
+    // Skip intro/outro flags belong to one episode view; a new episode
+    // re-arms both buttons.
+    LaunchedEffect(state.episode?.id) {
+        introSkipped = false
+        outroSkipped = false
     }
 
     // Periodic position polling & Firestore watchHistory sync (every 10 seconds)
@@ -1076,6 +1087,62 @@ fun PlayerScreen(
                         }
                     }
 
+                    // Skip Intro / Skip Outro pills (1.4): rendered only
+                    // when the episode actually carries the timestamps —
+                    // no timestamps, no button. Sits bottom-right above
+                    // the seek row; hidden in PiP and in lock mode.
+                    if (!isInPip && !controlsLocked) {
+                        val skipEpisode = state.episode
+                        val introStartMs = skipEpisode?.introStartSec?.times(1000L)
+                        val introEndMs = skipEpisode?.introEndSec?.times(1000L)
+                        val outroStartMs = skipEpisode?.outroStartSec?.times(1000L)
+                        val inIntroRange = introStartMs != null && introEndMs != null &&
+                            introEndMs > introStartMs && !introSkipped &&
+                            currentPositionMs >= introStartMs && currentPositionMs < introEndMs
+                        val inOutroRange = outroStartMs != null && !outroSkipped &&
+                            durationMs > 0L &&
+                            currentPositionMs >= outroStartMs && currentPositionMs < durationMs
+                        if (inIntroRange && introEndMs != null) {
+                            SkipRangePill(
+                                label = "Skip Intro",
+                                onClick = {
+                                    introSkipped = true
+                                    exoPlayer.seekTo(introEndMs)
+                                    currentPositionMs = introEndMs
+                                    controlsTouchTick += 1
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(
+                                        end = 16.dp,
+                                        bottom = if (isFullscreen) 124.dp else 16.dp
+                                    )
+                                    .testTag("player_skip_intro_button")
+                            )
+                        } else if (inOutroRange) {
+                            SkipRangePill(
+                                label = if (state.nextEpisode != null) "Next Episode" else "Skip Outro",
+                                onClick = {
+                                    outroSkipped = true
+                                    // Seek to the very end so the existing
+                                    // STATE_ENDED / autoplay-next flow runs.
+                                    if (durationMs > 0L) {
+                                        exoPlayer.seekTo(durationMs)
+                                        currentPositionMs = durationMs
+                                    }
+                                    controlsTouchTick += 1
+                                },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(
+                                        end = 16.dp,
+                                        bottom = if (isFullscreen) 124.dp else 16.dp
+                                    )
+                                    .testTag("player_skip_outro_button")
+                            )
+                        }
+                    }
+
                     // Lock mode: the only affordance is the unlock button.
                     if (controlsLocked && controlsVisible && !isInPip) {
                         Box(
@@ -1507,6 +1574,39 @@ private fun VerticalLevelIndicator(
                     .fillMaxWidth()
                     .height((150f * clamped).dp)
                     .background(Color.White)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SkipRangePill(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = Color(0xCC0B1220),
+        border = BorderStroke(1.dp, AnifamCyan),
+        modifier = modifier
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.Filled.SkipNext,
+                contentDescription = null,
+                tint = AnifamCyan,
+                modifier = Modifier.size(18.dp)
             )
         }
     }

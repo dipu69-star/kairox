@@ -894,6 +894,18 @@
                   <input id="ep-durationSeconds" type="number" min="0" step="1" />
                 </div>
                 <div class="field">
+                  <label for="ep-introStartSec">Intro start (sec, optional — enables Skip Intro)</label>
+                  <input id="ep-introStartSec" type="number" min="0" step="1" />
+                </div>
+                <div class="field">
+                  <label for="ep-introEndSec">Intro end (sec, optional)</label>
+                  <input id="ep-introEndSec" type="number" min="0" step="1" />
+                </div>
+                <div class="field">
+                  <label for="ep-outroStartSec">Outro start (sec, optional — enables Skip Outro)</label>
+                  <input id="ep-outroStartSec" type="number" min="0" step="1" />
+                </div>
+                <div class="field">
                   <span class="flabel">Visibility</span>
                   <label class="check"><input id="ep-published" type="checkbox" /> Published</label>
                 </div>
@@ -1714,6 +1726,9 @@
         setV("ep-hlsUrl", ep.hlsUrl); setV("ep-videoUrl", ep.videoUrl);
         setV("ep-thumbnailUrl", ep.thumbnailUrl); setV("ep-synopsis", ep.synopsis);
         setV("ep-durationSeconds", ep.durationSeconds);
+        setV("ep-introStartSec", ep.introStartSec);
+        setV("ep-introEndSec", ep.introEndSec);
+        setV("ep-outroStartSec", ep.outroStartSec);
       }
       $("form-episode").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -1742,6 +1757,9 @@
           putOpt(payload, "thumbnailUrl", checkLen(optString("ep-thumbnailUrl"), "Thumbnail URL", 1000), isEdit);
           putOpt(payload, "synopsis", checkLen(optString("ep-synopsis"), "Synopsis", 3000), isEdit);
           putOpt(payload, "durationSeconds", optInt("ep-durationSeconds", "Duration", 0), isEdit);
+          putOpt(payload, "introStartSec", optInt("ep-introStartSec", "Intro start", 0), isEdit);
+          putOpt(payload, "introEndSec", optInt("ep-introEndSec", "Intro end", 0), isEdit);
+          putOpt(payload, "outroStartSec", optInt("ep-outroStartSec", "Outro start", 0), isEdit);
           if (isEdit) {
             payload.updatedAt = serverTimestamp();
             await db.collection("episodes").doc(editing.episodes.id).update(payload);

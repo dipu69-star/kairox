@@ -108,6 +108,9 @@ data class Episode(
     val hlsUrl: String = "",
     val videoUrl: String = "",
     val durationSeconds: Long = 0L,
+    val introStartSec: Long? = null,
+    val introEndSec: Long? = null,
+    val outroStartSec: Long? = null,
     val published: Boolean = true,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
