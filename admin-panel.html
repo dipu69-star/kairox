@@ -3275,7 +3275,7 @@
             ? "<tr><td>" + label + "</td><td>" + countToday(docs) + "</td><td>" + countSince(docs, 7) + "</td><td>" + countSince(docs, 30) + "</td></tr>"
             : "<tr><td>" + label + '</td><td colspan="3" style="color:var(--danger)">failed to load</td></tr>';
           $("db-period").innerHTML = '<table class="period-table"><tr><th></th><th>Today</th><th>Last 7 days</th><th>Last 30 days</th></tr>' +
-            row("New users", dashUsers) + row("New posts", dashPosts) +
+            (dashUsers === null && currentRole === "moderator" ? '<tr><td>New users</td><td colspan="3">Admin only</td></tr>' : row("New users", dashUsers)) + row("New posts", dashPosts) +
             row("New anime", cache.anime) + row("New episodes", cache.episodes) + "</table>";
         } catch (e) { $("db-period").innerHTML = '<span class="err" style="color:var(--danger)">' + esc(humanError(e)) + "</span>"; }
         // Charts
@@ -4343,7 +4343,7 @@
          System activity log. Everything else is hidden. If the role read
          fails, we default to the least-privilege moderator view. */
       let currentRole = "admin";
-      const MOD_HIDDEN_SECTIONS = ["quick", "anime", "genres", "seasons", "episodes", "subtitles", "assets", "discovery", "schedule", "import", "appupdate"];
+      const MOD_HIDDEN_SECTIONS = ["quick", "anime", "genres", "seasons", "episodes", "subtitles", "assets", "discovery", "schedule", "import", "appupdate", "stats", "notify"];
       async function applyRole() {
         let role = "admin";
         try {
@@ -4368,6 +4368,15 @@
         if (roleBadge) roleBadge.classList.toggle("hidden", !mod);
         const sendCard = $("nt-send-card");
         if (sendCard) sendCard.classList.toggle("hidden", mod);
+        // Users/installs data is admin-only in the rules, so hide those dashboard cards for moderators instead of showing load errors.
+        for (const statId of ["db-users", "db-devices"]) {
+          const el = $(statId);
+          const card = el ? el.closest(".stat-card") : null;
+          if (card) card.classList.toggle("hidden", mod);
+        }
+        const uChart = $("db-chart-users");
+        const uChartCard = uChart ? uChart.closest(".card") : null;
+        if (uChartCard) uChartCard.classList.toggle("hidden", mod);
         if (mod) {
           const visible = document.querySelector(".section:not(.hidden)");
           if (visible && MOD_HIDDEN_SECTIONS.includes(visible.id.replace("section-", ""))) {
