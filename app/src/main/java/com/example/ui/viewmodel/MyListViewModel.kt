@@ -12,8 +12,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -52,27 +54,39 @@ class MyListViewModel(
         flowOf(emptyList<WatchHistoryEntry>())
     }
 
-    val uiState: StateFlow<UiState<MyListData>> = combine(
-        watchlistFlow,
-        favoritesFlow,
-        historyFlow
-    ) { watchlist, favorites, history ->
-        UiState.Success(
-            MyListData(
-                watchlist = watchlist,
-                favorites = favorites,
-                watchHistory = history,
-                continueWatching = history.filter { !it.completed && it.positionMs > 0L }
-            )
-        ) as UiState<MyListData>
-    }.catch { error ->
-        val root = unwrapFirestoreError(error)
-        emit(UiState.Error(root.localizedMessage ?: "Failed to load your lists"))
+    // Bumped by retry(): flatMapLatest re-collects the snapshot flows, so
+    // the error states' Retry buttons genuinely restart them (previously
+    // the terminated flows never recovered and Retry was a no-op).
+    private val refreshTrigger = MutableStateFlow(0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<UiState<MyListData>> = refreshTrigger.flatMapLatest {
+        combine(
+            watchlistFlow,
+            favoritesFlow,
+            historyFlow
+        ) { watchlist, favorites, history ->
+            UiState.Success(
+                MyListData(
+                    watchlist = watchlist,
+                    favorites = favorites,
+                    watchHistory = history,
+                    continueWatching = history.filter { !it.completed && it.positionMs > 0L }
+                )
+            ) as UiState<MyListData>
+        }.catch { error ->
+            val root = unwrapFirestoreError(error)
+            emit(UiState.Error(root.localizedMessage ?: "Failed to load your lists"))
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000L),
         initialValue = UiState.Loading
     )
+
+    fun retry() {
+        refreshTrigger.value += 1
+    }
 
     fun removeFromWatchlist(animeId: String) {
         if (!isSignedIn) {

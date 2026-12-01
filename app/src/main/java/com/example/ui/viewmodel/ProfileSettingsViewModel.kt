@@ -18,8 +18,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -74,26 +76,34 @@ class ProfileSettingsViewModel(
         flowOf(emptyList<WatchHistoryEntry>())
     }
 
-    val uiState: StateFlow<UiState<ProfileSettingsData>> = combine(
-        profileFlow,
-        watchlistFlow,
-        favoritesFlow,
-        historyFlow,
-        preferencesDataStore.preferencesFlow
-    ) { profile, watchlist, favorites, history, prefs ->
-        UiState.Success(
-            ProfileSettingsData(
-                profile = profile,
-                watchlistCount = watchlist.size,
-                favoritesCount = favorites.size,
-                watchedCount = history.size,
-                preferences = prefs,
-                appSettings = appSettingsFlow.value
-            )
-        ) as UiState<ProfileSettingsData>
-    }.catch { error ->
-        val root = unwrapFirestoreError(error)
-        emit(UiState.Error(root.localizedMessage ?: "Failed to load profile"))
+    // Bumped by retry(): flatMapLatest re-collects the snapshot flows, so
+    // the error state's Retry button genuinely restarts them (previously
+    // the terminated flows never recovered and Retry was a no-op).
+    private val refreshTrigger = MutableStateFlow(0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<UiState<ProfileSettingsData>> = refreshTrigger.flatMapLatest {
+        combine(
+            profileFlow,
+            watchlistFlow,
+            favoritesFlow,
+            historyFlow,
+            preferencesDataStore.preferencesFlow
+        ) { profile, watchlist, favorites, history, prefs ->
+            UiState.Success(
+                ProfileSettingsData(
+                    profile = profile,
+                    watchlistCount = watchlist.size,
+                    favoritesCount = favorites.size,
+                    watchedCount = history.size,
+                    preferences = prefs,
+                    appSettings = appSettingsFlow.value
+                )
+            ) as UiState<ProfileSettingsData>
+        }.catch { error ->
+            val root = unwrapFirestoreError(error)
+            emit(UiState.Error(root.localizedMessage ?: "Failed to load profile"))
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000L),
@@ -115,6 +125,59 @@ class ProfileSettingsViewModel(
                 .onSuccess { _message.value = "Profile name updated" }
                 .onFailure { _message.value = it.localizedMessage ?: "Failed to update name" }
         }
+    }
+
+    private val _savingProfile = MutableStateFlow(false)
+    val savingProfile: StateFlow<Boolean> = _savingProfile.asStateFlow()
+
+    /**
+     * Saves the Edit Profile form. Reports through [onDone] so the screen
+     * can navigate back on success and stay (with the error shown) on
+     * failure — the result is never faked.
+     */
+    fun saveProfileDetails(
+        displayName: String,
+        bio: String,
+        photoUrl: String,
+        bannerUrl: String,
+        accentKey: String,
+        onDone: (Boolean) -> Unit
+    ) {
+        if (!isSignedIn) {
+            _message.value = "Sign in to edit your profile"
+            onDone(false)
+            return
+        }
+        if (displayName.isBlank()) {
+            _message.value = "Display name cannot be empty"
+            onDone(false)
+            return
+        }
+        if (_savingProfile.value) return
+        viewModelScope.launch {
+            _savingProfile.value = true
+            userDataRepository.updateProfileDetails(
+                userId = currentUserId,
+                displayName = displayName,
+                bio = bio,
+                photoUrl = photoUrl,
+                bannerUrl = bannerUrl,
+                accentKey = accentKey
+            ).onSuccess {
+                _message.value = "Profile saved"
+                _savingProfile.value = false
+                onDone(true)
+            }.onFailure {
+                _message.value = it.localizedMessage ?: "Failed to save profile"
+                _savingProfile.value = false
+                onDone(false)
+            }
+        }
+    }
+
+    /** One-shot retry for the error state: restarts the profile/list flows. */
+    fun retry() {
+        refreshTrigger.value += 1
     }
 
     fun updateThemeMode(mode: ThemeMode) {

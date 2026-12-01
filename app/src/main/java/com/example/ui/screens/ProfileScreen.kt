@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +30,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,40 +37,37 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
-import com.example.R
 import com.example.data.model.UiState
 import com.example.data.remote.signOut
+import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.profileAccent
 import com.example.ui.theme.AnifamRose
 import com.example.ui.theme.AnifamViolet
 import com.example.ui.viewmodel.ProfileSettingsViewModel
@@ -89,6 +84,7 @@ fun ProfileScreen(
     onOpenDownloads: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenEditProfile: () -> Unit = {},
     onSignedOut: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -97,9 +93,6 @@ fun ProfileScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
-
-    var showEditNameDialog by remember { mutableStateOf(false) }
-    var editedName by remember { mutableStateOf("") }
 
     LaunchedEffect(message) {
         val msg = message
@@ -132,7 +125,7 @@ fun ProfileScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    AnifamErrorState(message = current.message, onRetry = {})
+                    AnifamErrorState(message = current.message, onRetry = viewModel::retry)
                 }
             }
 
@@ -156,81 +149,107 @@ fun ProfileScreen(
                         )
                     }
 
-                    // User Card
+                    // User Card — banner header (1.4.2): the banner image
+                    // when one is set, otherwise the gradient of the user's
+                    // chosen accent; avatar is the photo when set, otherwise
+                    // an initial-letter avatar tinted by the accent.
                     item {
+                        val accent = profileAccent(profile?.accentKey)
+                        val displayName = if (isSignedIn) {
+                            profile?.displayName?.ifBlank { "Anime Fan" } ?: "Anime Fan"
+                        } else {
+                            "Guest"
+                        }
                         Surface(
                             shape = RoundedCornerShape(20.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                if (!profile?.photoUrl.isNullOrBlank()) {
-                                    AsyncImage(
-                                        model = profile?.photoUrl,
-                                        contentDescription = "User avatar",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(68.dp)
-                                            .clip(CircleShape)
-                                    )
-                                } else {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.img_default_avatar),
-                                        contentDescription = "Default avatar",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .size(68.dp)
-                                            .clip(CircleShape)
-                                    )
+                            Column {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(92.dp)
+                                ) {
+                                    if (isSignedIn && !profile?.bannerUrl.isNullOrBlank()) {
+                                        AnifamAsyncImage(
+                                            url = profile?.bannerUrl.orEmpty(),
+                                            contentDescription = "Profile banner",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .background(Brush.horizontalGradient(accent.gradient))
+                                        )
+                                    }
+                                    if (isSignedIn) {
+                                        IconButton(
+                                            onClick = onOpenEditProfile,
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(6.dp)
+                                                .clip(CircleShape)
+                                                .background(Color.Black.copy(alpha = 0.35f))
+                                                .testTag("profile_edit_button")
+                                        ) {
+                                            Icon(
+                                                Icons.Filled.Edit,
+                                                contentDescription = "Edit profile",
+                                                tint = Color.White
+                                            )
+                                        }
+                                    }
                                 }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (isSignedIn) {
-                                            profile?.displayName?.ifBlank { "Anime Fan" } ?: "Anime Fan"
-                                        } else {
-                                            "Guest"
-                                        },
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    ProfileAvatar(
+                                        name = displayName,
+                                        photoUrl = if (isSignedIn) profile?.photoUrl else null,
+                                        accent = accent.solid,
+                                        size = 68
                                     )
-                                    if (isSignedIn && !profile?.email.isNullOrBlank()) {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = profile?.email.orEmpty(),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            text = displayName,
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                    }
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = if (isSignedIn) {
-                                            "KaiRox Member • Cloud Synced"
-                                        } else {
-                                            "Guest • Sign in to sync your lists"
-                                        },
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = AnifamCyan
-                                    )
-                                }
-                                if (isSignedIn) {
-                                    IconButton(
-                                        onClick = {
-                                            editedName = profile?.displayName.orEmpty()
-                                            showEditNameDialog = true
-                                        },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("profile_edit_name_button")
-                                    ) {
-                                        Icon(Icons.Filled.Edit, contentDescription = "Edit display name", tint = AnifamCyan)
+                                        if (isSignedIn && !profile?.email.isNullOrBlank()) {
+                                            Text(
+                                                text = profile?.email.orEmpty(),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = if (isSignedIn) {
+                                                "KaiRox Member • Cloud Synced"
+                                            } else {
+                                                "Guest • Sign in to sync your lists"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = accent.solid
+                                        )
+                                        if (isSignedIn && !profile?.bio.isNullOrBlank()) {
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            Text(
+                                                text = profile?.bio.orEmpty(),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -385,32 +404,43 @@ fun ProfileScreen(
         }
     }
 
-    if (showEditNameDialog) {
-        AlertDialog(
-            onDismissRequest = { showEditNameDialog = false },
-            title = { Text("Edit Display Name") },
-            text = {
-                OutlinedTextField(
-                    value = editedName,
-                    onValueChange = { editedName = it },
-                    singleLine = true,
-                    label = { Text("Display Name") }
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.updateDisplayName(editedName)
-                    showEditNameDialog = false
-                }) {
-                    Text("Save")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEditNameDialog = false }) {
-                    Text("Cancel")
-                }
-            }
+}
+
+/**
+ * Profile avatar: the user's photo when one is set, otherwise an
+ * initial-letter avatar tinted by their chosen accent. Shared with the
+ * Edit Profile screen's preview.
+ */
+@Composable
+fun ProfileAvatar(
+    name: String,
+    photoUrl: String?,
+    accent: androidx.compose.ui.graphics.Color,
+    size: Int
+) {
+    if (!photoUrl.isNullOrBlank()) {
+        AnifamAsyncImage(
+            url = photoUrl,
+            contentDescription = "User avatar",
+            modifier = Modifier
+                .size(size.dp)
+                .clip(CircleShape),
+            contentScale = ContentScale.Crop
         )
+    } else {
+        Surface(
+            shape = CircleShape,
+            color = accent.copy(alpha = 0.18f),
+            modifier = Modifier.size(size.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = name.trim().firstOrNull()?.uppercase() ?: "?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = accent
+                )
+            }
+        }
     }
 }
 

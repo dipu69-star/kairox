@@ -66,6 +66,7 @@ import com.example.ui.screens.AnimeLibraryScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ContinueWatchingScreen
 import com.example.ui.screens.DownloadsScreen
+import com.example.ui.screens.EditProfileScreen
 import com.example.ui.screens.EpisodesListScreen
 import com.example.ui.screens.FavoritesScreen
 import com.example.ui.screens.GenresScreen
@@ -344,7 +345,32 @@ private fun AppShell(
                     onOpenDownloads = { navController.navigate(DownloadsRoute) },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenAbout = { navController.navigate(AboutRoute) },
+                    onOpenEditProfile = { navController.navigate(EditProfileRoute) },
                     onSignedOut = onSignedOut
+                )
+            }
+
+            composable<EditProfileRoute> {
+                val profileVm: ProfileSettingsViewModel = viewModel(
+                    key = "edit_profile_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            ProfileSettingsViewModel(
+                                UserDataRepository(db),
+                                CatalogRepository(db),
+                                preferencesDataStore,
+                                currentUserId
+                            )
+                        }
+                    }
+                )
+                EditProfileScreen(
+                    viewModel = profileVm,
+                    isSignedIn = isSignedIn,
+                    onOpenAuth = { navController.navigate(AuthRoute) },
+                    onBack = { navController.popBackStack() }
                 )
             }
 

@@ -166,7 +166,7 @@ fun MyListHubScreen(
                 }
                 is UiState.Error -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        AnifamErrorState(message = current.message, onRetry = {})
+                        AnifamErrorState(message = current.message, onRetry = viewModel::retry)
                     }
                 }
                 is UiState.Success -> {
@@ -236,7 +236,7 @@ fun WatchlistScreen(
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
                 is UiState.Loading -> CircularProgressIndicator(color = AnifamCyan, modifier = Modifier.align(Alignment.Center))
-                is UiState.Error -> AnifamErrorState(message = current.message, onRetry = {}, modifier = Modifier.align(Alignment.Center))
+                is UiState.Error -> AnifamErrorState(message = current.message, onRetry = viewModel::retry, modifier = Modifier.align(Alignment.Center))
                 is UiState.Success -> WatchlistListContent(
                     entries = current.data.watchlist,
                     onAnimeClick = onAnimeClick,
@@ -277,7 +277,7 @@ fun FavoritesScreen(
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
                 is UiState.Loading -> CircularProgressIndicator(color = AnifamCyan, modifier = Modifier.align(Alignment.Center))
-                is UiState.Error -> AnifamErrorState(message = current.message, onRetry = {}, modifier = Modifier.align(Alignment.Center))
+                is UiState.Error -> AnifamErrorState(message = current.message, onRetry = viewModel::retry, modifier = Modifier.align(Alignment.Center))
                 is UiState.Success -> FavoritesListContent(
                     entries = current.data.favorites,
                     onAnimeClick = onAnimeClick,
@@ -325,7 +325,7 @@ fun WatchHistoryScreen(
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
                 is UiState.Loading -> CircularProgressIndicator(color = AnifamCyan, modifier = Modifier.align(Alignment.Center))
-                is UiState.Error -> AnifamErrorState(message = current.message, onRetry = {}, modifier = Modifier.align(Alignment.Center))
+                is UiState.Error -> AnifamErrorState(message = current.message, onRetry = viewModel::retry, modifier = Modifier.align(Alignment.Center))
                 is UiState.Success -> WatchHistoryListContent(
                     entries = current.data.watchHistory,
                     emptyTitle = "No Watch History Yet",
@@ -368,7 +368,7 @@ fun ContinueWatchingScreen(
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
                 is UiState.Loading -> CircularProgressIndicator(color = AnifamCyan, modifier = Modifier.align(Alignment.Center))
-                is UiState.Error -> AnifamErrorState(message = current.message, onRetry = {}, modifier = Modifier.align(Alignment.Center))
+                is UiState.Error -> AnifamErrorState(message = current.message, onRetry = viewModel::retry, modifier = Modifier.align(Alignment.Center))
                 is UiState.Success -> WatchHistoryListContent(
                     entries = current.data.continueWatching,
                     emptyTitle = "Nothing to Resume",

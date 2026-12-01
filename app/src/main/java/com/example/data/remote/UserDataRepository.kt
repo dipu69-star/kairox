@@ -139,6 +139,48 @@ class UserDataRepository(
         }
     }
 
+    /**
+     * Profile customization save (1.4.2). Writes ONLY the fields the rules
+     * v5+ profile-update branch allows (displayName, photoUrl, bio,
+     * bannerUrl, accentKey, updatedAt) as a field update — createdAt,
+     * userId and role are never rewritten. Blank photoUrl/bannerUrl are
+     * written as empty strings, which is how "clear" is represented.
+     */
+    suspend fun updateProfileDetails(
+        userId: String,
+        displayName: String,
+        bio: String,
+        photoUrl: String,
+        bannerUrl: String,
+        accentKey: String
+    ): Result<Unit> {
+        val cleanName = displayName.trim().take(80)
+        require(cleanName.isNotEmpty()) { "Display name cannot be empty" }
+        val path = "users/$userId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId) { "Signed-in user mismatch" }
+            db.collection("users").document(uid)
+                .update(
+                    mapOf(
+                        "displayName" to cleanName,
+                        "bio" to bio.trim().take(300),
+                        "photoUrl" to photoUrl.trim().take(1000),
+                        "bannerUrl" to bannerUrl.trim().take(1000),
+                        "accentKey" to accentKey.take(24),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun syncUserPreferences(
         userId: String,
         preferredQuality: String,

@@ -165,6 +165,11 @@ data class UserProfile(
     val preferredSubtitleLang: String = "off",
     val autoPlayNext: Boolean = true,
     val themeMode: String = "dark",
+    // Profile customization (rules v5+): all optional, blank = not set.
+    // accentKey picks one of the preset gradients in ProfileAccents.
+    val bio: String = "",
+    val bannerUrl: String = "",
+    val accentKey: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )

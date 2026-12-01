@@ -27,6 +27,9 @@ data class MyListRoute(val initialTab: Int = 0)
 data object ProfileRoute
 
 @Serializable
+data object EditProfileRoute
+
+@Serializable
 data object GenresRoute
 
 @Serializable
