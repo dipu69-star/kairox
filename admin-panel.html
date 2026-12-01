@@ -486,6 +486,23 @@
                     </select>
                   </div>
                   <div class="field">
+                    <label for="qu-airDay">Air day (for Schedule)</label>
+                    <select id="qu-airDay">
+                      <option value="">— Not set —</option>
+                      <option value="0">Sunday</option>
+                      <option value="1">Monday</option>
+                      <option value="2">Tuesday</option>
+                      <option value="3">Wednesday</option>
+                      <option value="4">Thursday</option>
+                      <option value="5">Friday</option>
+                      <option value="6">Saturday</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="qu-airTime">Air time (optional)</label>
+                    <input id="qu-airTime" type="text" placeholder="e.g. 23:30" />
+                  </div>
+                  <div class="field">
                     <label for="qu-rating">Rating (0–10)</label>
                     <input id="qu-rating" type="number" min="0" max="10" step="0.1" />
                   </div>
@@ -675,6 +692,23 @@
                     <option value="R">R</option>
                     <option value="R+">R+</option>
                   </select>
+                </div>
+                <div class="field">
+                  <label for="an-airDay">Air day (for Schedule)</label>
+                  <select id="an-airDay">
+                    <option value="">— Not set —</option>
+                    <option value="0">Sunday</option>
+                    <option value="1">Monday</option>
+                    <option value="2">Tuesday</option>
+                    <option value="3">Wednesday</option>
+                    <option value="4">Thursday</option>
+                    <option value="5">Friday</option>
+                    <option value="6">Saturday</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="an-airTime">Air time (optional)</label>
+                  <input id="an-airTime" type="text" placeholder="e.g. 23:30" />
                 </div>
                 <div class="field">
                   <label for="an-rating">Rating (0–10)</label>
@@ -1543,6 +1577,7 @@
         setV("an-posterUrl", a.posterUrl); setV("an-bannerUrl", a.bannerUrl);
         setV("an-releaseYear", a.releaseYear); setV("an-status", a.status || "");
         setV("an-type", a.type || ""); setV("an-ageRating", a.ageRating || "");
+        setV("an-airDay", (a.airDay === undefined || a.airDay === null) ? "" : a.airDay); setV("an-airTime", a.airTime || "");
         setV("an-rating", a.rating); setV("an-popularityScore", a.popularityScore);
         setV("an-episodeCount", a.episodeCount);
         setC("an-featured", a.featured); setC("an-trending", a.trending); setC("an-popular", a.popular);
@@ -1569,6 +1604,8 @@
           putOpt(payload, "status", optString("an-status"), isEdit);
           putOpt(payload, "type", optString("an-type"), isEdit);
           putOpt(payload, "ageRating", optString("an-ageRating"), isEdit);
+          putOpt(payload, "airDay", optInt("an-airDay", "Air day", 0, 6), isEdit);
+          putOpt(payload, "airTime", optString("an-airTime"), isEdit);
           putOpt(payload, "rating", optFloat("an-rating", "Rating", 0, 10), isEdit);
           putOpt(payload, "popularityScore", optInt("an-popularityScore", "Popularity score", 0), isEdit);
           putOpt(payload, "episodeCount", optInt("an-episodeCount", "Episode count", 0), isEdit);
@@ -2238,6 +2275,8 @@
                 putOpt(payload, "status", optString("qu-status"), false);
                 putOpt(payload, "type", optString("qu-type"), false);
                 putOpt(payload, "ageRating", optString("qu-ageRating"), false);
+                putOpt(payload, "airDay", optInt("qu-airDay", "Air day", 0, 6), false);
+                putOpt(payload, "airTime", optString("qu-airTime"), false);
                 putOpt(payload, "rating", optFloat("qu-rating", "Rating", 0, 10), false);
                 const ref = await db.collection("anime").add(payload);
                 animeId = ref.id;
@@ -2380,7 +2419,7 @@
         $("qu-save-status").innerHTML = "";
         $("qu-progress-wrap").classList.add("hidden");
         $("qu-save-done").classList.add("hidden");
-        ["qu-title", "qu-alternateTitle", "qu-synopsis", "qu-posterUrl", "qu-bannerUrl", "qu-releaseYear", "qu-rating", "qu-genreNames", "qu-type", "qu-ageRating"].forEach((id) => { $(id).value = ""; });
+        ["qu-title", "qu-alternateTitle", "qu-synopsis", "qu-posterUrl", "qu-bannerUrl", "qu-releaseYear", "qu-rating", "qu-genreNames", "qu-type", "qu-ageRating", "qu-airDay", "qu-airTime"].forEach((id) => { $(id).value = ""; });
         ["qu-featured", "qu-trending", "qu-popular"].forEach((id) => { $(id).checked = false; });
         $("qu-status").value = "";
         $("qu-poster-prev").src = ""; $("qu-banner-prev").src = "";
