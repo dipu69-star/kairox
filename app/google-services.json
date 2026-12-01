@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "675540824714",
+    "project_id": "kairox-782bb",
+    "storage_bucket": "kairox-782bb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:675540824714:android:88705397ff647b2f76f373",
+        "android_client_info": {
+          "package_name": "io.github.dipu69_star.kairox"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "675540824714-p962979jvrt0rs8rett4betf297uq768.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQAwJQsERspchPavEyBE8CG9ASHF-cdcs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "675540824714-p962979jvrt0rs8rett4betf297uq768.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

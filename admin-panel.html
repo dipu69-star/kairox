@@ -1,0 +1,1467 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>KaiRox Admin Panel</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0a0c10;
+        --bg-raise: #12151c;
+        --bg-card: #161a23;
+        --bg-input: #0e1118;
+        --line: #262c3a;
+        --line-soft: #1d222e;
+        --text: #eef1f7;
+        --text-dim: #a7b0c2;
+        --text-faint: #6e7890;
+        --accent: #e5484d;
+        --accent-strong: #ff5c61;
+        --accent-ink: #ffffff;
+        --gold: #e8b34b;
+        --ok: #3fb97f;
+        --danger: #ff6b6b;
+        --radius: 10px;
+        --font: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 15px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, [role="button"], select, summary,
+      input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      button { font-family: inherit; cursor: pointer; }
+      input, select, textarea { font-family: inherit; }
+      a { color: var(--accent-strong); }
+      .hidden { display: none !important; }
+
+      /* ---------- generic controls ---------- */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+        border: 1px solid var(--line); background: var(--bg-raise); color: var(--text);
+        border-radius: var(--radius); padding: .5rem 1rem; font-size: .92rem; font-weight: 600;
+        min-height: 2.5rem; transition: background .15s, border-color .15s;
+      }
+      .btn:hover { border-color: #39415a; background: #1a1f2b; }
+      .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn-primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+      .btn-ghost { background: transparent; }
+      .btn-danger { background: transparent; border-color: #5a2b2e; color: var(--danger); }
+      .btn-danger:hover { background: #2a1517; border-color: #7a3538; }
+      .btn-small { min-height: 2.25rem; padding: .35rem .8rem; font-size: .85rem; }
+      .btn[disabled] { opacity: .55; cursor: wait; }
+
+      .field { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
+      .field > label, .field > .flabel {
+        font-size: .8rem; font-weight: 600; letter-spacing: .02em; color: var(--text-dim);
+      }
+      .field .req { color: var(--accent-strong); }
+      .field input[type="text"], .field input[type="url"], .field input[type="number"],
+      .field input[type="email"], .field input[type="password"],
+      .field select, .field textarea, .search-input, .toolbar select {
+        background: var(--bg-input); border: 1px solid var(--line); color: var(--text);
+        border-radius: 8px; padding: .55rem .7rem; font-size: .95rem; width: 100%;
+      }
+      .field textarea { min-height: 5.5rem; resize: vertical; }
+      .field input:focus, .field select:focus, .field textarea:focus,
+      .search-input:focus, .toolbar select:focus {
+        outline: 2px solid rgba(229,72,77,.45); outline-offset: 0; border-color: var(--accent);
+      }
+      .field input[disabled], .field select[disabled] { opacity: .5; }
+      .hint { font-size: .78rem; color: var(--text-faint); }
+      .media-note {
+        font-size: .8rem; color: var(--gold);
+        background: rgba(232,179,75,.08); border: 1px solid rgba(232,179,75,.25);
+        border-radius: 8px; padding: .5rem .7rem;
+      }
+      .player-note {
+        font-size: .8rem; color: var(--text-dim);
+        background: rgba(63,185,127,.07); border: 1px solid rgba(63,185,127,.25);
+        border-radius: 8px; padding: .5rem .7rem;
+      }
+      .check {
+        display: flex; align-items: center; gap: .6rem; padding: .55rem .7rem;
+        background: var(--bg-input); border: 1px solid var(--line); border-radius: 8px;
+        font-size: .92rem; cursor: pointer; min-height: 2.75rem;
+      }
+      .check input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); flex: none; }
+
+      /* ---------- auth screens ---------- */
+      .auth-wrap {
+        min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+        padding: 1.25rem;
+      }
+      .auth-card {
+        width: 100%; max-width: 26rem; background: var(--bg-card);
+        border: 1px solid var(--line); border-radius: 16px; padding: 2rem 1.75rem;
+      }
+      .brand { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .35rem; }
+      .brand .mark {
+        font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; line-height: 1;
+      }
+      .brand .mark em { font-style: normal; color: var(--accent); }
+      .brand .tag {
+        font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+        color: var(--text-faint);
+      }
+      .auth-sub { color: var(--text-dim); font-size: .92rem; margin: 0 0 1.5rem; }
+      .auth-form { display: flex; flex-direction: column; gap: .9rem; }
+      .divider {
+        display: flex; align-items: center; gap: .8rem; color: var(--text-faint);
+        font-size: .78rem; margin: 1.1rem 0;
+      }
+      .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+      .btn-google { width: 100%; }
+      .btn-google .g {
+        font-weight: 800; color: #fff; background: #4285f4; border-radius: 50%;
+        width: 1.3rem; height: 1.3rem; display: inline-flex; align-items: center; justify-content: center;
+        font-size: .8rem; flex: none;
+      }
+      .uid-box {
+        font-family: var(--mono); font-size: .82rem; word-break: break-all;
+        background: var(--bg-input); border: 1px solid var(--line); border-radius: 8px;
+        padding: .6rem .7rem; margin: .8rem 0 1.2rem; color: var(--gold);
+      }
+      .denied-title { font-size: 1.35rem; font-weight: 800; margin: 0 0 .4rem; }
+      .spinner {
+        width: 2rem; height: 2rem; border-radius: 50%; margin: 0 auto 1rem;
+        border: 3px solid var(--line); border-top-color: var(--accent);
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+      .loading-card { text-align: center; color: var(--text-dim); }
+
+      /* ---------- panel layout ---------- */
+      .panel { display: grid; grid-template-columns: 15rem 1fr; min-height: 100dvh; }
+      .sidebar {
+        background: var(--bg-raise); border-right: 1px solid var(--line-soft);
+        padding: 1.25rem 1rem; display: flex; flex-direction: column; gap: 1rem;
+        position: sticky; top: 0; height: 100dvh;
+      }
+      .sidebar .brand .mark { font-size: 1.45rem; }
+      .side-user { font-size: .8rem; color: var(--text-faint); word-break: break-all; }
+      .side-user strong { display: block; color: var(--text-dim); font-size: .85rem; }
+      .nav { display: flex; flex-direction: column; gap: .3rem; }
+      .nav button {
+        display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+        background: transparent; border: 1px solid transparent; color: var(--text-dim);
+        border-radius: 8px; padding: .6rem .75rem; font-size: .95rem; font-weight: 600;
+        text-align: left; min-height: 2.75rem;
+      }
+      .nav button:hover { color: var(--text); background: #1a1f2b; }
+      .nav button.active { color: var(--text); background: #232939; border-color: var(--line); }
+      .nav button.active .nav-name::before {
+        content: ""; display: inline-block; width: .45rem; height: .45rem; border-radius: 50%;
+        background: var(--accent); margin-right: .55rem; vertical-align: middle;
+      }
+      .nav .count {
+        font-size: .72rem; font-weight: 700; color: var(--text-faint);
+        background: var(--bg-input); border: 1px solid var(--line-soft);
+        border-radius: 999px; padding: .05rem .5rem;
+      }
+      .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: .6rem; }
+
+      .main { padding: 1.75rem clamp(1rem, 3vw, 2.5rem) 4rem; min-width: 0; }
+      .section-head { margin-bottom: 1.25rem; }
+      .section-head h2 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; margin: 0 0 .25rem; }
+      .section-head p { margin: 0; color: var(--text-dim); font-size: .92rem; max-width: 44rem; }
+
+      .card {
+        background: var(--bg-card); border: 1px solid var(--line-soft);
+        border-radius: 14px; padding: 1.25rem; margin-bottom: 1.5rem;
+      }
+      .card h3 { margin: 0 0 1rem; font-size: 1.02rem; font-weight: 700; }
+      .card h3 .editing-tag { color: var(--gold); font-size: .82rem; font-weight: 600; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+      .form-grid .span-2 { grid-column: span 2; }
+      .checks-row { display: flex; flex-wrap: wrap; gap: .6rem; }
+      .checks-row .check { flex: 1 1 9rem; }
+      .form-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.1rem; }
+
+      .toolbar { display: flex; flex-wrap: wrap; gap: .7rem; margin-bottom: 1rem; }
+      .toolbar .search-input { flex: 1 1 14rem; width: auto; }
+      .toolbar select { flex: 0 1 18rem; width: auto; }
+      .list { display: flex; flex-direction: column; gap: .6rem; }
+      .item {
+        display: flex; gap: 1rem; align-items: flex-start;
+        background: var(--bg-raise); border: 1px solid var(--line-soft);
+        border-radius: 12px; padding: .9rem 1rem;
+      }
+      .item .thumb {
+        width: 3.4rem; height: 4.6rem; object-fit: cover; border-radius: 8px; flex: none;
+        background: var(--bg-input); border: 1px solid var(--line-soft);
+      }
+      .item .thumb-wide { width: 5.4rem; height: 3.4rem; }
+      .item-body { flex: 1; min-width: 0; }
+      .item-title { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; }
+      .item-meta { color: var(--text-dim); font-size: .83rem; overflow-wrap: anywhere; }
+      .item-meta code { font-family: var(--mono); font-size: .76rem; color: var(--text-faint); }
+      .badges { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .4rem; }
+      .badge {
+        font-size: .7rem; font-weight: 700; letter-spacing: .03em;
+        border: 1px solid var(--line); border-radius: 999px; padding: .08rem .55rem;
+        color: var(--text-dim); background: var(--bg-input);
+      }
+      .badge.on { color: #7fe3ae; border-color: rgba(63,185,127,.4); }
+      .badge.off { color: var(--text-faint); }
+      .badge.hot { color: var(--gold); border-color: rgba(232,179,75,.4); }
+      .badge.err { color: var(--danger); border-color: rgba(255,107,107,.4); }
+      .item-actions { display: flex; flex-direction: column; gap: .45rem; flex: none; }
+      .empty {
+        border: 1px dashed var(--line); border-radius: 12px; padding: 1.6rem 1rem;
+        text-align: center; color: var(--text-faint); font-size: .92rem;
+      }
+
+      /* ---------- toast + modal ---------- */
+      #toasts {
+        position: fixed; right: 1rem; bottom: 1rem; z-index: 60;
+        display: flex; flex-direction: column; gap: .5rem; max-width: min(24rem, calc(100vw - 2rem));
+      }
+      .toast {
+        background: #1d2534; border: 1px solid var(--line); color: var(--text);
+        border-radius: 10px; padding: .7rem .9rem; font-size: .88rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,.45); overflow-wrap: anywhere;
+      }
+      .toast.ok { border-color: rgba(63,185,127,.55); }
+      .toast.err { border-color: rgba(255,107,107,.6); background: #2b1719; }
+      .modal-back {
+        position: fixed; inset: 0; background: rgba(4,6,10,.72); z-index: 70;
+        display: flex; align-items: center; justify-content: center; padding: 1rem;
+      }
+      .modal {
+        background: var(--bg-card); border: 1px solid var(--line); border-radius: 14px;
+        padding: 1.5rem; max-width: 24rem; width: 100%;
+      }
+      .modal h3 { margin: 0 0 .5rem; font-size: 1.1rem; }
+      .modal p { margin: 0 0 1.2rem; color: var(--text-dim); font-size: .92rem; overflow-wrap: anywhere; }
+      .modal .row { display: flex; gap: .6rem; justify-content: flex-end; flex-wrap: wrap; }
+
+      /* ---------- responsive ---------- */
+      @media (max-width: 56rem) {
+        .panel { grid-template-columns: 1fr; }
+        .sidebar {
+          position: static; height: auto; border-right: none;
+          border-bottom: 1px solid var(--line-soft); padding: 1rem;
+        }
+        .nav { flex-direction: row; flex-wrap: wrap; }
+        .nav button { flex: 1 1 8.5rem; }
+        .side-foot { margin-top: 0; flex-direction: row; align-items: center; }
+        .side-foot .btn { flex: 1; }
+        .form-grid { grid-template-columns: 1fr; }
+        .form-grid .span-2 { grid-column: span 1; }
+        .item { flex-wrap: wrap; }
+        .item-actions { flex-direction: row; width: 100%; }
+        .item-actions .btn { flex: 1; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- Loading -->
+    <div id="view-loading" class="auth-wrap">
+      <div class="auth-card loading-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <p style="margin:0">Checking your session…</p>
+      </div>
+    </div>
+
+    <!-- Login -->
+    <div id="view-login" class="auth-wrap hidden">
+      <div class="auth-card">
+        <div class="brand"><span class="mark">Kai<em>Rox</em></span><span class="tag">Admin Panel</span></div>
+        <p class="auth-sub">Sign in with an admin account to manage the KaiRox catalog.</p>
+        <button id="btn-google" class="btn btn-google" type="button"><span class="g">G</span> Continue with Google</button>
+        <div class="divider">or use email</div>
+        <form id="form-login" class="auth-form">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" autocomplete="current-password" required />
+          </div>
+          <button id="btn-email-login" class="btn btn-primary" type="submit">Sign in</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Not an admin -->
+    <div id="view-denied" class="auth-wrap hidden">
+      <div class="auth-card">
+        <div class="brand"><span class="mark">Kai<em>Rox</em></span><span class="tag">Admin Panel</span></div>
+        <h2 class="denied-title">You are not an admin</h2>
+        <p class="auth-sub" style="margin-bottom:0">
+          This account is signed in, but it has no admin access. Ask an existing admin to add a
+          document at <code>admins/&lt;uid&gt;</code> in Firestore for this UID:
+        </p>
+        <div class="uid-box" id="denied-uid">—</div>
+        <p class="hint" id="denied-email" style="margin:0 0 1.2rem"></p>
+        <button id="btn-denied-signout" class="btn" type="button">Sign out</button>
+      </div>
+    </div>
+
+    <!-- Panel -->
+    <div id="view-panel" class="panel hidden">
+      <aside class="sidebar">
+        <div>
+          <div class="brand"><span class="mark">Kai<em>Rox</em></span><span class="tag">Admin</span></div>
+          <p class="side-user"><strong id="user-email">—</strong><span id="user-uid"></span></p>
+        </div>
+        <nav class="nav" id="main-nav" aria-label="Catalog sections">
+          <button type="button" data-section="anime" class="active"><span class="nav-name">Anime</span><span class="count" data-count="anime">0</span></button>
+          <button type="button" data-section="genres"><span class="nav-name">Genres</span><span class="count" data-count="genres">0</span></button>
+          <button type="button" data-section="seasons"><span class="nav-name">Seasons</span><span class="count" data-count="seasons">0</span></button>
+          <button type="button" data-section="episodes"><span class="nav-name">Episodes</span><span class="count" data-count="episodes">0</span></button>
+          <button type="button" data-section="subtitles"><span class="nav-name">Subtitles</span><span class="count" data-count="subtitles">0</span></button>
+          <button type="button" data-section="assets"><span class="nav-name">Video Assets</span><span class="count" data-count="assets">0</span></button>
+        </nav>
+        <div class="side-foot">
+          <button id="btn-refresh" class="btn btn-ghost" type="button">Reload data</button>
+          <button id="btn-signout" class="btn" type="button">Sign out</button>
+        </div>
+      </aside>
+
+      <main class="main">
+
+        <!-- ============ ANIME ============ -->
+        <section id="section-anime" class="section">
+          <div class="section-head">
+            <h2>Anime</h2>
+            <p>The main catalog. Only published anime appear in the app. Blank optional fields are left out of the document entirely, because the Firestore rules check types strictly.</p>
+          </div>
+          <div class="card">
+            <h3 id="an-form-title">Add anime</h3>
+            <form id="form-anime">
+              <div class="form-grid">
+                <div class="field span-2">
+                  <label for="an-title">Title <span class="req">*</span></label>
+                  <input id="an-title" type="text" maxlength="200" required />
+                </div>
+                <div class="field span-2">
+                  <label for="an-alternateTitle">Alternate title</label>
+                  <input id="an-alternateTitle" type="text" maxlength="200" />
+                </div>
+                <div class="field span-2">
+                  <label for="an-synopsis">Synopsis</label>
+                  <textarea id="an-synopsis" maxlength="4000"></textarea>
+                </div>
+                <div class="field">
+                  <label for="an-posterUrl">Poster URL</label>
+                  <input id="an-posterUrl" type="url" maxlength="1000" placeholder="https://…" />
+                </div>
+                <div class="field">
+                  <label for="an-bannerUrl">Banner URL</label>
+                  <input id="an-bannerUrl" type="url" maxlength="1000" placeholder="https://…" />
+                </div>
+                <div class="field">
+                  <label for="an-releaseYear">Release year (1900–2100)</label>
+                  <input id="an-releaseYear" type="number" min="1900" max="2100" step="1" />
+                </div>
+                <div class="field">
+                  <label for="an-status">Status</label>
+                  <select id="an-status">
+                    <option value="">— Not set —</option>
+                    <option value="ongoing">Ongoing</option>
+                    <option value="completed">Completed</option>
+                    <option value="upcoming">Upcoming</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="an-rating">Rating (0–10)</label>
+                  <input id="an-rating" type="number" min="0" max="10" step="0.1" />
+                </div>
+                <div class="field">
+                  <label for="an-popularityScore">Popularity score (integer ≥ 0)</label>
+                  <input id="an-popularityScore" type="number" min="0" step="1" />
+                </div>
+                <div class="field">
+                  <label for="an-episodeCount">Episode count (integer ≥ 0)</label>
+                  <input id="an-episodeCount" type="number" min="0" step="1" />
+                </div>
+                <div class="field span-2">
+                  <label for="an-genreNames">Genres (comma-separated names)</label>
+                  <input id="an-genreNames" type="text" placeholder="Action, Romance, Fantasy" />
+                  <span class="hint">Stored as the <code>genreNames</code> array. New anime also get an empty <code>genreIds</code> array; editing keeps the existing <code>genreIds</code>.</span>
+                </div>
+                <div class="field span-2">
+                  <span class="flabel">Flags</span>
+                  <div class="checks-row">
+                    <label class="check"><input id="an-published" type="checkbox" /> Published</label>
+                    <label class="check"><input id="an-featured" type="checkbox" /> Featured</label>
+                    <label class="check"><input id="an-trending" type="checkbox" /> Trending</label>
+                    <label class="check"><input id="an-popular" type="checkbox" /> Popular</label>
+                  </div>
+                </div>
+                <p class="media-note span-2" style="margin:0">Media are external URLs only — this project does not use Firebase Storage.</p>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="an-submit" type="submit">Add anime</button>
+                <button class="btn hidden" id="an-cancel" type="button">Cancel edit</button>
+              </div>
+            </form>
+          </div>
+          <div class="toolbar">
+            <input id="an-search" class="search-input" type="search" placeholder="Search anime by title…" aria-label="Search anime" />
+          </div>
+          <div class="list" id="an-list"></div>
+        </section>
+
+        <!-- ============ GENRES ============ -->
+        <section id="section-genres" class="section hidden">
+          <div class="section-head">
+            <h2>Genres</h2>
+            <p>Genre records used across the catalog. Anime store genre names directly; these documents hold the genre metadata.</p>
+          </div>
+          <div class="card">
+            <h3 id="ge-form-title">Add genre</h3>
+            <form id="form-genre">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="ge-name">Name <span class="req">*</span></label>
+                  <input id="ge-name" type="text" maxlength="80" required />
+                </div>
+                <div class="field">
+                  <label for="ge-slug">Slug</label>
+                  <input id="ge-slug" type="text" maxlength="80" placeholder="action" />
+                </div>
+                <div class="field span-2">
+                  <label for="ge-description">Description</label>
+                  <textarea id="ge-description" maxlength="400" style="min-height:4rem"></textarea>
+                </div>
+                <div class="field">
+                  <label for="ge-imageUrl">Image URL</label>
+                  <input id="ge-imageUrl" type="url" maxlength="1000" placeholder="https://…" />
+                </div>
+                <div class="field">
+                  <label for="ge-accentColor">Accent color</label>
+                  <input id="ge-accentColor" type="text" maxlength="16" placeholder="#e5484d" />
+                </div>
+                <div class="field">
+                  <label for="ge-sortOrder">Sort order (integer ≥ 0)</label>
+                  <input id="ge-sortOrder" type="number" min="0" step="1" />
+                </div>
+                <div class="field">
+                  <span class="flabel">Visibility</span>
+                  <label class="check"><input id="ge-active" type="checkbox" checked /> Active</label>
+                </div>
+                <p class="media-note span-2" style="margin:0">Media are external URLs only — this project does not use Firebase Storage.</p>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="ge-submit" type="submit">Add genre</button>
+                <button class="btn hidden" id="ge-cancel" type="button">Cancel edit</button>
+              </div>
+            </form>
+          </div>
+          <div class="list" id="ge-list"></div>
+        </section>
+
+        <!-- ============ SEASONS ============ -->
+        <section id="section-seasons" class="section hidden">
+          <div class="section-head">
+            <h2>Seasons</h2>
+            <p>Seasons belong to one anime. The anime cannot be changed after a season is created — the Firestore rules forbid it — so that field locks while editing.</p>
+          </div>
+          <div class="card">
+            <h3 id="se-form-title">Add season</h3>
+            <form id="form-season">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="se-animeId">Anime <span class="req">*</span></label>
+                  <select id="se-animeId" required></select>
+                </div>
+                <div class="field">
+                  <label for="se-seasonNumber">Season number (0–1000) <span class="req">*</span></label>
+                  <input id="se-seasonNumber" type="number" min="0" max="1000" step="1" required />
+                </div>
+                <div class="field span-2">
+                  <label for="se-title">Title <span class="req">*</span></label>
+                  <input id="se-title" type="text" maxlength="160" required />
+                </div>
+                <div class="field">
+                  <label for="se-episodeCount">Episode count (integer ≥ 0)</label>
+                  <input id="se-episodeCount" type="number" min="0" step="1" />
+                </div>
+                <div class="field">
+                  <span class="flabel">Visibility</span>
+                  <label class="check"><input id="se-published" type="checkbox" /> Published</label>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="se-submit" type="submit">Add season</button>
+                <button class="btn hidden" id="se-cancel" type="button">Cancel edit</button>
+              </div>
+            </form>
+          </div>
+          <div class="toolbar">
+            <select id="se-filter-anime" aria-label="Filter seasons by anime"></select>
+          </div>
+          <div class="list" id="se-list"></div>
+        </section>
+
+        <!-- ============ EPISODES ============ -->
+        <section id="section-episodes" class="section hidden">
+          <div class="section-head">
+            <h2>Episodes</h2>
+            <p>Episodes belong to one anime and optionally to one of its seasons. Picking a season also fills in the season number. The anime cannot be changed after creation.</p>
+          </div>
+          <div class="card">
+            <h3 id="ep-form-title">Add episode</h3>
+            <form id="form-episode">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="ep-animeId">Anime <span class="req">*</span></label>
+                  <select id="ep-animeId" required></select>
+                </div>
+                <div class="field">
+                  <label for="ep-seasonId">Season (optional)</label>
+                  <select id="ep-seasonId"></select>
+                </div>
+                <div class="field">
+                  <label for="ep-episodeNumber">Episode number (0–10000) <span class="req">*</span></label>
+                  <input id="ep-episodeNumber" type="number" min="0" max="10000" step="1" required />
+                </div>
+                <div class="field">
+                  <label for="ep-seasonNumber">Season number (integer ≥ 0)</label>
+                  <input id="ep-seasonNumber" type="number" min="0" step="1" />
+                </div>
+                <div class="field span-2">
+                  <label for="ep-title">Title <span class="req">*</span></label>
+                  <input id="ep-title" type="text" maxlength="200" required />
+                </div>
+                <div class="field span-2">
+                  <label for="ep-hlsUrl">HLS URL (.m3u8)</label>
+                  <input id="ep-hlsUrl" type="url" maxlength="1500" placeholder="https://…/playlist.m3u8" />
+                </div>
+                <div class="field span-2">
+                  <label for="ep-videoUrl">Video URL (direct file, e.g. .mp4)</label>
+                  <input id="ep-videoUrl" type="url" maxlength="1500" placeholder="https://…/episode.mp4" />
+                </div>
+                <p class="player-note span-2" style="margin:0">The player prefers the HLS URL and falls back to the video URL when no HLS URL is set.</p>
+                <div class="field span-2">
+                  <label for="ep-thumbnailUrl">Thumbnail URL</label>
+                  <input id="ep-thumbnailUrl" type="url" maxlength="1000" placeholder="https://…" />
+                </div>
+                <div class="field span-2">
+                  <label for="ep-synopsis">Synopsis</label>
+                  <textarea id="ep-synopsis" maxlength="3000" style="min-height:4.5rem"></textarea>
+                </div>
+                <div class="field">
+                  <label for="ep-durationSeconds">Duration in seconds (integer ≥ 0)</label>
+                  <input id="ep-durationSeconds" type="number" min="0" step="1" />
+                </div>
+                <div class="field">
+                  <span class="flabel">Visibility</span>
+                  <label class="check"><input id="ep-published" type="checkbox" /> Published</label>
+                </div>
+                <p class="media-note span-2" style="margin:0">Media are external URLs only — this project does not use Firebase Storage.</p>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="ep-submit" type="submit">Add episode</button>
+                <button class="btn hidden" id="ep-cancel" type="button">Cancel edit</button>
+              </div>
+            </form>
+          </div>
+          <div class="toolbar">
+            <select id="ep-filter-anime" aria-label="Filter episodes by anime"></select>
+            <input id="ep-search" class="search-input" type="search" placeholder="Search episodes by title or number…" aria-label="Search episodes" />
+          </div>
+          <div class="list" id="ep-list"></div>
+        </section>
+
+        <!-- ============ SUBTITLES ============ -->
+        <section id="section-subtitles" class="section hidden">
+          <div class="section-head">
+            <h2>Subtitles</h2>
+            <p>WebVTT subtitle tracks attached to one episode. The episode cannot be changed after a track is created. New tracks are stored with <code>mimeType</code> set to <code>text/vtt</code>.</p>
+          </div>
+          <div class="card">
+            <h3 id="su-form-title">Add subtitle track</h3>
+            <form id="form-subtitle">
+              <div class="form-grid">
+                <div class="field span-2">
+                  <label for="su-episodeId">Episode <span class="req">*</span></label>
+                  <select id="su-episodeId" required></select>
+                </div>
+                <div class="field">
+                  <label for="su-languageCode">Language code <span class="req">*</span></label>
+                  <input id="su-languageCode" type="text" maxlength="20" placeholder="en, bn, hi…" required />
+                </div>
+                <div class="field">
+                  <label for="su-label">Label <span class="req">*</span></label>
+                  <input id="su-label" type="text" maxlength="80" placeholder="English" required />
+                </div>
+                <div class="field span-2">
+                  <label for="su-url">Subtitle file URL (.vtt) <span class="req">*</span></label>
+                  <input id="su-url" type="url" maxlength="1500" placeholder="https://…/subs-en.vtt" required />
+                </div>
+                <div class="field span-2">
+                  <span class="flabel">Flags</span>
+                  <div class="checks-row">
+                    <label class="check"><input id="su-active" type="checkbox" checked /> Active</label>
+                    <label class="check"><input id="su-defaultTrack" type="checkbox" /> Default track</label>
+                  </div>
+                </div>
+                <p class="media-note span-2" style="margin:0">Media are external URLs only — this project does not use Firebase Storage.</p>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="su-submit" type="submit">Add subtitle track</button>
+                <button class="btn hidden" id="su-cancel" type="button">Cancel edit</button>
+              </div>
+            </form>
+          </div>
+          <div class="toolbar">
+            <select id="su-filter-episode" aria-label="Filter subtitles by episode"></select>
+          </div>
+          <div class="list" id="su-list"></div>
+        </section>
+
+        <!-- ============ VIDEO ASSETS ============ -->
+        <section id="section-assets" class="section hidden">
+          <div class="section-head">
+            <h2>Video Assets</h2>
+            <p>Stream assets attached to one episode — one document per quality or rendition. The anime is copied automatically from the chosen episode. New assets are stored with <code>mimeType</code> set to <code>application/x-mpegURL</code>.</p>
+          </div>
+          <div class="card">
+            <h3 id="va-form-title">Add video asset</h3>
+            <form id="form-asset">
+              <div class="form-grid">
+                <div class="field span-2">
+                  <label for="va-episodeId">Episode <span class="req">*</span></label>
+                  <select id="va-episodeId" required></select>
+                </div>
+                <div class="field">
+                  <label for="va-status">Status</label>
+                  <select id="va-status">
+                    <option value="ready">Ready</option>
+                    <option value="processing">Processing</option>
+                    <option value="error">Error</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="va-qualityLabel">Quality label</label>
+                  <input id="va-qualityLabel" type="text" maxlength="40" placeholder="1080p" />
+                </div>
+                <div class="field span-2">
+                  <label for="va-hlsUrl">HLS URL (.m3u8)</label>
+                  <input id="va-hlsUrl" type="url" maxlength="1500" placeholder="https://…/playlist.m3u8" />
+                </div>
+                <div class="field span-2">
+                  <label for="va-streamUrl">Stream URL</label>
+                  <input id="va-streamUrl" type="url" maxlength="1500" placeholder="https://…" />
+                </div>
+                <div class="field">
+                  <label for="va-resolutionHeight">Resolution height (integer ≥ 0)</label>
+                  <input id="va-resolutionHeight" type="number" min="0" step="1" placeholder="1080" />
+                </div>
+                <div class="field">
+                  <label for="va-bitrateKbps">Bitrate in kbps (integer ≥ 0)</label>
+                  <input id="va-bitrateKbps" type="number" min="0" step="1" />
+                </div>
+                <p class="media-note span-2" style="margin:0">Media are external URLs only — this project does not use Firebase Storage.</p>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="va-submit" type="submit">Add video asset</button>
+                <button class="btn hidden" id="va-cancel" type="button">Cancel edit</button>
+              </div>
+            </form>
+          </div>
+          <div class="toolbar">
+            <select id="va-filter-episode" aria-label="Filter video assets by episode"></select>
+          </div>
+          <div class="list" id="va-list"></div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Confirm modal -->
+    <div id="confirm-back" class="modal-back hidden">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <h3 id="confirm-title">Delete this item?</h3>
+        <p id="confirm-text"></p>
+        <div class="row">
+          <button class="btn" id="confirm-no" type="button">Cancel</button>
+          <button class="btn btn-primary" id="confirm-yes" type="button">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toasts" aria-live="polite"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script>
+      (function () {
+      "use strict";
+      if (typeof firebase === "undefined") {
+        var lv = document.getElementById("view-loading");
+        if (lv) lv.innerHTML = '<div class="auth-card"><p style="margin:0">The Firebase SDK could not be loaded. Check your internet connection and reload this page.</p></div>';
+        return;
+      }
+      const firebaseConfig = {
+        apiKey: "AIzaSyBBbLWSdNbvBF5Ew5q9qr031xrj8zuwmtA",
+        authDomain: "kairox-782bb.firebaseapp.com",
+        projectId: "kairox-782bb",
+        storageBucket: "kairox-782bb.firebasestorage.app",
+        messagingSenderId: "675540824714",
+        appId: "1:675540824714:web:9bf5d3582ec4351576f373",
+        measurementId: "G-HB543KV325"
+      };
+
+      const app = firebase.initializeApp(firebaseConfig);
+      const auth = firebase.auth();
+      const db = firebase.firestore();
+      const serverTimestamp = () => firebase.firestore.FieldValue.serverTimestamp();
+      const deleteField = () => firebase.firestore.FieldValue.delete();
+
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+
+      /* ---------------- toast ---------------- */
+      function toast(message, kind = "ok") {
+        const el = document.createElement("div");
+        el.className = "toast " + kind;
+        el.textContent = message;
+        $("toasts").appendChild(el);
+        setTimeout(() => el.remove(), kind === "err" ? 9000 : 4200);
+      }
+      const errToast = (e) => toast(e && e.message ? e.message : String(e), "err");
+
+      /* ---------------- confirm modal ---------------- */
+      let confirmResolve = null;
+      function askConfirm(text) {
+        $("confirm-text").textContent = text;
+        $("confirm-back").classList.remove("hidden");
+        return new Promise((res) => { confirmResolve = res; });
+      }
+      function settleConfirm(v) {
+        $("confirm-back").classList.add("hidden");
+        if (confirmResolve) { confirmResolve(v); confirmResolve = null; }
+      }
+      $("confirm-yes").addEventListener("click", () => settleConfirm(true));
+      $("confirm-no").addEventListener("click", () => settleConfirm(false));
+      $("confirm-back").addEventListener("click", (e) => { if (e.target === e.currentTarget) settleConfirm(false); });
+
+      /* ---------------- field helpers ---------------- */
+      const val = (id) => $(id).value;
+      const trimmed = (id) => $(id).value.trim();
+      const checked = (id) => $(id).checked;
+
+      function optString(id) {
+        const v = trimmed(id);
+        return v === "" ? null : v;
+      }
+      function optInt(id, label, min, max) {
+        const raw = trimmed(id);
+        if (raw === "") return null;
+        const n = parseInt(raw, 10);
+        if (Number.isNaN(n)) throw new Error(label + " must be a whole number.");
+        if (min !== undefined && n < min) throw new Error(label + " must be at least " + min + ".");
+        if (max !== undefined && n > max) throw new Error(label + " must be at most " + max + ".");
+        return n;
+      }
+      function reqInt(id, label, min, max) {
+        const n = optInt(id, label, min, max);
+        if (n === null) throw new Error(label + " is required.");
+        return n;
+      }
+      function optFloat(id, label, min, max) {
+        const raw = trimmed(id);
+        if (raw === "") return null;
+        const n = parseFloat(raw);
+        if (Number.isNaN(n)) throw new Error(label + " must be a number.");
+        if (min !== undefined && n < min) throw new Error(label + " must be at least " + min + ".");
+        if (max !== undefined && n > max) throw new Error(label + " must be at most " + max + ".");
+        return n;
+      }
+      function reqString(id, label, max) {
+        const v = trimmed(id);
+        if (v === "") throw new Error(label + " is required.");
+        if (max && v.length > max) throw new Error(label + " is too long (max " + max + " characters).");
+        return v;
+      }
+      function checkLen(v, label, max) {
+        if (v !== null && max && v.length > max) throw new Error(label + " is too long (max " + max + " characters).");
+        return v;
+      }
+      // Optional field: omit on create, deleteField() on edit when blank.
+      function putOpt(payload, key, value, editing) {
+        if (value === null || value === undefined || value === "") {
+          if (editing) payload[key] = deleteField();
+        } else {
+          payload[key] = value;
+        }
+      }
+      function fmtDate(v) {
+        if (!v) return "";
+        try {
+          const d = typeof v.toDate === "function" ? v.toDate() : new Date(v);
+          return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+        } catch { return ""; }
+      }
+
+      /* ---------------- state ---------------- */
+      const cache = { anime: [], genres: [], seasons: [], episodes: [], subtitles: [], assets: [] };
+      const collName = { anime: "anime", genres: "genres", seasons: "seasons", episodes: "episodes", subtitles: "subtitles", assets: "videoAssets" };
+      const editing = { anime: null, genres: null, seasons: null, episodes: null, subtitles: null, assets: null };
+
+      const animeById = (id) => cache.anime.find((a) => a.id === id);
+      const episodeById = (id) => cache.episodes.find((e) => e.id === id);
+      const episodeLabel = (e) => {
+        const t = e.animeTitle || (animeById(e.animeId) || {}).title || "Unknown anime";
+        return t + " — Ep " + (e.episodeNumber ?? "?") + ": " + (e.title || "(untitled)");
+      };
+
+      async function loadCollection(key) {
+        const snap = await db.collection(collName[key]).get();
+        cache[key] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      }
+      async function loadAll() {
+        await Promise.all(Object.keys(collName).map((k) =>
+          loadCollection(k).catch((e) => { errToast(e); })
+        ));
+        sortCache();
+        refreshAllUI();
+      }
+      function sortCache() {
+        cache.anime.sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+        cache.genres.sort((a, b) => (a.sortOrder ?? 9999) - (b.sortOrder ?? 9999) || String(a.name || "").localeCompare(String(b.name || "")));
+        cache.seasons.sort((a, b) => String((animeById(a.animeId) || {}).title || "").localeCompare(String((animeById(b.animeId) || {}).title || "")) || (a.seasonNumber ?? 0) - (b.seasonNumber ?? 0));
+        cache.episodes.sort((a, b) => String(a.animeTitle || "").localeCompare(String(b.animeTitle || "")) || (a.seasonNumber ?? 0) - (b.seasonNumber ?? 0) || (a.episodeNumber ?? 0) - (b.episodeNumber ?? 0));
+        cache.subtitles.sort((a, b) => String(a.languageCode || "").localeCompare(String(b.languageCode || "")));
+        cache.assets.sort((a, b) => (b.resolutionHeight ?? 0) - (a.resolutionHeight ?? 0));
+      }
+      async function reload(key) {
+        await loadCollection(key);
+        sortCache();
+        refreshAllUI();
+      }
+
+      /* ---------------- dropdowns ---------------- */
+      function fillAnimeSelect(sel, { includeAll = false, allLabel = "All anime", keepValue = true } = {}) {
+        const prev = keepValue ? sel.value : "";
+        sel.innerHTML = "";
+        if (includeAll) {
+          const o = document.createElement("option");
+          o.value = ""; o.textContent = allLabel;
+          sel.appendChild(o);
+        }
+        for (const a of cache.anime) {
+          const o = document.createElement("option");
+          o.value = a.id; o.textContent = a.title || "(untitled)";
+          sel.appendChild(o);
+        }
+        if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+      }
+      function fillEpisodeSelect(sel, { includeAll = false, allLabel = "All episodes" } = {}) {
+        const prev = sel.value;
+        sel.innerHTML = "";
+        if (includeAll) {
+          const o = document.createElement("option");
+          o.value = ""; o.textContent = allLabel;
+          sel.appendChild(o);
+        }
+        for (const e of cache.episodes) {
+          const o = document.createElement("option");
+          o.value = e.id; o.textContent = episodeLabel(e);
+          sel.appendChild(o);
+        }
+        if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+      }
+      function fillSeasonSelectForAnime(sel, animeId, selectedId) {
+        sel.innerHTML = "";
+        const none = document.createElement("option");
+        none.value = ""; none.textContent = "— No season —";
+        sel.appendChild(none);
+        for (const s of cache.seasons.filter((x) => x.animeId === animeId)) {
+          const o = document.createElement("option");
+          o.value = s.id;
+          o.textContent = "Season " + (s.seasonNumber ?? "?") + " — " + (s.title || "");
+          o.dataset.seasonNumber = s.seasonNumber ?? "";
+          sel.appendChild(o);
+        }
+        if (selectedId && [...sel.options].some((o) => o.value === selectedId)) sel.value = selectedId;
+      }
+
+      /* ---------------- list rendering ---------------- */
+      function badge(text, cls = "") { return `<span class="badge ${cls}">${esc(text)}</span>`; }
+      function itemActions(section, id) {
+        return `<div class="item-actions">
+          <button class="btn btn-small" type="button" data-edit="${section}:${id}">Edit</button>
+          <button class="btn btn-small btn-danger" type="button" data-del="${section}:${id}">Delete</button>
+        </div>`;
+      }
+      function emptyBox(text) { return `<div class="empty">${esc(text)}</div>`; }
+
+      function renderAnime() {
+        const q = trimmed("an-search").toLowerCase();
+        const rows = cache.anime.filter((a) =>
+          !q || String(a.title || "").toLowerCase().includes(q) ||
+          String(a.alternateTitle || "").toLowerCase().includes(q));
+        if (!rows.length) { $("an-list").innerHTML = emptyBox(cache.anime.length ? "No anime match your search." : "No anime yet. Add the first one above."); return; }
+        $("an-list").innerHTML = rows.map((a) => {
+          const genres = Array.isArray(a.genreNames) ? a.genreNames.join(", ") : "";
+          const meta = [
+            a.releaseYear ? "Year " + a.releaseYear : "",
+            a.status ? "Status: " + a.status : "",
+            a.rating !== undefined && a.rating !== null ? "Rating " + a.rating : "",
+            a.episodeCount !== undefined && a.episodeCount !== null ? a.episodeCount + " episodes" : "",
+            genres ? "Genres: " + genres : "",
+            fmtDate(a.createdAt) ? "Added " + fmtDate(a.createdAt) : ""
+          ].filter(Boolean).join(" · ");
+          return `<article class="item">
+            ${a.posterUrl ? `<img class="thumb" src="${esc(a.posterUrl)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+            <div class="item-body">
+              <div class="item-title">${esc(a.title || "(untitled)")}</div>
+              <div class="item-meta">${esc(meta)}</div>
+              <div class="item-meta"><code>${esc(a.id)}</code></div>
+              <div class="badges">
+                ${badge(a.published ? "Published" : "Draft", a.published ? "on" : "off")}
+                ${a.featured ? badge("Featured", "hot") : ""}
+                ${a.trending ? badge("Trending", "hot") : ""}
+                ${a.popular ? badge("Popular", "hot") : ""}
+              </div>
+            </div>
+            ${itemActions("anime", a.id)}
+          </article>`;
+        }).join("");
+      }
+
+      function renderGenres() {
+        if (!cache.genres.length) { $("ge-list").innerHTML = emptyBox("No genres yet. Add the first one above."); return; }
+        $("ge-list").innerHTML = cache.genres.map((g) => `<article class="item">
+          ${g.imageUrl ? `<img class="thumb thumb-wide" src="${esc(g.imageUrl)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+          <div class="item-body">
+            <div class="item-title">${esc(g.name || "(unnamed)")}</div>
+            <div class="item-meta">${esc([g.slug ? "Slug: " + g.slug : "", g.sortOrder !== undefined && g.sortOrder !== null ? "Sort " + g.sortOrder : "", g.accentColor ? "Color " + g.accentColor : ""].filter(Boolean).join(" · "))}</div>
+            ${g.description ? `<div class="item-meta">${esc(g.description)}</div>` : ""}
+            <div class="badges">${badge(g.active ? "Active" : "Inactive", g.active ? "on" : "off")}</div>
+          </div>
+          ${itemActions("genres", g.id)}
+        </article>`).join("");
+      }
+
+      function renderSeasons() {
+        const f = val("se-filter-anime");
+        const rows = cache.seasons.filter((s) => !f || s.animeId === f);
+        if (!rows.length) { $("se-list").innerHTML = emptyBox(cache.seasons.length ? "No seasons for this anime." : "No seasons yet. Add the first one above."); return; }
+        $("se-list").innerHTML = rows.map((s) => `<article class="item">
+          <div class="item-body">
+            <div class="item-title">Season ${esc(s.seasonNumber ?? "?")} — ${esc(s.title || "(untitled)")}</div>
+            <div class="item-meta">${esc((animeById(s.animeId) || {}).title || "Unknown anime")} · ${esc(s.episodeCount !== undefined && s.episodeCount !== null ? s.episodeCount + " episodes" : "")}</div>
+            <div class="badges">${badge(s.published ? "Published" : "Draft", s.published ? "on" : "off")}</div>
+          </div>
+          ${itemActions("seasons", s.id)}
+        </article>`).join("");
+      }
+
+      function renderEpisodes() {
+        const f = val("ep-filter-anime");
+        const q = trimmed("ep-search").toLowerCase();
+        const rows = cache.episodes.filter((e) => {
+          if (f && e.animeId !== f) return false;
+          if (!q) return true;
+          return String(e.title || "").toLowerCase().includes(q) ||
+            String(e.episodeNumber ?? "").includes(q) ||
+            String(e.animeTitle || "").toLowerCase().includes(q);
+        });
+        if (!rows.length) { $("ep-list").innerHTML = emptyBox(cache.episodes.length ? "No episodes match this filter." : "No episodes yet. Add the first one above."); return; }
+        $("ep-list").innerHTML = rows.map((e) => `<article class="item">
+          ${e.thumbnailUrl ? `<img class="thumb thumb-wide" src="${esc(e.thumbnailUrl)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+          <div class="item-body">
+            <div class="item-title">Ep ${esc(e.episodeNumber ?? "?")} — ${esc(e.title || "(untitled)")}</div>
+            <div class="item-meta">${esc(e.animeTitle || (animeById(e.animeId) || {}).title || "")}${e.seasonNumber !== undefined && e.seasonNumber !== null ? " · Season " + esc(e.seasonNumber) : ""}${e.durationSeconds ? " · " + Math.floor(e.durationSeconds / 60) + "m " + (e.durationSeconds % 60) + "s" : ""}</div>
+            <div class="item-meta">${e.hlsUrl ? "HLS set" : "No HLS"} · ${e.videoUrl ? "Video file set" : "No video file"}</div>
+            <div class="badges">${badge(e.published ? "Published" : "Draft", e.published ? "on" : "off")}</div>
+          </div>
+          ${itemActions("episodes", e.id)}
+        </article>`).join("");
+      }
+
+      function renderSubtitles() {
+        const f = val("su-filter-episode");
+        const rows = cache.subtitles.filter((s) => !f || s.episodeId === f);
+        if (!rows.length) { $("su-list").innerHTML = emptyBox(cache.subtitles.length ? "No subtitle tracks for this episode." : "No subtitle tracks yet. Add the first one above."); return; }
+        $("su-list").innerHTML = rows.map((s) => {
+          const ep = episodeById(s.episodeId);
+          return `<article class="item">
+            <div class="item-body">
+              <div class="item-title">${esc(s.label || "(no label)")} <span class="item-meta">(${esc(s.languageCode || "")})</span></div>
+              <div class="item-meta">${esc(ep ? episodeLabel(ep) : "Episode " + s.episodeId)}</div>
+              <div class="item-meta">${esc(s.url || "")}</div>
+              <div class="badges">
+                ${badge(s.active ? "Active" : "Inactive", s.active ? "on" : "off")}
+                ${s.defaultTrack ? badge("Default", "hot") : ""}
+              </div>
+            </div>
+            ${itemActions("subtitles", s.id)}
+          </article>`;
+        }).join("");
+      }
+
+      function renderAssets() {
+        const f = val("va-filter-episode");
+        const rows = cache.assets.filter((a) => !f || a.episodeId === f);
+        if (!rows.length) { $("va-list").innerHTML = emptyBox(cache.assets.length ? "No video assets for this episode." : "No video assets yet. Add the first one above."); return; }
+        $("va-list").innerHTML = rows.map((a) => {
+          const ep = episodeById(a.episodeId);
+          const statusCls = a.status === "ready" ? "on" : a.status === "error" ? "err" : "hot";
+          return `<article class="item">
+            <div class="item-body">
+              <div class="item-title">${esc(a.qualityLabel || "Asset")} ${a.resolutionHeight ? `<span class="item-meta">${esc(a.resolutionHeight)}p</span>` : ""}</div>
+              <div class="item-meta">${esc(ep ? episodeLabel(ep) : "Episode " + a.episodeId)}</div>
+              <div class="item-meta">${esc([a.hlsUrl ? "HLS set" : "", a.streamUrl ? "Stream set" : "", a.bitrateKbps ? a.bitrateKbps + " kbps" : ""].filter(Boolean).join(" · "))}</div>
+              <div class="badges">${badge(a.status || "ready", statusCls)}</div>
+            </div>
+            ${itemActions("assets", a.id)}
+          </article>`;
+        }).join("");
+      }
+
+      function updateCounts() {
+        document.querySelectorAll("[data-count]").forEach((el) => {
+          el.textContent = cache[el.dataset.count].length;
+        });
+      }
+      function refreshAllUI() {
+        fillAnimeSelect($("se-animeId"));
+        fillAnimeSelect($("ep-animeId"));
+        fillAnimeSelect($("se-filter-anime"), { includeAll: true });
+        fillAnimeSelect($("ep-filter-anime"), { includeAll: true });
+        fillEpisodeSelect($("su-episodeId"));
+        fillEpisodeSelect($("va-episodeId"));
+        fillEpisodeSelect($("su-filter-episode"), { includeAll: true });
+        fillEpisodeSelect($("va-filter-episode"), { includeAll: true });
+        if (!editing.episodes) fillSeasonSelectForAnime($("ep-seasonId"), val("ep-animeId"));
+        renderAnime(); renderGenres(); renderSeasons();
+        renderEpisodes(); renderSubtitles(); renderAssets();
+        updateCounts();
+      }
+
+      /* ---------------- navigation ---------------- */
+      $("main-nav").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-section]");
+        if (!btn) return;
+        document.querySelectorAll("#main-nav button").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".section").forEach((s) => s.classList.add("hidden"));
+        $("section-" + btn.dataset.section).classList.remove("hidden");
+        window.scrollTo({ top: 0 });
+      });
+
+      /* ---------------- generic edit/delete delegation ---------------- */
+      document.querySelector(".main").addEventListener("click", (e) => {
+        const editBtn = e.target.closest("[data-edit]");
+        const delBtn = e.target.closest("[data-del]");
+        if (editBtn) {
+          const [section, id] = editBtn.dataset.edit.split(":");
+          startEdit(section, id);
+        } else if (delBtn) {
+          const [section, id] = delBtn.dataset.del.split(":");
+          handleDelete(section, id);
+        }
+      });
+
+      async function handleDelete(section, id) {
+        const item = cache[section].find((x) => x.id === id) || {};
+        const name = item.title || item.name || item.label || item.qualityLabel || id;
+        const ok = await askConfirm(`"${name}" will be permanently deleted from ${collName[section]}. This cannot be undone.`);
+        if (!ok) return;
+        try {
+          await db.collection(collName[section]).doc(id).delete();
+          if (editing[section] && editing[section].id === id) cancelEdit(section);
+          toast("Deleted.");
+          await reload(section);
+          if (section === "anime" || section === "episodes") refreshAllUI();
+        } catch (err) { errToast(err); }
+      }
+
+      /* ---------------- form mode helpers ---------------- */
+      const formMeta = {
+        anime:    { form: "form-anime",    title: "an-form-title",    submit: "an-submit",    cancel: "an-cancel",    addLabel: "Add anime",          editLabel: "Save changes",      titleAdd: "Add anime",          titleEdit: "Edit anime" },
+        genres:   { form: "form-genre",    title: "ge-form-title",    submit: "ge-submit",    cancel: "ge-cancel",    addLabel: "Add genre",          editLabel: "Save changes",      titleAdd: "Add genre",          titleEdit: "Edit genre" },
+        seasons:  { form: "form-season",   title: "se-form-title",    submit: "se-submit",    cancel: "se-cancel",    addLabel: "Add season",         editLabel: "Save changes",      titleAdd: "Add season",         titleEdit: "Edit season" },
+        episodes: { form: "form-episode",  title: "ep-form-title",    submit: "ep-submit",    cancel: "ep-cancel",    addLabel: "Add episode",        editLabel: "Save changes",      titleAdd: "Add episode",        titleEdit: "Edit episode" },
+        subtitles:{ form: "form-subtitle", title: "su-form-title",    submit: "su-submit",    cancel: "su-cancel",    addLabel: "Add subtitle track", editLabel: "Save changes",      titleAdd: "Add subtitle track", titleEdit: "Edit subtitle track" },
+        assets:   { form: "form-asset",    title: "va-form-title",    submit: "va-submit",    cancel: "va-cancel",    addLabel: "Add video asset",    editLabel: "Save changes",      titleAdd: "Add video asset",    titleEdit: "Edit video asset" }
+      };
+      function setFormMode(section, isEditing, docTitle) {
+        const m = formMeta[section];
+        $(m.title).innerHTML = isEditing
+          ? `${esc(m.titleEdit)} <span class="editing-tag">— ${esc(docTitle || "")}</span>`
+          : esc(m.titleAdd);
+        $(m.submit).textContent = isEditing ? m.editLabel : m.addLabel;
+        $(m.cancel).classList.toggle("hidden", !isEditing);
+      }
+      function cancelEdit(section) {
+        editing[section] = null;
+        $(formMeta[section].form).reset();
+        setFormMode(section, false);
+        if (section === "seasons") $("se-animeId").disabled = false;
+        if (section === "episodes") { $("ep-animeId").disabled = false; fillSeasonSelectForAnime($("ep-seasonId"), val("ep-animeId")); }
+        if (section === "subtitles") $("su-episodeId").disabled = false;
+        if (section === "assets") $("va-episodeId").disabled = false;
+        if (section === "genres") $("ge-active").checked = true;
+        if (section === "subtitles") $("su-active").checked = true;
+      }
+      for (const section of Object.keys(formMeta)) {
+        $(formMeta[section].cancel).addEventListener("click", () => cancelEdit(section));
+      }
+
+      function startEdit(section, id) {
+        const item = cache[section].find((x) => x.id === id);
+        if (!item) return;
+        editing[section] = item;
+        if (section === "anime") fillAnimeForm(item);
+        if (section === "genres") fillGenreForm(item);
+        if (section === "seasons") fillSeasonForm(item);
+        if (section === "episodes") fillEpisodeForm(item);
+        if (section === "subtitles") fillSubtitleForm(item);
+        if (section === "assets") fillAssetForm(item);
+        setFormMode(section, true, item.title || item.name || item.label || item.qualityLabel || "");
+        $(formMeta[section].form).scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+
+      const setV = (id, v) => { $(id).value = v === undefined || v === null ? "" : v; };
+      const setC = (id, v) => { $(id).checked = !!v; };
+
+      /* ================= ANIME ================= */
+      function fillAnimeForm(a) {
+        setV("an-title", a.title); setC("an-published", a.published);
+        setV("an-alternateTitle", a.alternateTitle); setV("an-synopsis", a.synopsis);
+        setV("an-posterUrl", a.posterUrl); setV("an-bannerUrl", a.bannerUrl);
+        setV("an-releaseYear", a.releaseYear); setV("an-status", a.status || "");
+        setV("an-rating", a.rating); setV("an-popularityScore", a.popularityScore);
+        setV("an-episodeCount", a.episodeCount);
+        setC("an-featured", a.featured); setC("an-trending", a.trending); setC("an-popular", a.popular);
+        setV("an-genreNames", Array.isArray(a.genreNames) ? a.genreNames.join(", ") : "");
+      }
+      $("form-anime").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = $("an-submit"); btn.disabled = true;
+        try {
+          const isEdit = !!editing.anime;
+          const payload = {
+            title: reqString("an-title", "Title", 200),
+            published: checked("an-published"),
+            featured: checked("an-featured"),
+            trending: checked("an-trending"),
+            popular: checked("an-popular"),
+            genreNames: trimmed("an-genreNames").split(",").map((s) => s.trim()).filter(Boolean)
+          };
+          putOpt(payload, "alternateTitle", checkLen(optString("an-alternateTitle"), "Alternate title", 200), isEdit);
+          putOpt(payload, "synopsis", checkLen(optString("an-synopsis"), "Synopsis", 4000), isEdit);
+          putOpt(payload, "posterUrl", checkLen(optString("an-posterUrl"), "Poster URL", 1000), isEdit);
+          putOpt(payload, "bannerUrl", checkLen(optString("an-bannerUrl"), "Banner URL", 1000), isEdit);
+          putOpt(payload, "releaseYear", optInt("an-releaseYear", "Release year", 1900, 2100), isEdit);
+          putOpt(payload, "status", optString("an-status"), isEdit);
+          putOpt(payload, "rating", optFloat("an-rating", "Rating", 0, 10), isEdit);
+          putOpt(payload, "popularityScore", optInt("an-popularityScore", "Popularity score", 0), isEdit);
+          putOpt(payload, "episodeCount", optInt("an-episodeCount", "Episode count", 0), isEdit);
+          if (isEdit) {
+            payload.updatedAt = serverTimestamp();
+            // genreIds and createdAt are intentionally untouched: genreIds are preserved, createdAt never changes.
+            await db.collection("anime").doc(editing.anime.id).update(payload);
+            toast("Anime updated.");
+          } else {
+            payload.genreIds = [];
+            payload.createdAt = serverTimestamp();
+            payload.updatedAt = serverTimestamp();
+            await db.collection("anime").add(payload);
+            toast("Anime added.");
+          }
+          cancelEdit("anime");
+          await reload("anime");
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+      $("an-search").addEventListener("input", renderAnime);
+
+      /* ================= GENRES ================= */
+      function fillGenreForm(g) {
+        setV("ge-name", g.name); setC("ge-active", g.active);
+        setV("ge-slug", g.slug); setV("ge-description", g.description);
+        setV("ge-imageUrl", g.imageUrl); setV("ge-accentColor", g.accentColor);
+        setV("ge-sortOrder", g.sortOrder);
+      }
+      $("form-genre").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = $("ge-submit"); btn.disabled = true;
+        try {
+          const isEdit = !!editing.genres;
+          const payload = { name: reqString("ge-name", "Name", 80), active: checked("ge-active") };
+          putOpt(payload, "slug", checkLen(optString("ge-slug"), "Slug", 80), isEdit);
+          putOpt(payload, "description", checkLen(optString("ge-description"), "Description", 400), isEdit);
+          putOpt(payload, "imageUrl", checkLen(optString("ge-imageUrl"), "Image URL", 1000), isEdit);
+          putOpt(payload, "accentColor", checkLen(optString("ge-accentColor"), "Accent color", 16), isEdit);
+          putOpt(payload, "sortOrder", optInt("ge-sortOrder", "Sort order", 0), isEdit);
+          if (isEdit) {
+            await db.collection("genres").doc(editing.genres.id).update(payload);
+            toast("Genre updated.");
+          } else {
+            payload.createdAt = serverTimestamp();
+            await db.collection("genres").add(payload);
+            toast("Genre added.");
+          }
+          cancelEdit("genres");
+          await reload("genres");
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+
+      /* ================= SEASONS ================= */
+      function fillSeasonForm(s) {
+        setV("se-animeId", s.animeId); $("se-animeId").disabled = true;
+        setV("se-seasonNumber", s.seasonNumber); setV("se-title", s.title);
+        setC("se-published", s.published); setV("se-episodeCount", s.episodeCount);
+      }
+      $("form-season").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = $("se-submit"); btn.disabled = true;
+        try {
+          const isEdit = !!editing.seasons;
+          const payload = {
+            seasonNumber: reqInt("se-seasonNumber", "Season number", 0, 1000),
+            title: reqString("se-title", "Title", 160),
+            published: checked("se-published")
+          };
+          putOpt(payload, "episodeCount", optInt("se-episodeCount", "Episode count", 0), isEdit);
+          if (isEdit) {
+            // animeId is never sent on edit: the rules forbid changing it.
+            await db.collection("seasons").doc(editing.seasons.id).update(payload);
+            toast("Season updated.");
+          } else {
+            const animeId = val("se-animeId");
+            if (!animeId) throw new Error("Please choose an anime first (add one in the Anime section if the list is empty).");
+            payload.animeId = animeId;
+            payload.createdAt = serverTimestamp();
+            await db.collection("seasons").add(payload);
+            toast("Season added.");
+          }
+          cancelEdit("seasons");
+          await reload("seasons");
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+      $("se-filter-anime").addEventListener("change", renderSeasons);
+
+      /* ================= EPISODES ================= */
+      $("ep-animeId").addEventListener("change", () => {
+        fillSeasonSelectForAnime($("ep-seasonId"), val("ep-animeId"));
+      });
+      $("ep-seasonId").addEventListener("change", () => {
+        const opt = $("ep-seasonId").selectedOptions[0];
+        if (opt && opt.value && opt.dataset.seasonNumber !== "") {
+          $("ep-seasonNumber").value = opt.dataset.seasonNumber;
+        }
+      });
+      function fillEpisodeForm(ep) {
+        setV("ep-animeId", ep.animeId); $("ep-animeId").disabled = true;
+        fillSeasonSelectForAnime($("ep-seasonId"), ep.animeId, ep.seasonId || "");
+        setV("ep-episodeNumber", ep.episodeNumber); setV("ep-title", ep.title);
+        setC("ep-published", ep.published); setV("ep-seasonNumber", ep.seasonNumber);
+        setV("ep-hlsUrl", ep.hlsUrl); setV("ep-videoUrl", ep.videoUrl);
+        setV("ep-thumbnailUrl", ep.thumbnailUrl); setV("ep-synopsis", ep.synopsis);
+        setV("ep-durationSeconds", ep.durationSeconds);
+      }
+      $("form-episode").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = $("ep-submit"); btn.disabled = true;
+        try {
+          const isEdit = !!editing.episodes;
+          const animeId = isEdit ? editing.episodes.animeId : val("ep-animeId");
+          if (!animeId) throw new Error("Please choose an anime first (add one in the Anime section if the list is empty).");
+          const anime = animeById(animeId);
+          const seasonId = val("ep-seasonId") || null;
+          let seasonNumber = optInt("ep-seasonNumber", "Season number", 0);
+          if (seasonId) {
+            const s = cache.seasons.find((x) => x.id === seasonId);
+            if (s && s.seasonNumber !== undefined && s.seasonNumber !== null) seasonNumber = parseInt(s.seasonNumber, 10);
+          }
+          const payload = {
+            episodeNumber: reqInt("ep-episodeNumber", "Episode number", 0, 10000),
+            title: reqString("ep-title", "Title", 200),
+            published: checked("ep-published"),
+            animeTitle: anime ? (anime.title || "") : (isEdit ? (editing.episodes.animeTitle || "") : "")
+          };
+          putOpt(payload, "seasonId", seasonId, isEdit);
+          putOpt(payload, "seasonNumber", seasonNumber, isEdit);
+          putOpt(payload, "hlsUrl", checkLen(optString("ep-hlsUrl"), "HLS URL", 1500), isEdit);
+          putOpt(payload, "videoUrl", checkLen(optString("ep-videoUrl"), "Video URL", 1500), isEdit);
+          putOpt(payload, "thumbnailUrl", checkLen(optString("ep-thumbnailUrl"), "Thumbnail URL", 1000), isEdit);
+          putOpt(payload, "synopsis", checkLen(optString("ep-synopsis"), "Synopsis", 3000), isEdit);
+          putOpt(payload, "durationSeconds", optInt("ep-durationSeconds", "Duration", 0), isEdit);
+          if (isEdit) {
+            payload.updatedAt = serverTimestamp();
+            await db.collection("episodes").doc(editing.episodes.id).update(payload);
+            toast("Episode updated.");
+          } else {
+            payload.animeId = animeId;
+            payload.createdAt = serverTimestamp();
+            payload.updatedAt = serverTimestamp();
+            await db.collection("episodes").add(payload);
+            toast("Episode added.");
+          }
+          cancelEdit("episodes");
+          await reload("episodes");
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+      $("ep-filter-anime").addEventListener("change", renderEpisodes);
+      $("ep-search").addEventListener("input", renderEpisodes);
+
+      /* ================= SUBTITLES ================= */
+      function fillSubtitleForm(s) {
+        setV("su-episodeId", s.episodeId); $("su-episodeId").disabled = true;
+        setV("su-languageCode", s.languageCode); setV("su-label", s.label);
+        setV("su-url", s.url); setC("su-active", s.active); setC("su-defaultTrack", s.defaultTrack);
+      }
+      $("form-subtitle").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = $("su-submit"); btn.disabled = true;
+        try {
+          const isEdit = !!editing.subtitles;
+          const payload = {
+            languageCode: reqString("su-languageCode", "Language code", 20),
+            label: reqString("su-label", "Label", 80),
+            url: reqString("su-url", "Subtitle URL", 1500),
+            active: checked("su-active"),
+            defaultTrack: checked("su-defaultTrack")
+          };
+          if (isEdit) {
+            await db.collection("subtitles").doc(editing.subtitles.id).update(payload);
+            toast("Subtitle track updated.");
+          } else {
+            const episodeId = val("su-episodeId");
+            if (!episodeId) throw new Error("Please choose an episode first (add one in the Episodes section if the list is empty).");
+            payload.episodeId = episodeId;
+            payload.mimeType = "text/vtt";
+            payload.createdAt = serverTimestamp();
+            await db.collection("subtitles").add(payload);
+            toast("Subtitle track added.");
+          }
+          cancelEdit("subtitles");
+          await reload("subtitles");
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+      $("su-filter-episode").addEventListener("change", renderSubtitles);
+
+      /* ================= VIDEO ASSETS ================= */
+      function fillAssetForm(a) {
+        setV("va-episodeId", a.episodeId); $("va-episodeId").disabled = true;
+        setV("va-status", a.status || "ready"); setV("va-hlsUrl", a.hlsUrl);
+        setV("va-streamUrl", a.streamUrl); setV("va-qualityLabel", a.qualityLabel);
+        setV("va-resolutionHeight", a.resolutionHeight); setV("va-bitrateKbps", a.bitrateKbps);
+      }
+      $("form-asset").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = $("va-submit"); btn.disabled = true;
+        try {
+          const isEdit = !!editing.assets;
+          const episodeId = isEdit ? editing.assets.episodeId : val("va-episodeId");
+          if (!episodeId) throw new Error("Please choose an episode first (add one in the Episodes section if the list is empty).");
+          const ep = episodeById(episodeId);
+          const payload = { status: val("va-status") || "ready" };
+          // animeId is copied automatically from the chosen episode.
+          if (ep && ep.animeId) payload.animeId = ep.animeId;
+          else if (isEdit && editing.assets.animeId) payload.animeId = editing.assets.animeId;
+          putOpt(payload, "hlsUrl", checkLen(optString("va-hlsUrl"), "HLS URL", 1500), isEdit);
+          putOpt(payload, "streamUrl", checkLen(optString("va-streamUrl"), "Stream URL", 1500), isEdit);
+          putOpt(payload, "qualityLabel", checkLen(optString("va-qualityLabel"), "Quality label", 40), isEdit);
+          putOpt(payload, "resolutionHeight", optInt("va-resolutionHeight", "Resolution height", 0), isEdit);
+          putOpt(payload, "bitrateKbps", optInt("va-bitrateKbps", "Bitrate", 0), isEdit);
+          if (isEdit) {
+            await db.collection("videoAssets").doc(editing.assets.id).update(payload);
+            toast("Video asset updated.");
+          } else {
+            payload.episodeId = episodeId;
+            payload.mimeType = "application/x-mpegURL";
+            payload.createdAt = serverTimestamp();
+            await db.collection("videoAssets").add(payload);
+            toast("Video asset added.");
+          }
+          cancelEdit("assets");
+          await reload("assets");
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+      $("va-filter-episode").addEventListener("change", renderAssets);
+
+      /* ---------------- auth ---------------- */
+      function showView(name) {
+        for (const v of ["view-loading", "view-login", "view-denied", "view-panel"]) {
+          $(v).classList.toggle("hidden", v !== name);
+        }
+      }
+      $("btn-google").addEventListener("click", async () => {
+        try {
+          await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+        } catch (err) { errToast(err); }
+      });
+      $("form-login").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = $("btn-email-login"); btn.disabled = true;
+        try {
+          await auth.signInWithEmailAndPassword(trimmed("login-email"), val("login-password"));
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+      const doSignOut = async () => { try { await auth.signOut(); } catch (err) { errToast(err); } };
+      $("btn-signout").addEventListener("click", doSignOut);
+      $("btn-denied-signout").addEventListener("click", doSignOut);
+      $("btn-refresh").addEventListener("click", async () => {
+        toast("Reloading data…");
+        await loadAll();
+        toast("Data reloaded.");
+      });
+
+      let panelLoaded = false;
+      auth.onAuthStateChanged(async (user) => {
+        if (!user) {
+          panelLoaded = false;
+          showView("view-login");
+          return;
+        }
+        showView("view-loading");
+        try {
+          const adminSnap = await db.collection("admins").doc(user.uid).get();
+          if (!adminSnap.exists) {
+            $("denied-uid").textContent = user.uid;
+            $("denied-email").textContent = user.email ? "Signed in as " + user.email : "";
+            showView("view-denied");
+            return;
+          }
+        } catch (err) {
+          errToast(err);
+          $("denied-uid").textContent = user.uid;
+          $("denied-email").textContent = "The admin check failed — see the error above. UID: " + user.uid;
+          showView("view-denied");
+          return;
+        }
+        $("user-email").textContent = user.email || "Admin";
+        $("user-uid").textContent = user.uid;
+        showView("view-panel");
+        if (!panelLoaded) {
+          panelLoaded = true;
+          await loadAll();
+        }
+      });
+      })();
+    </script>
+  </body>
+</html>

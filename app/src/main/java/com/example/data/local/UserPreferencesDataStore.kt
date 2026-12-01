@@ -1,0 +1,85 @@
+package com.example.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.model.ThemeMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.anifamDataStore: DataStore<Preferences> by preferencesDataStore(name = "anifam_prefs")
+
+data class LocalPreferences(
+    val onboardingCompleted: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val preferredQuality: String = "Auto",
+    val preferredSubtitleLang: String = "off",
+    val autoPlayNext: Boolean = true,
+    val recentSearches: List<String> = emptyList()
+)
+
+class UserPreferencesDataStore(context: Context) {
+    private val dataStore = context.applicationContext.anifamDataStore
+
+    private object Keys {
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val PREFERRED_QUALITY = stringPreferencesKey("preferred_quality")
+        val PREFERRED_SUBTITLE_LANG = stringPreferencesKey("preferred_subtitle_lang")
+        val AUTO_PLAY_NEXT = booleanPreferencesKey("auto_play_next")
+        val RECENT_SEARCHES = stringSetPreferencesKey("recent_searches")
+    }
+
+    val preferencesFlow: Flow<LocalPreferences> = dataStore.data.map { prefs ->
+        LocalPreferences(
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+            themeMode = ThemeMode.fromSerialized(prefs[Keys.THEME_MODE]),
+            preferredQuality = prefs[Keys.PREFERRED_QUALITY] ?: "Auto",
+            preferredSubtitleLang = prefs[Keys.PREFERRED_SUBTITLE_LANG] ?: "off",
+            autoPlayNext = prefs[Keys.AUTO_PLAY_NEXT] ?: true,
+            recentSearches = (prefs[Keys.RECENT_SEARCHES] ?: emptySet()).toList().sorted()
+        )
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { it[Keys.THEME_MODE] = mode.serialized }
+    }
+
+    suspend fun setPreferredQuality(quality: String) {
+        dataStore.edit { it[Keys.PREFERRED_QUALITY] = quality }
+    }
+
+    suspend fun setPreferredSubtitleLang(lang: String) {
+        dataStore.edit { it[Keys.PREFERRED_SUBTITLE_LANG] = lang }
+    }
+
+    suspend fun setAutoPlayNext(enabled: Boolean) {
+        dataStore.edit { it[Keys.AUTO_PLAY_NEXT] = enabled }
+    }
+
+    suspend fun addRecentSearch(query: String) {
+        val clean = query.trim()
+        if (clean.isBlank()) return
+        dataStore.edit { prefs ->
+            val updated = (prefs[Keys.RECENT_SEARCHES] ?: emptySet()).toMutableSet()
+            updated.add(clean)
+            while (updated.size > 10) {
+                updated.remove(updated.first())
+            }
+            prefs[Keys.RECENT_SEARCHES] = updated
+        }
+    }
+
+    suspend fun clearRecentSearches() {
+        dataStore.edit { it.remove(Keys.RECENT_SEARCHES) }
+    }
+}

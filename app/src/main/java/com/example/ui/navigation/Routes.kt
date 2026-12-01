@@ -1,0 +1,67 @@
+package com.example.ui.navigation
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data object SplashRoute
+
+@Serializable
+data object OnboardingRoute
+
+@Serializable
+data object AuthRoute
+
+@Serializable
+data object HomeRoute
+
+@Serializable
+data class LibraryRoute(val genreId: String? = null)
+
+@Serializable
+data object SearchRoute
+
+@Serializable
+data class MyListRoute(val initialTab: Int = 0)
+
+@Serializable
+data object ProfileRoute
+
+@Serializable
+data object GenresRoute
+
+@Serializable
+data object TrendingRoute
+
+@Serializable
+data object LatestReleasesRoute
+
+@Serializable
+data class AnimeDetailRoute(val animeId: String)
+
+@Serializable
+data class EpisodesRoute(val animeId: String, val seasonId: String? = null)
+
+@Serializable
+data class PlayerRoute(
+    val animeId: String,
+    val episodeId: String,
+    val startPositionMs: Long = -1L
+)
+
+@Serializable
+data object WatchlistRoute
+
+@Serializable
+data object FavoritesRoute
+
+@Serializable
+data object WatchHistoryRoute
+
+@Serializable
+data object ContinueWatchingRoute
+
+@Serializable
+data object SettingsRoute
+
+@Serializable
+data object AboutRoute

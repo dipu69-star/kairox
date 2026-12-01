@@ -1,0 +1,125 @@
+package com.example.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.model.Anime
+import com.example.data.model.AppSettings
+import com.example.data.model.Episode
+import com.example.data.model.Genre
+import com.example.data.model.UiState
+import com.example.data.model.WatchHistoryEntry
+import com.example.data.remote.CatalogRepository
+import com.example.data.remote.UserDataRepository
+import com.example.data.remote.unwrapFirestoreError
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class HomeData(
+    val featuredAnime: List<Anime> = emptyList(),
+    val trendingAnime: List<Anime> = emptyList(),
+    val popularAnime: List<Anime> = emptyList(),
+    val recentlyAddedAnime: List<Anime> = emptyList(),
+    val latestEpisodes: List<Episode> = emptyList(),
+    val continueWatching: List<WatchHistoryEntry> = emptyList(),
+    val genres: List<Genre> = emptyList(),
+    val genreSections: Map<Genre, List<Anime>> = emptyMap(),
+    val appSettings: AppSettings? = null
+)
+
+class HomeViewModel(
+    private val catalogRepository: CatalogRepository,
+    private val userDataRepository: UserDataRepository,
+    private val currentUserId: String
+) : ViewModel() {
+
+    private val refreshTrigger = MutableStateFlow(0)
+    private val appSettingsFlow = MutableStateFlow<AppSettings?>(null)
+
+    // Guests have no watch history; only query Firestore for signed-in users.
+    private val watchHistoryFlow = if (currentUserId.isBlank()) {
+        flowOf(emptyList<WatchHistoryEntry>())
+    } else {
+        userDataRepository.observeWatchHistory(currentUserId)
+    }
+
+    init {
+        loadAppSettings()
+    }
+
+    private fun loadAppSettings() {
+        viewModelScope.launch {
+            catalogRepository.getPublicAppSettings().onSuccess { settings ->
+                appSettingsFlow.value = settings
+            }
+        }
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<UiState<HomeData>> = refreshTrigger
+        .flatMapLatest {
+            combine(
+                catalogRepository.observePublishedAnime(80L),
+                catalogRepository.observeGenres(),
+                catalogRepository.observeLatestEpisodes(24L),
+                watchHistoryFlow,
+                appSettingsFlow
+            ) { animeList, genres, latestEpisodes, history, settings ->
+                val featured = animeList.filter { it.featured }
+                    .ifEmpty { animeList.sortedByDescending { it.popularityScore }.take(5) }
+                val trending = animeList.filter { it.trending }
+                    .ifEmpty { animeList.sortedByDescending { it.popularityScore }.take(12) }
+                val popular = animeList.filter { it.popular }
+                    .ifEmpty { animeList.sortedByDescending { it.rating }.take(12) }
+                val recentlyAdded = animeList
+                    .sortedByDescending { (it.createdAt ?: it.updatedAt)?.seconds ?: 0L }
+                    .take(12)
+                val continueWatching = history.filter { !it.completed && it.positionMs > 0L }.take(12)
+
+                val genreSections = linkedMapOf<Genre, List<Anime>>()
+                for (genre in genres.take(6)) {
+                    val matching = animeList.filter { anime ->
+                        anime.genreIds.any { it.equals(genre.id, ignoreCase = true) } ||
+                            anime.genreNames.any { it.equals(genre.name, ignoreCase = true) }
+                    }
+                    if (matching.isNotEmpty()) {
+                        genreSections[genre] = matching.take(10)
+                    }
+                }
+
+                UiState.Success(
+                    HomeData(
+                        featuredAnime = featured,
+                        trendingAnime = trending,
+                        popularAnime = popular,
+                        recentlyAddedAnime = recentlyAdded,
+                        latestEpisodes = latestEpisodes,
+                        continueWatching = continueWatching,
+                        genres = genres,
+                        genreSections = genreSections,
+                        appSettings = settings
+                    )
+                ) as UiState<HomeData>
+            }.catch { error ->
+                val root = unwrapFirestoreError(error)
+                emit(UiState.Error(root.localizedMessage ?: "Failed to load KaiRox home catalog"))
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = UiState.Loading
+        )
+
+    fun refresh() {
+        loadAppSettings()
+        refreshTrigger.value += 1
+    }
+}

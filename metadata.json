@@ -1,0 +1,1 @@
+{"description":"KaiRox — Native Android anime streaming application with Media3 ExoPlayer HLS playback, Cloud Firestore sync, guest browsing and streaming without an account, and optional Google Sign-In for synced watchlist, favorites, and episode progress.","majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"],"name":"KaiRox","requestFramePermissions":[]}

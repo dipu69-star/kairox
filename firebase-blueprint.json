@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "Anime": {
+      "title": "Anime",
+      "description": "Anime series or movie metadata published by the ANIFAM Admin Dashboard.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Primary anime title." },
+        "alternateTitle": { "type": "string", "description": "Romanized or Japanese title." },
+        "synopsis": { "type": "string", "description": "Plot summary." },
+        "posterUrl": { "type": "string", "description": "Portrait poster image URL." },
+        "bannerUrl": { "type": "string", "description": "Wide landscape banner image URL." },
+        "releaseYear": { "type": "integer", "description": "Initial release year." },
+        "status": { "type": "string", "enum": ["ongoing", "completed", "upcoming"], "description": "Airing status." },
+        "rating": { "type": "number", "description": "Average rating out of 10." },
+        "popularityScore": { "type": "integer", "description": "Popularity ranking score." },
+        "episodeCount": { "type": "integer", "description": "Total episode count." },
+        "featured": { "type": "boolean", "description": "Whether featured in hero banner." },
+        "trending": { "type": "boolean", "description": "Whether featured in trending rail." },
+        "popular": { "type": "boolean", "description": "Whether featured in popular rail." },
+        "published": { "type": "boolean", "description": "Whether visible to end users." },
+        "genreIds": { "type": "array", "description": "List of genre document IDs." },
+        "genreNames": { "type": "array", "description": "List of genre display names." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["title", "published", "createdAt", "updatedAt"]
+    },
+    "Genre": {
+      "title": "Genre",
+      "description": "Anime genre category.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Genre display name." },
+        "slug": { "type": "string", "description": "URL-safe genre slug." },
+        "description": { "type": "string", "description": "Short genre description." },
+        "imageUrl": { "type": "string", "description": "Optional genre cover URL." },
+        "accentColor": { "type": "string", "description": "Optional hex color string." },
+        "sortOrder": { "type": "integer", "description": "Display sort order." },
+        "active": { "type": "boolean", "description": "Whether genre is active." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." }
+      },
+      "required": ["name", "active", "createdAt"]
+    },
+    "Season": {
+      "title": "Season",
+      "description": "Season belonging to an anime series.",
+      "type": "object",
+      "properties": {
+        "animeId": { "type": "string", "description": "Parent anime document ID." },
+        "seasonNumber": { "type": "integer", "description": "1-based season index." },
+        "title": { "type": "string", "description": "Season title." },
+        "episodeCount": { "type": "integer", "description": "Episodes in season." },
+        "published": { "type": "boolean", "description": "Whether visible to end users." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." }
+      },
+      "required": ["animeId", "seasonNumber", "title", "published", "createdAt"]
+    },
+    "Episode": {
+      "title": "Episode",
+      "description": "Episode entry published for an anime season.",
+      "type": "object",
+      "properties": {
+        "animeId": { "type": "string", "description": "Parent anime ID." },
+        "seasonId": { "type": "string", "description": "Parent season ID." },
+        "animeTitle": { "type": "string", "description": "Denormalized anime title." },
+        "seasonNumber": { "type": "integer", "description": "Season number." },
+        "episodeNumber": { "type": "integer", "description": "Episode number." },
+        "title": { "type": "string", "description": "Episode title." },
+        "synopsis": { "type": "string", "description": "Episode description." },
+        "thumbnailUrl": { "type": "string", "description": "Episode thumbnail image URL." },
+        "hlsUrl": { "type": "string", "description": "Primary HLS master playlist (.m3u8) URL." },
+        "videoUrl": { "type": "string", "description": "Fallback video stream URL." },
+        "durationSeconds": { "type": "integer", "description": "Duration in seconds." },
+        "published": { "type": "boolean", "description": "Whether published to users." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["animeId", "episodeNumber", "title", "published", "createdAt", "updatedAt"]
+    },
+    "VideoAsset": {
+      "title": "VideoAsset",
+      "description": "HLS stream variant or video asset associated with an episode.",
+      "type": "object",
+      "properties": {
+        "episodeId": { "type": "string", "description": "Parent episode ID." },
+        "animeId": { "type": "string", "description": "Parent anime ID." },
+        "qualityLabel": { "type": "string", "description": "Quality label e.g. 1080p, 720p, Auto." },
+        "resolutionHeight": { "type": "integer", "description": "Vertical resolution in pixels." },
+        "hlsUrl": { "type": "string", "description": "HLS playlist URL." },
+        "streamUrl": { "type": "string", "description": "Direct stream URL fallback." },
+        "mimeType": { "type": "string", "description": "MIME type e.g. application/x-mpegURL." },
+        "status": { "type": "string", "enum": ["ready", "processing", "error"], "description": "Transcode status." },
+        "bitrateKbps": { "type": "integer", "description": "Video bitrate in kbps." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." }
+      },
+      "required": ["episodeId", "status", "createdAt"]
+    },
+    "SubtitleTrack": {
+      "title": "SubtitleTrack",
+      "description": "Subtitle track metadata for an episode.",
+      "type": "object",
+      "properties": {
+        "episodeId": { "type": "string", "description": "Parent episode ID." },
+        "languageCode": { "type": "string", "description": "BCP-47 language code." },
+        "label": { "type": "string", "description": "Display label e.g. English." },
+        "url": { "type": "string", "description": "WebVTT or SRT subtitle file URL." },
+        "mimeType": { "type": "string", "description": "Subtitle MIME type e.g. text/vtt." },
+        "defaultTrack": { "type": "boolean", "description": "Whether selected by default." },
+        "active": { "type": "boolean", "description": "Whether available for playback." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." }
+      },
+      "required": ["episodeId", "languageCode", "label", "url", "active", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated ANIFAM user profile and streaming preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Display name." },
+        "email": { "type": "string", "description": "User email (owner-private)." },
+        "photoUrl": { "type": "string", "description": "Avatar URL." },
+        "role": { "type": "string", "enum": ["user"], "description": "Immutable client role." },
+        "preferredQuality": { "type": "string", "description": "Preferred playback quality." },
+        "preferredSubtitleLang": { "type": "string", "description": "Preferred subtitle language." },
+        "autoPlayNext": { "type": "boolean", "description": "Auto-play next episode toggle." },
+        "themeMode": { "type": "string", "enum": ["dark", "light", "system"], "description": "App theme preference." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "WatchHistoryEntry": {
+      "title": "WatchHistoryEntry",
+      "description": "Per-user episode playback progress synced across Android and web.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "animeId": { "type": "string", "description": "Anime document ID." },
+        "episodeId": { "type": "string", "description": "Episode document ID." },
+        "animeTitle": { "type": "string", "description": "Anime title snapshot." },
+        "episodeTitle": { "type": "string", "description": "Episode title snapshot." },
+        "episodeNumber": { "type": "integer", "description": "Episode number." },
+        "seasonNumber": { "type": "integer", "description": "Season number." },
+        "posterUrl": { "type": "string", "description": "Anime poster URL." },
+        "thumbnailUrl": { "type": "string", "description": "Episode thumbnail URL." },
+        "positionMs": { "type": "integer", "description": "Current playback position in ms." },
+        "durationMs": { "type": "integer", "description": "Total episode duration in ms." },
+        "progressPercent": { "type": "integer", "description": "Completion percentage 0..100." },
+        "completed": { "type": "boolean", "description": "Whether episode playback finished." },
+        "lastWatchedAt": { "type": "string", "format": "date-time", "description": "Last watched server timestamp." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "animeId", "episodeId", "positionMs", "durationMs", "completed", "lastWatchedAt", "createdAt", "updatedAt"]
+    },
+    "WatchlistEntry": {
+      "title": "WatchlistEntry",
+      "description": "User watchlist bookmark for an anime.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "animeId": { "type": "string", "description": "Anime document ID." },
+        "animeTitle": { "type": "string", "description": "Anime title snapshot." },
+        "posterUrl": { "type": "string", "description": "Anime poster URL." },
+        "status": { "type": "string", "enum": ["plan_to_watch", "watching", "completed"], "description": "Watchlist status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "animeId", "animeTitle", "status", "createdAt", "updatedAt"]
+    },
+    "FavoriteEntry": {
+      "title": "FavoriteEntry",
+      "description": "User favorite anime bookmark.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "animeId": { "type": "string", "description": "Anime document ID." },
+        "animeTitle": { "type": "string", "description": "Anime title snapshot." },
+        "posterUrl": { "type": "string", "description": "Anime poster URL." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "animeId", "animeTitle", "createdAt", "updatedAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global application settings managed by the ANIFAM Admin Dashboard.",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": { "type": "boolean", "description": "Whether maintenance banner is active." },
+        "maintenanceMessage": { "type": "string", "description": "Maintenance notice text." },
+        "featuredBannerTitle": { "type": "string", "description": "Optional featured section heading." },
+        "minAndroidVersion": { "type": "integer", "description": "Minimum supported app versionCode." },
+        "supportEmail": { "type": "string", "description": "Support contact email." },
+        "announcement": { "type": "string", "description": "Optional banner announcement." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["maintenanceMode", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/anime/{animeId}": {
+      "schema": { "$ref": "#/entities/Anime" },
+      "description": "Published anime catalog read by authenticated users and managed by admins."
+    },
+    "/genres/{genreId}": {
+      "schema": { "$ref": "#/entities/Genre" },
+      "description": "Active anime genres."
+    },
+    "/seasons/{seasonId}": {
+      "schema": { "$ref": "#/entities/Season" },
+      "description": "Published seasons for anime series."
+    },
+    "/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/Episode" },
+      "description": "Published anime episodes with HLS playback metadata."
+    },
+    "/videoAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/VideoAsset" },
+      "description": "Ready video stream assets for episodes."
+    },
+    "/subtitles/{subtitleId}": {
+      "schema": { "$ref": "#/entities/SubtitleTrack" },
+      "description": "Active subtitle tracks for episodes."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-private user profile and preferences."
+    },
+    "/watchHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/WatchHistoryEntry" },
+      "description": "Per-user watch history and resume positions."
+    },
+    "/watchlists/{watchlistId}": {
+      "schema": { "$ref": "#/entities/WatchlistEntry" },
+      "description": "Per-user watchlist entries."
+    },
+    "/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/FavoriteEntry" },
+      "description": "Per-user favorite anime entries."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Public/mobile app configuration managed by admins."
+    }
+  }
+}

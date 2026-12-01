@@ -1,0 +1,646 @@
+package com.example.ui.navigation
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.example.R
+import com.example.data.local.UserPreferencesDataStore
+import com.example.data.remote.CatalogRepository
+import com.example.data.remote.UserDataRepository
+import com.example.ui.screens.AboutScreen
+import com.example.ui.screens.AnimeDetailScreen
+import com.example.ui.screens.AnimeLibraryScreen
+import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.ContinueWatchingScreen
+import com.example.ui.screens.EpisodesListScreen
+import com.example.ui.screens.FavoritesScreen
+import com.example.ui.screens.GenresScreen
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.LatestReleasesScreen
+import com.example.ui.screens.MyListHubScreen
+import com.example.ui.screens.OnboardingScreen
+import com.example.ui.screens.PlayerScreen
+import com.example.ui.screens.ProfileScreen
+import com.example.ui.screens.SearchScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SplashScreen
+import com.example.ui.screens.TrendingScreen
+import com.example.ui.screens.WatchHistoryScreen
+import com.example.ui.screens.WatchlistScreen
+import com.example.ui.theme.AnifamCyan
+import com.example.ui.viewmodel.AnimeDetailViewModel
+import com.example.ui.viewmodel.HomeViewModel
+import com.example.ui.viewmodel.LibraryViewModel
+import com.example.ui.viewmodel.MyListViewModel
+import com.example.ui.viewmodel.PlayerViewModel
+import com.example.ui.viewmodel.ProfileSettingsViewModel
+import com.example.ui.viewmodel.SearchViewModel
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
+
+private data class TopLevelTab(
+    val route: Any,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
+
+@Composable
+fun AnifamRootApp(
+    widthSizeClass: WindowWidthSizeClass,
+    preferencesDataStore: UserPreferencesDataStore
+) {
+    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    val context = LocalContext.current
+
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            currentUser = auth.currentUser
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    }
+
+    // Automatically ensure Firestore profile exists when signed in
+    LaunchedEffect(currentUser?.uid) {
+        val user = currentUser
+        if (user != null) {
+            val db = FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
+            UserDataRepository(db).ensureUserProfile(user)
+        }
+    }
+
+    // Entry flow: splash -> (first-run onboarding) -> main shell. The shell is
+    // always available: signed-out users browse and watch as guests, and
+    // sign-in is optional (offered from Profile and the personal-list screens).
+    var entryStep by remember { mutableStateOf(EntryStep.Splash) }
+    val scope = rememberCoroutineScope()
+
+    when (entryStep) {
+        EntryStep.Splash -> SplashScreen(
+            preferencesDataStore = preferencesDataStore,
+            onFinished = { onboardingCompleted ->
+                entryStep = if (onboardingCompleted) EntryStep.Main else EntryStep.Onboarding
+            }
+        )
+
+        EntryStep.Onboarding -> OnboardingScreen(
+            onFinished = {
+                scope.launch { preferencesDataStore.setOnboardingCompleted(true) }
+                entryStep = EntryStep.Main
+            }
+        )
+
+        EntryStep.Main -> key(currentUser?.uid ?: "guest") {
+            AppShell(
+                currentUserId = currentUser?.uid ?: "",
+                isSignedIn = currentUser != null,
+                widthSizeClass = widthSizeClass,
+                preferencesDataStore = preferencesDataStore,
+                onSignedOut = { currentUser = Firebase.auth.currentUser }
+            )
+        }
+    }
+}
+
+private enum class EntryStep { Splash, Onboarding, Main }
+
+@Composable
+private fun AppShell(
+    currentUserId: String,
+    isSignedIn: Boolean,
+    widthSizeClass: WindowWidthSizeClass,
+    preferencesDataStore: UserPreferencesDataStore,
+    onSignedOut: () -> Unit
+) {
+    val navController = rememberNavController()
+    val userKey = currentUserId.ifBlank { "guest" }
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDest = backStackEntry?.destination
+
+    val topLevelTabs = remember {
+        listOf(
+            TopLevelTab(HomeRoute, "Home", Icons.Filled.Home, Icons.Outlined.Home),
+            TopLevelTab(LibraryRoute(), "Library", Icons.Filled.Explore, Icons.Outlined.Explore),
+            TopLevelTab(SearchRoute, "Search", Icons.Filled.Search, Icons.Outlined.Search),
+            TopLevelTab(MyListRoute(), "My List", Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks),
+            TopLevelTab(ProfileRoute, "Profile", Icons.Filled.Person, Icons.Outlined.Person)
+        )
+    }
+
+    val showNavigationChrome = currentDest?.let { dest ->
+        dest.hasRoute<HomeRoute>() ||
+            dest.hasRoute<LibraryRoute>() ||
+            dest.hasRoute<SearchRoute>() ||
+            dest.hasRoute<MyListRoute>() ||
+            dest.hasRoute<ProfileRoute>()
+    } ?: true
+
+    val useNavRail = widthSizeClass != WindowWidthSizeClass.Compact
+
+    fun navigateTopLevel(route: Any) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    val navContent: @Composable (Modifier) -> Unit = { contentModifier ->
+        NavHost(
+            navController = navController,
+            startDestination = HomeRoute,
+            modifier = contentModifier
+        ) {
+            composable<HomeRoute> {
+                val homeVm: HomeViewModel = viewModel(
+                    key = "home_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            HomeViewModel(CatalogRepository(db), UserDataRepository(db), currentUserId)
+                        }
+                    }
+                )
+                HomeScreen(
+                    viewModel = homeVm,
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onPlayEpisode = { animeId, episodeId, posMs ->
+                        navController.navigate(PlayerRoute(animeId, episodeId, posMs))
+                    },
+                    onOpenSearch = { navigateTopLevel(SearchRoute) },
+                    onOpenProfile = { navigateTopLevel(ProfileRoute) },
+                    onOpenTrending = { navController.navigate(TrendingRoute) },
+                    onOpenLatestReleases = { navController.navigate(LatestReleasesRoute) },
+                    onOpenGenres = { navController.navigate(GenresRoute) },
+                    onOpenGenreFilter = { genreId -> navController.navigate(LibraryRoute(genreId)) },
+                    onOpenContinueWatching = { navController.navigate(ContinueWatchingRoute) }
+                )
+            }
+
+            composable<LibraryRoute> { entry ->
+                val args = entry.toRoute<LibraryRoute>()
+                val libVm: LibraryViewModel = viewModel(
+                    key = "lib_${userKey}_${args.genreId}",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            LibraryViewModel(CatalogRepository(db), initialGenreId = args.genreId)
+                        }
+                    }
+                )
+                AnimeLibraryScreen(
+                    viewModel = libVm,
+                    widthSizeClass = widthSizeClass,
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onOpenGenres = { navController.navigate(GenresRoute) }
+                )
+            }
+
+            composable<SearchRoute> {
+                val searchVm: SearchViewModel = viewModel(
+                    key = "search_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            SearchViewModel(CatalogRepository(db), preferencesDataStore)
+                        }
+                    }
+                )
+                SearchScreen(
+                    viewModel = searchVm,
+                    widthSizeClass = widthSizeClass,
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) }
+                )
+            }
+
+            composable<MyListRoute> { entry ->
+                val args = entry.toRoute<MyListRoute>()
+                val myListVm: MyListViewModel = viewModel(
+                    key = "mylist_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            MyListViewModel(UserDataRepository(db), currentUserId)
+                        }
+                    }
+                )
+                MyListHubScreen(
+                    viewModel = myListVm,
+                    isSignedIn = isSignedIn,
+                    onSignInClick = { navController.navigate(AuthRoute) },
+                    initialTab = args.initialTab,
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onPlayEpisode = { animeId, episodeId, posMs ->
+                        navController.navigate(PlayerRoute(animeId, episodeId, posMs))
+                    },
+                    onExploreLibrary = { navigateTopLevel(LibraryRoute()) }
+                )
+            }
+
+            composable<ProfileRoute> {
+                val profileVm: ProfileSettingsViewModel = viewModel(
+                    key = "profile_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            ProfileSettingsViewModel(
+                                UserDataRepository(db),
+                                CatalogRepository(db),
+                                preferencesDataStore,
+                                currentUserId
+                            )
+                        }
+                    }
+                )
+                ProfileScreen(
+                    viewModel = profileVm,
+                    isSignedIn = isSignedIn,
+                    onOpenAuth = { navController.navigate(AuthRoute) },
+                    onOpenWatchlist = { navController.navigate(WatchlistRoute) },
+                    onOpenFavorites = { navController.navigate(FavoritesRoute) },
+                    onOpenContinueWatching = { navController.navigate(ContinueWatchingRoute) },
+                    onOpenWatchHistory = { navController.navigate(WatchHistoryRoute) },
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenAbout = { navController.navigate(AboutRoute) },
+                    onSignedOut = onSignedOut
+                )
+            }
+
+            composable<GenresRoute> {
+                val libVm: LibraryViewModel = viewModel(
+                    key = "genres_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            LibraryViewModel(CatalogRepository(db))
+                        }
+                    }
+                )
+                GenresScreen(
+                    viewModel = libVm,
+                    widthSizeClass = widthSizeClass,
+                    onGenreClick = { genreId -> navController.navigate(LibraryRoute(genreId)) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<TrendingRoute> {
+                val libVm: LibraryViewModel = viewModel(
+                    key = "trending_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            LibraryViewModel(CatalogRepository(db))
+                        }
+                    }
+                )
+                TrendingScreen(
+                    viewModel = libVm,
+                    widthSizeClass = widthSizeClass,
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<LatestReleasesRoute> {
+                val libVm: LibraryViewModel = viewModel(
+                    key = "latest_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            LibraryViewModel(CatalogRepository(db))
+                        }
+                    }
+                )
+                LatestReleasesScreen(
+                    viewModel = libVm,
+                    onPlayEpisode = { animeId, episodeId ->
+                        navController.navigate(PlayerRoute(animeId, episodeId, -1L))
+                    },
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<AnimeDetailRoute> { entry ->
+                val args = entry.toRoute<AnimeDetailRoute>()
+                val detailVm: AnimeDetailViewModel = viewModel(
+                    key = "detail_${userKey}_${args.animeId}",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            AnimeDetailViewModel(
+                                CatalogRepository(db),
+                                UserDataRepository(db),
+                                currentUserId,
+                                args.animeId
+                            )
+                        }
+                    }
+                )
+                AnimeDetailScreen(
+                    viewModel = detailVm,
+                    onPlayEpisode = { animeId, episodeId, posMs ->
+                        navController.navigate(PlayerRoute(animeId, episodeId, posMs))
+                    },
+                    onOpenEpisodesScreen = { animeId, seasonId ->
+                        navController.navigate(EpisodesRoute(animeId, seasonId))
+                    },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<EpisodesRoute> { entry ->
+                val args = entry.toRoute<EpisodesRoute>()
+                val detailVm: AnimeDetailViewModel = viewModel(
+                    key = "episodes_${userKey}_${args.animeId}_${args.seasonId}",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            AnimeDetailViewModel(
+                                CatalogRepository(db),
+                                UserDataRepository(db),
+                                currentUserId,
+                                args.animeId,
+                                args.seasonId
+                            )
+                        }
+                    }
+                )
+                EpisodesListScreen(
+                    viewModel = detailVm,
+                    onPlayEpisode = { animeId, episodeId, posMs ->
+                        navController.navigate(PlayerRoute(animeId, episodeId, posMs))
+                    },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<PlayerRoute> { entry ->
+                val args = entry.toRoute<PlayerRoute>()
+                val playerVm: PlayerViewModel = viewModel(
+                    key = "player_${userKey}_${args.episodeId}",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            PlayerViewModel(
+                                CatalogRepository(db),
+                                UserDataRepository(db),
+                                preferencesDataStore,
+                                currentUserId,
+                                args.animeId,
+                                args.episodeId,
+                                args.startPositionMs
+                            )
+                        }
+                    }
+                )
+                PlayerScreen(
+                    viewModel = playerVm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<WatchlistRoute> {
+                val myListVm: MyListViewModel = viewModel(
+                    key = "wl_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            MyListViewModel(UserDataRepository(db), currentUserId)
+                        }
+                    }
+                )
+                WatchlistScreen(
+                    viewModel = myListVm,
+                    isSignedIn = isSignedIn,
+                    onSignInClick = { navController.navigate(AuthRoute) },
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onExploreLibrary = { navigateTopLevel(LibraryRoute()) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<FavoritesRoute> {
+                val myListVm: MyListViewModel = viewModel(
+                    key = "fav_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            MyListViewModel(UserDataRepository(db), currentUserId)
+                        }
+                    }
+                )
+                FavoritesScreen(
+                    viewModel = myListVm,
+                    isSignedIn = isSignedIn,
+                    onSignInClick = { navController.navigate(AuthRoute) },
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onExploreLibrary = { navigateTopLevel(LibraryRoute()) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<WatchHistoryRoute> {
+                val myListVm: MyListViewModel = viewModel(
+                    key = "wh_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            MyListViewModel(UserDataRepository(db), currentUserId)
+                        }
+                    }
+                )
+                WatchHistoryScreen(
+                    viewModel = myListVm,
+                    isSignedIn = isSignedIn,
+                    onSignInClick = { navController.navigate(AuthRoute) },
+                    onPlayEpisode = { animeId, episodeId, posMs ->
+                        navController.navigate(PlayerRoute(animeId, episodeId, posMs))
+                    },
+                    onExploreLibrary = { navigateTopLevel(LibraryRoute()) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<ContinueWatchingRoute> {
+                val myListVm: MyListViewModel = viewModel(
+                    key = "cw_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            MyListViewModel(UserDataRepository(db), currentUserId)
+                        }
+                    }
+                )
+                ContinueWatchingScreen(
+                    viewModel = myListVm,
+                    isSignedIn = isSignedIn,
+                    onSignInClick = { navController.navigate(AuthRoute) },
+                    onPlayEpisode = { animeId, episodeId, posMs ->
+                        navController.navigate(PlayerRoute(animeId, episodeId, posMs))
+                    },
+                    onExploreLibrary = { navigateTopLevel(LibraryRoute()) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<SettingsRoute> {
+                val profileVm: ProfileSettingsViewModel = viewModel(
+                    key = "settings_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            ProfileSettingsViewModel(
+                                UserDataRepository(db),
+                                CatalogRepository(db),
+                                preferencesDataStore,
+                                currentUserId
+                            )
+                        }
+                    }
+                )
+                SettingsScreen(
+                    viewModel = profileVm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<AboutRoute> {
+                AboutScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable<AuthRoute> {
+                AuthScreen(
+                    onAuthSuccess = { navController.popBackStack() },
+                    onOpenAbout = { navController.navigate(AboutRoute) }
+                )
+            }
+        }
+    }
+
+    if (useNavRail) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (showNavigationChrome) {
+                NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
+                    topLevelTabs.forEach { tab ->
+                        val selected = currentDest?.hierarchy?.any {
+                            it.hasRoute(tab.route::class)
+                        } == true
+                        NavigationRailItem(
+                            selected = selected,
+                            onClick = { navigateTopLevel(tab.route) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = tab.label
+                                )
+                            },
+                            label = { Text(tab.label) }
+                        )
+                    }
+                }
+            }
+            navContent(Modifier.weight(1f).fillMaxSize())
+        }
+    } else {
+        Scaffold(
+            bottomBar = {
+                if (showNavigationChrome) {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                        topLevelTabs.forEach { tab ->
+                            val selected = currentDest?.hierarchy?.any {
+                                it.hasRoute(tab.route::class)
+                            } == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { navigateTopLevel(tab.route) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = tab.label
+                                    )
+                                },
+                                label = { Text(tab.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = AnifamCyan,
+                                    selectedTextColor = AnifamCyan,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            navContent(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding()))
+        }
+    }
+}
