@@ -185,7 +185,7 @@ class CommunityRepository(
      * payloads are added per type:
      *  - poll: pollOptions + pollCount0..pollCount{n-1} = 0 (only for the
      *    options that exist),
-     *  - matchup: animeA*/animeB* + votesA/votesB = 0,
+     *  - matchup: the animeA / animeB field pairs + votesA/votesB = 0,
      *  - tier_list: tierRows (label + parallel id/title/poster arrays).
      */
     suspend fun createPost(
