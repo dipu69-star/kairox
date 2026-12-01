@@ -209,9 +209,6 @@ class CommunityRepository(
                 "type" to type,
                 "title" to title.trim(),
                 "body" to body.trim(),
-                "animeId" to anime?.id.orEmpty(),
-                "animeTitle" to anime?.title.orEmpty(),
-                "posterUrl" to anime?.posterUrl.orEmpty(),
                 "pinned" to false,
                 "upCount" to 0L,
                 "downCount" to 0L,
@@ -219,6 +216,15 @@ class CommunityRepository(
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
+            // Attached-anime fields are only written when an anime is really
+            // attached: the rules validator requires animeId to be a valid
+            // id (size >= 1) whenever the field is present, so writing an
+            // empty string for "no attachment" gets the create denied.
+            if (anime != null) {
+                data["animeId"] = anime.id
+                data["animeTitle"] = anime.title
+                data["posterUrl"] = anime.posterUrl
+            }
             when (type) {
                 "poll" -> {
                     val options = pollOptions.map { it.trim() }.filter { it.isNotBlank() }
@@ -227,12 +233,18 @@ class CommunityRepository(
                 }
 
                 "matchup" -> {
-                    data["animeAId"] = matchupA?.id.orEmpty()
-                    data["animeATitle"] = matchupA?.title.orEmpty()
-                    data["animeAPoster"] = matchupA?.posterUrl.orEmpty()
-                    data["animeBId"] = matchupB?.id.orEmpty()
-                    data["animeBTitle"] = matchupB?.title.orEmpty()
-                    data["animeBPoster"] = matchupB?.posterUrl.orEmpty()
+                    // Same absent-field rule as the attached anime above:
+                    // only write a side's fields when that side was picked.
+                    if (matchupA != null) {
+                        data["animeAId"] = matchupA.id
+                        data["animeATitle"] = matchupA.title
+                        data["animeAPoster"] = matchupA.posterUrl
+                    }
+                    if (matchupB != null) {
+                        data["animeBId"] = matchupB.id
+                        data["animeBTitle"] = matchupB.title
+                        data["animeBPoster"] = matchupB.posterUrl
+                    }
                     data["votesA"] = 0L
                     data["votesB"] = 0L
                 }
