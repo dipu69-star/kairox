@@ -102,6 +102,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.core.util.Consumer
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -155,6 +156,7 @@ private data class AudioTrackOption(
 )
 
 @OptIn(UnstableApi::class, ExperimentalMaterial3Api::class)
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerScreen(
     viewModel: PlayerViewModel,
@@ -282,9 +284,17 @@ fun PlayerScreen(
     }
 
     // Track PiP mode so the custom overlay can hide itself inside the PiP window.
-    // BISECT-DISABLED: PiP mode listener temporarily removed for CI diagnosis.
     DisposableEffect(activity) {
-        onDispose {}
+        val componentActivity = activity as? ComponentActivity
+        if (componentActivity != null) {
+            val listener = Consumer<PictureInPictureModeChangedInfo> { info ->
+                isInPip = info.isInPictureInPictureMode
+            }
+            componentActivity.addOnPictureInPictureModeChangedListener(listener)
+            onDispose { componentActivity.removeOnPictureInPictureModeChangedListener(listener) }
+        } else {
+            onDispose {}
+        }
     }
 
     // Tell MainActivity whether leaving the app should drop into PiP.
@@ -690,7 +700,9 @@ fun PlayerScreen(
                     }
 
                     // Custom Controls Overlay (hidden in PiP and in lock mode)
-                    AnimatedVisibility(
+                    // Fully-qualified call: the receiver-less overload must be used
+                    // here because ColumnScope.AnimatedVisibility also matches.
+                    androidx.compose.animation.AnimatedVisibility(
                         visible = controlsVisible && !isInPip && !controlsLocked,
                         enter = fadeIn(),
                         exit = fadeOut(),
@@ -1267,7 +1279,71 @@ fun PlayerScreen(
         }
     }
 
-    // BISECT-DISABLED: episodes bottom sheet temporarily removed for CI diagnosis.
+    // Episodes bottom sheet (opened from the fullscreen control row)
+    if (showEpisodesSheet) {
+        val sheetState = rememberModalBottomSheetState()
+        ModalBottomSheet(
+            onDismissRequest = { showEpisodesSheet = false },
+            sheetState = sheetState
+        ) {
+            Column(modifier = Modifier.navigationBarsPadding()) {
+                Text(
+                    text = "Episodes",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 440.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(state.siblingEpisodes, key = { it.id }) { ep ->
+                        val isCurrent = ep.id == state.episode?.id
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showEpisodesSheet = false
+                                    if (!isCurrent) {
+                                        saveNow()
+                                        viewModel.loadEpisode(ep.id)
+                                    }
+                                },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = "EP ${ep.episodeNumber}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else AnifamCyan
+                                )
+                                Text(
+                                    text = ep.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (isCurrent) {
+                                    Text(
+                                        text = "PLAYING",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     // Quality Selection Dialog (Only actual available options)
     if (showQualityDialog) {
