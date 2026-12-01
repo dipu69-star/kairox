@@ -1,6 +1,7 @@
 package com.example.data.remote
 
 import com.example.data.model.Anime
+import com.example.data.model.CommentVote
 import com.example.data.model.CommunityPost
 import com.example.data.model.PollVote
 import com.example.data.model.PostComment
@@ -17,7 +18,9 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -271,6 +274,74 @@ class CommunityRepository(
     }
 
     /**
+     * Author edit of an existing post (1.4.2). The rules' author branch
+     * allows changing ONLY title/body/type/animeId/animeTitle/posterUrl/
+     * tierRows/pollOptions/updatedAt with every counter frozen — so this
+     * writes exactly those fields and never touches upCount, downCount,
+     * commentCount or the builder counters. Matchup sides are NOT in the
+     * allowed set, so they stay immutable. [clearAttachment] removes the
+     * attached-anime fields from a text post.
+     */
+    suspend fun updatePost(
+        postId: String,
+        type: String,
+        title: String,
+        body: String,
+        anime: Anime?,
+        clearAttachment: Boolean,
+        pollOptions: List<String> = emptyList(),
+        tierRows: List<TierRow> = emptyList()
+    ): Result<Unit> {
+        return try {
+            val updates = hashMapOf<String, Any>(
+                "title" to title.trim(),
+                "body" to body.trim(),
+                "type" to type,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            when (type) {
+                "poll" -> {
+                    updates["pollOptions"] = pollOptions
+                        .map { it.trim() }
+                        .filter { it.isNotBlank() }
+                }
+
+                "tier_list" -> {
+                    updates["tierRows"] = tierRows.map { row ->
+                        hashMapOf<String, Any>(
+                            "label" to row.label,
+                            "animeIds" to row.animeIds,
+                            "animeTitles" to row.animeTitles,
+                            "animePosters" to row.animePosters
+                        )
+                    }
+                }
+
+                "matchup" -> Unit // sides are immutable under the rules
+
+                else -> {
+                    if (anime != null) {
+                        updates["animeId"] = anime.id
+                        updates["animeTitle"] = anime.title
+                        updates["posterUrl"] = anime.posterUrl
+                    } else if (clearAttachment) {
+                        updates["animeId"] = FieldValue.delete()
+                        updates["animeTitle"] = FieldValue.delete()
+                        updates["posterUrl"] = FieldValue.delete()
+                    }
+                }
+            }
+            db.collection("posts").document(postId).update(updates).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "posts/$postId")
+            Result.failure(e)
+        }
+    }
+
+    /**
      * Poll / matchup voting. Tapping the current choice again removes the
      * vote; tapping another choice moves it. The pollVotes doc and the post's
      * counter fields (see CommunityPost.builderFieldMap) move in one
@@ -361,21 +432,36 @@ class CommunityRepository(
         }
     }
 
-    suspend fun addComment(postId: String, uid: String, body: String): Result<Unit> {
+    /**
+     * Adds a comment, or a one-level reply when [parentId] is the id of a
+     * top-level comment (rules v6). Written as a field map so parentId is
+     * only present on replies (a null/blank parentId key would fail the
+     * validator); likeCount always starts at 0. The post's commentCount
+     * moves in the same batch, for replies too.
+     */
+    suspend fun addComment(
+        postId: String,
+        uid: String,
+        body: String,
+        parentId: String? = null
+    ): Result<Unit> {
         return try {
             val identity = authorIdentity(uid)
             val postRef = db.collection("posts").document(postId)
             val commentRef = postRef.collection("comments").document()
-            val batch = db.batch()
-            batch.set(
-                commentRef,
-                PostComment(
-                    authorId = uid,
-                    authorName = identity.name,
-                    authorPhotoUrl = identity.photoUrl,
-                    body = body.trim()
-                )
+            val data = hashMapOf<String, Any>(
+                "authorId" to uid,
+                "authorName" to identity.name,
+                "authorPhotoUrl" to identity.photoUrl,
+                "body" to body.trim(),
+                "likeCount" to 0L,
+                "createdAt" to FieldValue.serverTimestamp()
             )
+            if (!parentId.isNullOrBlank()) {
+                data["parentId"] = parentId
+            }
+            val batch = db.batch()
+            batch.set(commentRef, data)
             batch.update(postRef, "commentCount", FieldValue.increment(1))
             batch.commit().await()
             Result.success(Unit)
@@ -387,12 +473,32 @@ class CommunityRepository(
         }
     }
 
+    /**
+     * Deletes a comment. Deleting a TOP-LEVEL comment also deletes its
+     * replies (they would otherwise be orphaned — replies are one level,
+     * so a single parentId query finds them all) and commentCount drops by
+     * the total number of comments removed, keeping the counter exact.
+     */
     suspend fun deleteComment(postId: String, commentId: String): Result<Unit> {
         return try {
             val postRef = db.collection("posts").document(postId)
+            val commentsRef = postRef.collection("comments")
+            val target = commentsRef.document(commentId).get().await()
+            val isTopLevel = target.exists() &&
+                target.getString("parentId").isNullOrBlank()
+            val replies = if (isTopLevel) {
+                commentsRef.whereEqualTo("parentId", commentId).get().await().documents
+            } else {
+                emptyList()
+            }
             val batch = db.batch()
-            batch.delete(postRef.collection("comments").document(commentId))
-            batch.update(postRef, "commentCount", FieldValue.increment(-1))
+            batch.delete(commentsRef.document(commentId))
+            replies.forEach { batch.delete(it.reference) }
+            batch.update(
+                postRef,
+                "commentCount",
+                FieldValue.increment(-(1L + replies.size))
+            )
             batch.commit().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -401,6 +507,77 @@ class CommunityRepository(
             handleFirestoreError(e, OperationType.DELETE, "posts/$postId/comments")
             Result.failure(e)
         }
+    }
+
+    /**
+     * Comment like toggle (rules v6): liking creates the
+     * commentVotes/{postId}_{commentId}_{uid} doc (value 1) and increments
+     * the comment's likeCount in the same transaction; unliking deletes
+     * the doc and decrements. The counter-only ±1 comment update branch is
+     * exactly what this transaction performs.
+     */
+    suspend fun toggleCommentLike(postId: String, commentId: String, uid: String): Result<Unit> {
+        return try {
+            val voteRef = db.collection("commentVotes")
+                .document("${postId}_${commentId}_$uid")
+            val commentRef = db.collection("posts").document(postId)
+                .collection("comments").document(commentId)
+            db.runTransaction { txn ->
+                val existing = txn.get(voteRef)
+                if (existing.exists()) {
+                    txn.delete(voteRef)
+                    txn.update(commentRef, "likeCount", FieldValue.increment(-1L))
+                } else {
+                    txn.set(
+                        voteRef,
+                        CommentVote(
+                            postId = postId,
+                            commentId = commentId,
+                            userId = uid,
+                            value = 1L
+                        )
+                    )
+                    txn.update(commentRef, "likeCount", FieldValue.increment(1L))
+                }
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "commentVotes")
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Which of [commentIds] the user has liked. The rules deny LIST on
+     * commentVotes (own-doc GET only), so this keeps one snapshot listener
+     * per visible comment's vote doc and emits the liked id set.
+     */
+    fun observeLikedComments(
+        postId: String,
+        uid: String,
+        commentIds: List<String>
+    ): Flow<Set<String>> = callbackFlow {
+        if (uid.isBlank() || commentIds.isEmpty()) {
+            trySend(emptySet())
+            close()
+            return@callbackFlow
+        }
+        val liked = mutableSetOf<String>()
+        val registrations = commentIds.map { commentId ->
+            db.collection("commentVotes")
+                .document("${postId}_${commentId}_$uid")
+                .addSnapshotListener { snap, _ ->
+                    if (snap != null && snap.exists()) {
+                        liked.add(commentId)
+                    } else {
+                        liked.remove(commentId)
+                    }
+                    trySend(liked.toSet())
+                }
+        }
+        awaitClose { registrations.forEach { it.remove() } }
     }
 
     suspend fun setPinned(postId: String, pinned: Boolean): Result<Unit> {

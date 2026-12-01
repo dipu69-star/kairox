@@ -35,6 +35,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.ModeComment
@@ -57,6 +59,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -85,7 +89,9 @@ import com.example.data.model.TierRow
 import com.example.data.model.communityPostTypeLabel
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.AnifamRose
 import com.example.ui.viewmodel.CommunityViewModel
+import com.example.ui.viewmodel.FeedSort
 import com.example.ui.viewmodel.PostComposerViewModel
 import com.example.ui.viewmodel.PostDetailViewModel
 import com.google.firebase.Timestamp
@@ -545,7 +551,8 @@ private fun PostHeader(
     canModerate: Boolean,
     isAdmin: Boolean,
     onTogglePin: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onEdit: (() -> Unit)? = null
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Column {
@@ -591,6 +598,15 @@ private fun PostHeader(
                                 onClick = {
                                     menuOpen = false
                                     onTogglePin()
+                                }
+                            )
+                        }
+                        if (onEdit != null) {
+                            DropdownMenuItem(
+                                text = { Text("Edit post") },
+                                onClick = {
+                                    menuOpen = false
+                                    onEdit()
                                 }
                             )
                         }
@@ -656,7 +672,8 @@ private fun PostCard(
     onBuilderVote: (String) -> Unit,
     onAnimeClick: (String) -> Unit,
     onTogglePin: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onEdit: () -> Unit
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -673,7 +690,8 @@ private fun PostCard(
                 canModerate = isAdmin || post.authorId == currentUserId,
                 isAdmin = isAdmin,
                 onTogglePin = onTogglePin,
-                onDelete = onDelete
+                onDelete = onDelete,
+                onEdit = if (post.authorId == currentUserId) onEdit else null
             )
             if (post.animeId.isNotBlank()) {
                 Spacer(modifier = Modifier.height(10.dp))
@@ -728,19 +746,23 @@ private fun PostCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommunityScreen(
     viewModel: CommunityViewModel,
     onOpenPost: (String) -> Unit,
     onCompose: () -> Unit,
     onSignInRequired: () -> Unit,
-    onAnimeClick: (String) -> Unit
+    onAnimeClick: (String) -> Unit,
+    onEditPost: (String) -> Unit = {}
 ) {
     val posts by viewModel.posts.collectAsStateWithLifecycle()
     val userVotes by viewModel.userVotes.collectAsStateWithLifecycle()
     val userPollVotes by viewModel.userPollVotes.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val selectedType by viewModel.selectedType.collectAsStateWithLifecycle()
+    val sort by viewModel.sort.collectAsStateWithLifecycle()
+    val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val signedIn = viewModel.isSignedIn
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -782,50 +804,97 @@ fun CommunityScreen(
                 }
             }
 
-            if (posts.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No posts yet — start the conversation!",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 4.dp,
-                        bottom = 96.dp
+            // Sort toggle: Newest (pinned first) / Top by score.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = "Sort",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                FilterChip(
+                    selected = sort == FeedSort.NEWEST,
+                    onClick = { viewModel.setSort(FeedSort.NEWEST) },
+                    label = { Text("Newest") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = AnifamCyan,
+                        selectedLabelColor = Color(0xFF04131B)
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(posts, key = { it.id }) { post ->
-                        PostCard(
-                            post = post,
-                            ownVote = userVotes[post.id] ?: 0L,
-                            ownPollChoice = userPollVotes[post.id],
-                            currentUserId = viewModel.currentUserId,
-                            isAdmin = isAdmin,
-                            onOpen = { onOpenPost(post.id) },
-                            onVote = { direction ->
-                                if (signedIn) viewModel.vote(post, direction)
-                                else onSignInRequired()
+                    modifier = Modifier.testTag("community_sort_newest")
+                )
+                FilterChip(
+                    selected = sort == FeedSort.TOP,
+                    onClick = { viewModel.setSort(FeedSort.TOP) },
+                    label = { Text("Top") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = AnifamCyan,
+                        selectedLabelColor = Color(0xFF04131B)
+                    ),
+                    modifier = Modifier.testTag("community_sort_top")
+                )
+            }
+
+            PullToRefreshBox(
+                isRefreshing = refreshing,
+                onRefresh = { viewModel.refresh() },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f)
+            ) {
+                if (posts.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (selectedType != null) {
+                                "No ${communityPostTypeLabel(selectedType!!)} posts yet — be the first to share one!"
+                            } else {
+                                "No posts yet — start the conversation!"
                             },
-                            onBuilderVote = { choice ->
-                                if (signedIn) viewModel.builderVote(post, choice)
-                                else onSignInRequired()
-                            },
-                            onAnimeClick = onAnimeClick,
-                            onTogglePin = { viewModel.setPinned(post, !post.pinned) },
-                            onDelete = { viewModel.deletePost(post) }
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
+                    }
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 4.dp,
+                            bottom = 96.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(posts, key = { it.id }) { post ->
+                            PostCard(
+                                post = post,
+                                ownVote = userVotes[post.id] ?: 0L,
+                                ownPollChoice = userPollVotes[post.id],
+                                currentUserId = viewModel.currentUserId,
+                                isAdmin = isAdmin,
+                                onOpen = { onOpenPost(post.id) },
+                                onVote = { direction ->
+                                    if (signedIn) viewModel.vote(post, direction)
+                                    else onSignInRequired()
+                                },
+                                onBuilderVote = { choice ->
+                                    if (signedIn) viewModel.builderVote(post, choice)
+                                    else onSignInRequired()
+                                },
+                                onAnimeClick = onAnimeClick,
+                                onTogglePin = { viewModel.setPinned(post, !post.pinned) },
+                                onDelete = { viewModel.deletePost(post) },
+                                onEdit = { onEditPost(post.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -852,7 +921,8 @@ fun PostDetailScreen(
     viewModel: PostDetailViewModel,
     onBack: () -> Unit,
     onAnimeClick: (String) -> Unit,
-    onSignInRequired: () -> Unit
+    onSignInRequired: () -> Unit,
+    onEditPost: (String) -> Unit = {}
 ) {
     val post by viewModel.post.collectAsStateWithLifecycle()
     val comments by viewModel.comments.collectAsStateWithLifecycle()
@@ -860,7 +930,9 @@ fun PostDetailScreen(
     val ownPollChoice by viewModel.ownPollChoice.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val sending by viewModel.sending.collectAsStateWithLifecycle()
+    val likedCommentIds by viewModel.likedCommentIds.collectAsStateWithLifecycle()
     var commentText by remember { mutableStateOf("") }
+    var replyingTo by remember { mutableStateOf<PostComment?>(null) }
     var wasLoaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(post) {
@@ -919,7 +991,12 @@ fun PostDetailScreen(
                         canModerate = isAdmin || currentPost.authorId == viewModel.currentUserId,
                         isAdmin = isAdmin,
                         onTogglePin = { viewModel.setPinned(!currentPost.pinned) },
-                        onDelete = { viewModel.deletePost() }
+                        onDelete = { viewModel.deletePost() },
+                        onEdit = if (currentPost.authorId == viewModel.currentUserId) {
+                            { onEditPost(currentPost.id) }
+                        } else {
+                            null
+                        }
                     )
                     if (currentPost.animeId.isNotBlank()) {
                         Spacer(modifier = Modifier.height(12.dp))
@@ -971,46 +1048,119 @@ fun PostDetailScreen(
                     )
                 }
             } else {
-                items(comments, key = { it.id }) { comment ->
-                    CommentRow(
-                        comment = comment,
-                        canDelete = isAdmin || comment.authorId == viewModel.currentUserId,
-                        onDelete = { viewModel.deleteComment(comment) }
-                    )
+                // One-level threading: top-level comments in order, each
+                // followed by its replies (indented in the row layout).
+                val topLevel = comments.filter { it.parentId.isBlank() }
+                val repliesByParent = comments
+                    .filter { it.parentId.isNotBlank() }
+                    .groupBy { it.parentId }
+                items(topLevel, key = { it.id }) { comment ->
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CommentRow(
+                            comment = comment,
+                            isReply = false,
+                            liked = comment.id in likedCommentIds,
+                            canDelete = isAdmin || comment.authorId == viewModel.currentUserId,
+                            onLike = {
+                                if (viewModel.isSignedIn) viewModel.toggleCommentLike(comment)
+                                else onSignInRequired()
+                            },
+                            onReply = {
+                                if (viewModel.isSignedIn) replyingTo = comment
+                                else onSignInRequired()
+                            },
+                            onDelete = { viewModel.deleteComment(comment) }
+                        )
+                        repliesByParent[comment.id].orEmpty().forEach { reply ->
+                            CommentRow(
+                                comment = reply,
+                                isReply = true,
+                                liked = reply.id in likedCommentIds,
+                                canDelete = isAdmin || reply.authorId == viewModel.currentUserId,
+                                onLike = {
+                                    if (viewModel.isSignedIn) viewModel.toggleCommentLike(reply)
+                                    else onSignInRequired()
+                                },
+                                onReply = null,
+                                onDelete = { viewModel.deleteComment(reply) }
+                            )
+                        }
+                    }
                 }
             }
         }
 
-        // Add-comment bar (guests get the sign-in prompt instead)
+        // Add-comment bar (guests get the sign-in prompt instead). When a
+        // reply is in progress a chip above the bar names the target and
+        // can cancel it; sending then posts a one-level reply.
         if (viewModel.isSignedIn) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
-                OutlinedTextField(
-                    value = commentText,
-                    onValueChange = { if (it.length <= 1000) commentText = it },
-                    placeholder = { Text("Add a comment…") },
-                    maxLines = 3,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(
-                    onClick = {
-                        viewModel.addComment(commentText)
-                        commentText = ""
-                    },
-                    enabled = commentText.isNotBlank() && !sending
+                val replyTarget = replyingTo
+                if (replyTarget != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    ) {
+                        Text(
+                            text = "Replying to ${replyTarget.authorName}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = AnifamCyan,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = { replyingTo = null },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Cancel reply",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Send,
-                        contentDescription = "Send comment",
-                        tint = if (commentText.isNotBlank()) AnifamCyan
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    OutlinedTextField(
+                        value = commentText,
+                        onValueChange = { if (it.length <= 1000) commentText = it },
+                        placeholder = {
+                            Text(if (replyTarget != null) "Write a reply…" else "Add a comment…")
+                        },
+                        maxLines = 3,
+                        modifier = Modifier.weight(1f)
                     )
+                    IconButton(
+                        onClick = {
+                            val parent = replyingTo
+                            if (parent != null) {
+                                viewModel.addReply(parent, commentText)
+                            } else {
+                                viewModel.addComment(commentText)
+                            }
+                            commentText = ""
+                            replyingTo = null
+                        },
+                        enabled = commentText.isNotBlank() && !sending
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = "Send comment",
+                            tint = if (commentText.isNotBlank()) AnifamCyan
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         } else {
@@ -1034,14 +1184,24 @@ fun PostDetailScreen(
 @Composable
 private fun CommentRow(
     comment: PostComment,
+    isReply: Boolean,
+    liked: Boolean,
     canDelete: Boolean,
+    onLike: () -> Unit,
+    onReply: (() -> Unit)?,
     onDelete: () -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (isReply) Modifier.padding(start = 42.dp) else Modifier),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        AuthorAvatar(name = comment.authorName, photoUrl = comment.authorPhotoUrl, size = 32)
+        AuthorAvatar(
+            name = comment.authorName,
+            photoUrl = comment.authorPhotoUrl,
+            size = if (isReply) 28 else 32
+        )
         Column(modifier = Modifier.weight(1f)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1065,6 +1225,40 @@ private fun CommentRow(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
+            // Like + reply actions (rules v6): the heart reflects the
+            // commentVotes doc; the count is the comment's likeCount.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                IconButton(
+                    onClick = onLike,
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(
+                        imageVector = if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = if (liked) "Unlike comment" else "Like comment",
+                        tint = if (liked) AnifamRose else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+                if (comment.likeCount > 0L) {
+                    Text(
+                        text = comment.likeCount.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (liked) AnifamRose else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (onReply != null) {
+                    TextButton(onClick = onReply) {
+                        Text(
+                            text = "Reply",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
         if (canDelete) {
             IconButton(
@@ -1095,11 +1289,14 @@ private sealed interface PickerTarget {
 fun PostComposerScreen(
     viewModel: PostComposerViewModel,
     onBack: () -> Unit,
-    onPublished: () -> Unit
+    onPublished: () -> Unit,
+    editingPostId: String = ""
 ) {
     val context = LocalContext.current
     val catalog by viewModel.catalog.collectAsStateWithLifecycle()
     val publishing by viewModel.publishing.collectAsStateWithLifecycle()
+    val editingPost by viewModel.editingPost.collectAsStateWithLifecycle()
+    val isEditMode = editingPostId.isNotBlank()
 
     var postType by remember { mutableStateOf("general") }
     var title by remember { mutableStateOf("") }
@@ -1115,16 +1312,58 @@ fun PostComposerScreen(
     var pickerTarget by remember { mutableStateOf<PickerTarget?>(null) }
     var pickerQuery by remember { mutableStateOf("") }
 
+    // Edit mode: seed every field from the post being edited, once per post.
+    var seededEditId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(editingPost?.id) {
+        val post = editingPost
+        if (post != null && seededEditId != post.id) {
+            seededEditId = post.id
+            postType = post.type
+            title = post.title
+            body = post.body
+            attached = if (post.animeId.isNotBlank()) {
+                Anime(id = post.animeId, title = post.animeTitle, posterUrl = post.posterUrl)
+            } else {
+                null
+            }
+            if (post.pollOptions.isNotEmpty()) {
+                pollOptions = post.pollOptions
+            }
+            matchupA = if (post.animeAId.isNotBlank()) {
+                Anime(id = post.animeAId, title = post.animeATitle, posterUrl = post.animeAPoster)
+            } else {
+                null
+            }
+            matchupB = if (post.animeBId.isNotBlank()) {
+                Anime(id = post.animeBId, title = post.animeBTitle, posterUrl = post.animeBPoster)
+            } else {
+                null
+            }
+            tierPicks = post.tierRows.associate { row ->
+                row.label to row.animeIds.indices.map { index ->
+                    Anime(
+                        id = row.animeIds[index],
+                        title = row.animeTitles.getOrElse(index) { "" },
+                        posterUrl = row.animePosters.getOrElse(index) { "" }
+                    )
+                }
+            }
+        }
+    }
+
     val isBuilder = postType in COMMUNITY_BUILDER_TYPES
-    val canPublish = when (postType) {
-        "poll" -> title.isNotBlank() &&
-            pollOptions.size in 2..4 &&
+    // The rules validator (isValidPost) requires title AND body of at
+    // least 1 char for EVERY post type — the old composer let matchup /
+    // tier-list (and poll bodies) go out blank, and those publishes were
+    // silently denied. All types now require both fields.
+    val canPublish = title.isNotBlank() && body.isNotBlank() && when (postType) {
+        "poll" -> pollOptions.size in 2..4 &&
             pollOptions.all { it.isNotBlank() }
 
         "matchup" -> matchupA != null && matchupB != null && matchupA?.id != matchupB?.id
         "tier_list" -> tierPicks.values.any { it.isNotEmpty() }
-        else -> title.isNotBlank() && body.isNotBlank()
-    } && !publishing
+        else -> true
+    } && !publishing && (!isEditMode || editingPost != null)
 
     Column(
         modifier = Modifier
@@ -1145,7 +1384,7 @@ fun PostComposerScreen(
                 )
             }
             Text(
-                text = "New post",
+                text = if (isEditMode) "Edit post" else "New post",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f)
@@ -1176,14 +1415,21 @@ fun PostComposerScreen(
                             }
                         } else {
                             emptyList()
-                        }
+                        },
+                        clearAttachment = editingPost?.let {
+                            it.animeId.isNotBlank() && attached == null
+                        } ?: false
                     ) { success ->
                         if (success) {
                             onPublished()
                         } else {
                             Toast.makeText(
                                 context,
-                                "Could not publish. Check your connection and try again.",
+                                if (isEditMode) {
+                                    "Could not save changes. Check your connection and try again."
+                                } else {
+                                    "Could not publish. Check your connection and try again."
+                                },
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -1198,7 +1444,14 @@ fun PostComposerScreen(
                     .padding(end = 12.dp)
                     .testTag("composer_publish_button")
             ) {
-                Text(if (publishing) "Publishing…" else "Publish")
+                Text(
+                    when {
+                        publishing && isEditMode -> "Saving…"
+                        publishing -> "Publishing…"
+                        isEditMode -> "Save changes"
+                        else -> "Publish"
+                    }
+                )
             }
         }
 
@@ -1210,12 +1463,14 @@ fun PostComposerScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Post type chips — all ten types; the three builders switch the
-            // composer into their dedicated modes below.
+            // composer into their dedicated modes below. In edit mode the
+            // type is fixed (the builder payloads are type-specific).
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(COMMUNITY_POST_TYPES, key = { it.first }) { (value, label) ->
                     FilterChip(
                         selected = postType == value,
                         onClick = { postType = value },
+                        enabled = !isEditMode,
                         label = { Text(label) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = AnifamCyan,
@@ -1233,7 +1488,7 @@ fun PostComposerScreen(
                         Text(
                             when (postType) {
                                 "poll" -> "Question"
-                                "matchup", "tier_list" -> "Title / caption (optional)"
+                                "matchup", "tier_list" -> "Title / caption"
                                 else -> "Title"
                             }
                         )
@@ -1259,8 +1514,8 @@ fun PostComposerScreen(
                     label = {
                         Text(
                             when (postType) {
-                                "poll" -> "Details (optional)"
-                                "matchup", "tier_list" -> "Caption (optional)"
+                                "poll" -> "Details"
+                                "matchup", "tier_list" -> "Caption"
                                 else -> "What's on your mind?"
                             }
                         )
@@ -1344,7 +1599,8 @@ fun PostComposerScreen(
                         label = "First title",
                         anime = matchupA,
                         onPick = { pickerTarget = PickerTarget.MatchupA },
-                        onClear = { matchupA = null }
+                        onClear = { matchupA = null },
+                        editable = !isEditMode
                     )
                     Text(
                         text = "VS",
@@ -1357,8 +1613,16 @@ fun PostComposerScreen(
                         label = "Second title",
                         anime = matchupB,
                         onPick = { pickerTarget = PickerTarget.MatchupB },
-                        onClear = { matchupB = null }
+                        onClear = { matchupB = null },
+                        editable = !isEditMode
                     )
+                    if (isEditMode) {
+                        Text(
+                            text = "The two titles can't be changed after posting.",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     if (matchupA != null && matchupA?.id == matchupB?.id) {
                         Text(
                             text = "Pick two different titles.",
@@ -1658,11 +1922,13 @@ private fun MatchupPickRow(
     label: String,
     anime: Anime?,
     onPick: () -> Unit,
-    onClear: () -> Unit
+    onClear: () -> Unit,
+    editable: Boolean = true
 ) {
     if (anime == null) {
         OutlinedButton(
             onClick = onPick,
+            enabled = editable,
             modifier = Modifier.fillMaxWidth()
         ) {
             Icon(
@@ -1706,12 +1972,14 @@ private fun MatchupPickRow(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(onClick = onClear) {
-                    Icon(
-                        imageVector = Icons.Filled.Close,
-                        contentDescription = "Clear $label",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                if (editable) {
+                    IconButton(onClick = onClear) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = "Clear $label",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

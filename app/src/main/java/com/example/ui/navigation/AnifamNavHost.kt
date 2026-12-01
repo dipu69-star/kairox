@@ -655,9 +655,10 @@ private fun AppShell(
                 CommunityScreen(
                     viewModel = communityVm,
                     onOpenPost = { postId -> navController.navigate(PostDetailRoute(postId)) },
-                    onCompose = { navController.navigate(PostComposerRoute) },
+                    onCompose = { navController.navigate(PostComposerRoute()) },
                     onSignInRequired = { navController.navigate(AuthRoute) },
-                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) }
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onEditPost = { postId -> navController.navigate(PostComposerRoute(postId)) }
                 )
             }
 
@@ -677,13 +678,15 @@ private fun AppShell(
                     viewModel = postDetailVm,
                     onBack = { navController.popBackStack() },
                     onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
-                    onSignInRequired = { navController.navigate(AuthRoute) }
+                    onSignInRequired = { navController.navigate(AuthRoute) },
+                    onEditPost = { postId -> navController.navigate(PostComposerRoute(postId)) }
                 )
             }
 
-            composable<PostComposerRoute> {
+            composable<PostComposerRoute> { entry ->
+                val args = entry.toRoute<PostComposerRoute>()
                 val composerVm: PostComposerViewModel = viewModel(
-                    key = "post_composer_$userKey",
+                    key = "post_composer_${userKey}_${args.postId}",
                     factory = viewModelFactory {
                         initializer {
                             val app = checkNotNull(this[APPLICATION_KEY])
@@ -696,10 +699,16 @@ private fun AppShell(
                         }
                     }
                 )
+                LaunchedEffect(args.postId) {
+                    if (args.postId.isNotBlank()) {
+                        composerVm.beginEdit(args.postId)
+                    }
+                }
                 PostComposerScreen(
                     viewModel = composerVm,
                     onBack = { navController.popBackStack() },
-                    onPublished = { navController.popBackStack() }
+                    onPublished = { navController.popBackStack() },
+                    editingPostId = args.postId
                 )
             }
 

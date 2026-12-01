@@ -38,8 +38,9 @@ data object CommunityRoute
 @Serializable
 data class PostDetailRoute(val postId: String)
 
+/** Composer route: blank postId = new post; a postId opens the composer in edit mode. */
 @Serializable
-data object PostComposerRoute
+data class PostComposerRoute(val postId: String = "")
 
 @Serializable
 data object TrendingRoute

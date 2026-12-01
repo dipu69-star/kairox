@@ -9,14 +9,23 @@ import com.example.data.model.TierRow
 import com.example.data.model.builderFieldMap
 import com.example.data.remote.CatalogRepository
 import com.example.data.remote.CommunityRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** Feed sort: NEWEST keeps the query order (pinned first, then newest);
+ *  TOP ranks by score, newest first on ties (pinned is not forced first). */
+enum class FeedSort { NEWEST, TOP }
 
 /** Feed: posts (pinned first, newest next), type filter, the user's votes. */
 class CommunityViewModel(
@@ -29,11 +38,25 @@ class CommunityViewModel(
     private val _selectedType = MutableStateFlow<String?>(null)
     val selectedType: StateFlow<String?> = _selectedType.asStateFlow()
 
+    private val _sort = MutableStateFlow(FeedSort.NEWEST)
+    val sort: StateFlow<FeedSort> = _sort.asStateFlow()
+
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
     val posts: StateFlow<List<CommunityPost>> = combine(
         repository.observePosts(),
-        _selectedType
-    ) { all, type ->
-        if (type == null) all else all.filter { it.type == type }
+        _selectedType,
+        _sort
+    ) { all, type, sort ->
+        val filtered = if (type == null) all else all.filter { it.type == type }
+        when (sort) {
+            FeedSort.NEWEST -> filtered
+            FeedSort.TOP -> filtered.sortedWith(
+                compareByDescending<CommunityPost> { it.score }
+                    .thenByDescending { it.createdAt?.seconds ?: 0L }
+            )
+        }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** postId -> the signed-in user's vote (1 / -1); empty for guests. */
@@ -55,6 +78,24 @@ class CommunityViewModel(
 
     fun selectType(type: String?) {
         _selectedType.value = type
+    }
+
+    fun setSort(sort: FeedSort) {
+        _sort.value = sort
+    }
+
+    /**
+     * Pull-to-refresh: the feed is a live Firestore listener, so there is
+     * no fetch to redo — the gesture re-reads the current snapshot state
+     * and shows the indicator briefly so the user sees it register.
+     */
+    fun refresh() {
+        if (_refreshing.value) return
+        viewModelScope.launch {
+            _refreshing.value = true
+            delay(600L)
+            _refreshing.value = false
+        }
     }
 
     fun vote(post: CommunityPost, direction: Int) {
@@ -131,12 +172,39 @@ class PostDetailViewModel(
         viewModelScope.launch { repository.castBuilderVote(postId, currentUserId, choice, fieldMap) }
     }
 
+    /** Ids of the comments on this post the signed-in user has liked. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val likedCommentIds: StateFlow<Set<String>> = comments
+        .map { list -> list.map { it.id } }
+        .distinctUntilChanged()
+        .flatMapLatest { ids ->
+            repository.observeLikedComments(postId, currentUserId, ids)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
     fun addComment(body: String) {
         if (!isSignedIn || body.isBlank() || _sending.value) return
         viewModelScope.launch {
             _sending.value = true
             repository.addComment(postId, currentUserId, body)
             _sending.value = false
+        }
+    }
+
+    /** One-level reply: [parent] is always a top-level comment. */
+    fun addReply(parent: PostComment, body: String) {
+        if (!isSignedIn || body.isBlank() || _sending.value) return
+        viewModelScope.launch {
+            _sending.value = true
+            repository.addComment(postId, currentUserId, body, parentId = parent.id)
+            _sending.value = false
+        }
+    }
+
+    fun toggleCommentLike(comment: PostComment) {
+        if (!isSignedIn) return
+        viewModelScope.launch {
+            repository.toggleCommentLike(postId, comment.id, currentUserId)
         }
     }
 
@@ -166,6 +234,18 @@ class PostComposerViewModel(
     private val _publishing = MutableStateFlow(false)
     val publishing: StateFlow<Boolean> = _publishing.asStateFlow()
 
+    /** Non-null while the composer is editing an existing post. */
+    private val _editingPost = MutableStateFlow<CommunityPost?>(null)
+    val editingPost: StateFlow<CommunityPost?> = _editingPost.asStateFlow()
+
+    /** Loads the post being edited (edit route carries only its id). */
+    fun beginEdit(postId: String) {
+        if (postId.isBlank() || _editingPost.value?.id == postId) return
+        viewModelScope.launch {
+            _editingPost.value = communityRepository.observePost(postId).firstOrNull()
+        }
+    }
+
     fun publish(
         type: String,
         title: String,
@@ -175,22 +255,37 @@ class PostComposerViewModel(
         matchupA: Anime? = null,
         matchupB: Anime? = null,
         tierRows: List<TierRow> = emptyList(),
+        clearAttachment: Boolean = false,
         onDone: (Boolean) -> Unit
     ) {
         if (_publishing.value) return
         viewModelScope.launch {
             _publishing.value = true
-            val result = communityRepository.createPost(
-                uid = currentUserId,
-                type = type,
-                title = title,
-                body = body,
-                anime = anime,
-                pollOptions = pollOptions,
-                matchupA = matchupA,
-                matchupB = matchupB,
-                tierRows = tierRows
-            )
+            val editing = _editingPost.value
+            val result = if (editing != null) {
+                communityRepository.updatePost(
+                    postId = editing.id,
+                    type = type,
+                    title = title,
+                    body = body,
+                    anime = anime,
+                    clearAttachment = clearAttachment,
+                    pollOptions = pollOptions,
+                    tierRows = tierRows
+                )
+            } else {
+                communityRepository.createPost(
+                    uid = currentUserId,
+                    type = type,
+                    title = title,
+                    body = body,
+                    anime = anime,
+                    pollOptions = pollOptions,
+                    matchupA = matchupA,
+                    matchupB = matchupB,
+                    tierRows = tierRows
+                ).map { Unit }
+            }
             _publishing.value = false
             onDone(result.isSuccess)
         }

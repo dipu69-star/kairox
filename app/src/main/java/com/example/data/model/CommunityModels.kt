@@ -101,7 +101,25 @@ data class PostComment(
     val authorName: String = "",
     val authorPhotoUrl: String = "",
     val body: String = "",
+    // Rules v6: replies are ONE level — parentId holds the TOP-LEVEL
+    // comment's id; blank = top-level comment. likeCount starts at 0 and
+    // only ever moves via the counter-only like/unlike transactions.
+    val parentId: String = "",
+    val likeCount: Long = 0L,
     @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+/** One doc per user per comment: commentVotes/{postId}_{commentId}_{uid}, value always 1. */
+@Keep
+@IgnoreExtraProperties
+data class CommentVote(
+    @DocumentId val id: String = "",
+    val postId: String = "",
+    val commentId: String = "",
+    val userId: String = "",
+    val value: Long = 1L,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
 /** One doc per user per post: postVotes/{postId}_{uid}. */
