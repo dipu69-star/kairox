@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
-    <title>KaiRox Admin Panel</title>
+    <title>KaiRox Admin Panel 2.0</title>
     <style>
       :root {
         color-scheme: dark;
@@ -267,6 +267,45 @@
         .item-actions { flex-direction: row; width: 100%; }
         .item-actions .btn { flex: 1; }
       }
+    
+      /* ---------- Panel 2.0: Quick Upload ---------- */
+      .stepper { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1rem; }
+      .step-chip { flex: 1 1 auto; min-width: 6rem; padding: .55rem .5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text-dim); font: inherit; font-size: .82rem; cursor: pointer; text-align: center; }
+      .step-chip b { color: var(--text); }
+      .step-chip.active { border-color: var(--accent); color: var(--text); background: var(--bg-raise); }
+      .step-chip.done { border-color: rgba(63,185,127,.45); }
+      .qu-nav { display: flex; gap: .6rem; margin-top: 1rem; flex-wrap: wrap; }
+      .qu-nav .btn { flex: 1 1 9rem; padding: .8rem; font-size: 1rem; }
+      .seg { display: flex; gap: .5rem; margin-bottom: .9rem; }
+      .seg button { flex: 1; padding: .6rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-card); color: var(--text-dim); font: inherit; cursor: pointer; }
+      .seg button.active { border-color: var(--accent); color: var(--text); background: var(--bg-raise); }
+      .seg button:disabled { opacity: .45; cursor: not-allowed; }
+      .ep-rows { display: flex; flex-direction: column; gap: .7rem; }
+      .ep-row { border: 1px solid var(--line-soft); border-radius: var(--radius); padding: .7rem; background: var(--bg-raise); }
+      .ep-row-head { display: flex; align-items: center; gap: .6rem; margin-bottom: .55rem; }
+      .ep-row-head .spacer { flex: 1; }
+      .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--danger) !important; }
+      .problem-list { margin: .4rem 0 0; padding-left: 1.1rem; color: var(--danger); font-size: .88rem; }
+      .problem-list.warn { color: var(--gold); }
+      .progress-wrap { height: .65rem; background: var(--bg-input); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; margin: .6rem 0; }
+      .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width .25s ease; }
+      .save-status { list-style: none; margin: .6rem 0 0; padding: 0; font-size: .9rem; }
+      .save-status li { padding: .28rem 0; border-bottom: 1px dashed var(--line-soft); display: flex; gap: .5rem; align-items: baseline; }
+      .save-status .st { font-weight: 700; min-width: 1.2rem; }
+      .save-status .ok { color: var(--ok); }
+      .save-status .bad { color: var(--danger); }
+      .save-status .run { color: var(--gold); }
+      .img-prev { width: 64px; height: 90px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--bg-input); }
+      .img-prev.banner { width: 120px; height: 68px; }
+      .up-ctrl { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+      .up-ctrl .progress-wrap { flex: 1 1 8rem; margin: 0; }
+      .history-list { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+      .history-list li { padding: .5rem 0; border-bottom: 1px dashed var(--line-soft); display: flex; gap: .6rem; flex-wrap: wrap; align-items: baseline; }
+      .preview-ep { width: 100%; border-collapse: collapse; font-size: .88rem; }
+      .preview-ep td, .preview-ep th { border-bottom: 1px solid var(--line-soft); padding: .35rem .4rem; text-align: left; vertical-align: top; }
+      .big-actions { display: flex; gap: .7rem; flex-wrap: wrap; }
+      .big-actions .btn { flex: 1 1 12rem; padding: 1rem; font-size: 1.05rem; }
+
     </style>
   </head>
   <body>
@@ -318,11 +357,12 @@
     <div id="view-panel" class="panel hidden">
       <aside class="sidebar">
         <div>
-          <div class="brand"><span class="mark">Kai<em>Rox</em></span><span class="tag">Admin</span></div>
+          <div class="brand"><span class="mark">Kai<em>Rox</em></span><span class="tag">Admin 2.0</span></div>
           <p class="side-user"><strong id="user-email">—</strong><span id="user-uid"></span></p>
         </div>
         <nav class="nav" id="main-nav" aria-label="Catalog sections">
-          <button type="button" data-section="anime" class="active"><span class="nav-name">Anime</span><span class="count" data-count="anime">0</span></button>
+          <button type="button" data-section="quick" class="active"><span class="nav-name">Quick Upload</span></button>
+          <button type="button" data-section="anime"><span class="nav-name">Anime</span><span class="count" data-count="anime">0</span></button>
           <button type="button" data-section="genres"><span class="nav-name">Genres</span><span class="count" data-count="genres">0</span></button>
           <button type="button" data-section="seasons"><span class="nav-name">Seasons</span><span class="count" data-count="seasons">0</span></button>
           <button type="button" data-section="episodes"><span class="nav-name">Episodes</span><span class="count" data-count="episodes">0</span></button>
@@ -337,8 +377,217 @@
 
       <main class="main">
 
+        <!-- ============ QUICK UPLOAD (Panel 2.0) ============ -->
+        <section id="section-quick" class="section">
+          <div class="section-head">
+            <h2>Quick Upload Center</h2>
+            <p>Add a whole anime season in six simple steps. Videos stay as external URLs (for example Internet Archive) — only links and details are saved here. Nothing is published until you choose Publish in the last step.</p>
+            <p class="media-note" id="qu-storage-note" style="margin:.4rem 0 0">Checking Firebase Storage…</p>
+          </div>
+
+          <div class="stepper" id="qu-stepper">
+            <button type="button" class="step-chip" data-qu-step="1"><b>1</b> Anime</button>
+            <button type="button" class="step-chip" data-qu-step="2"><b>2</b> Season</button>
+            <button type="button" class="step-chip" data-qu-step="3"><b>3</b> Episodes</button>
+            <button type="button" class="step-chip" data-qu-step="4"><b>4</b> Subtitles</button>
+            <button type="button" class="step-chip" data-qu-step="5"><b>5</b> Preview</button>
+            <button type="button" class="step-chip" data-qu-step="6"><b>6</b> Save</button>
+          </div>
+
+          <div class="card">
+            <!-- STEP 1: ANIME -->
+            <div class="qu-panel" id="qu-step-1">
+              <h3>Step 1 — Anime details</h3>
+              <div class="seg">
+                <button type="button" id="qu-mode-new" class="active">New anime</button>
+                <button type="button" id="qu-mode-existing">Existing anime</button>
+              </div>
+              <div id="qu-new-anime">
+                <div class="form-grid">
+                  <div class="field span-2">
+                    <label for="qu-title">Title <span class="req">*</span></label>
+                    <input id="qu-title" type="text" maxlength="200" placeholder="e.g. Attack on Titan" />
+                  </div>
+                  <div class="field span-2">
+                    <label for="qu-alternateTitle">Alternate title</label>
+                    <input id="qu-alternateTitle" type="text" maxlength="200" />
+                  </div>
+                  <div class="field span-2">
+                    <label for="qu-synopsis">Description / synopsis</label>
+                    <textarea id="qu-synopsis" maxlength="4000"></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="qu-posterUrl">Poster URL</label>
+                    <input id="qu-posterUrl" type="url" maxlength="1000" placeholder="https://…" />
+                    <div class="up-ctrl">
+                      <img id="qu-poster-prev" class="img-prev" alt="" />
+                      <input id="qu-poster-file" class="qu-file" type="file" accept="image/*" />
+                    </div>
+                    <div class="up-ctrl hidden" id="qu-poster-ctrl">
+                      <div class="progress-wrap"><div class="progress-bar" id="qu-poster-bar"></div></div>
+                      <span class="hint" id="qu-poster-pct">0%</span>
+                      <button type="button" class="btn btn-ghost" id="qu-poster-pause">Pause</button>
+                      <button type="button" class="btn btn-ghost hidden" id="qu-poster-resume">Resume</button>
+                      <button type="button" class="btn btn-ghost" id="qu-poster-cancel">Cancel</button>
+                      <button type="button" class="btn btn-ghost hidden" id="qu-poster-retry">Retry</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="qu-bannerUrl">Banner URL</label>
+                    <input id="qu-bannerUrl" type="url" maxlength="1000" placeholder="https://…" />
+                    <div class="up-ctrl">
+                      <img id="qu-banner-prev" class="img-prev banner" alt="" />
+                      <input id="qu-banner-file" class="qu-file" type="file" accept="image/*" />
+                    </div>
+                    <div class="up-ctrl hidden" id="qu-banner-ctrl">
+                      <div class="progress-wrap"><div class="progress-bar" id="qu-banner-bar"></div></div>
+                      <span class="hint" id="qu-banner-pct">0%</span>
+                      <button type="button" class="btn btn-ghost" id="qu-banner-pause">Pause</button>
+                      <button type="button" class="btn btn-ghost hidden" id="qu-banner-resume">Resume</button>
+                      <button type="button" class="btn btn-ghost" id="qu-banner-cancel">Cancel</button>
+                      <button type="button" class="btn btn-ghost hidden" id="qu-banner-retry">Retry</button>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="qu-releaseYear">Release year (1900–2100)</label>
+                    <input id="qu-releaseYear" type="number" min="1900" max="2100" step="1" />
+                  </div>
+                  <div class="field">
+                    <label for="qu-status">Status</label>
+                    <select id="qu-status">
+                      <option value="">— Not set —</option>
+                      <option value="ongoing">Ongoing</option>
+                      <option value="completed">Completed</option>
+                      <option value="upcoming">Upcoming</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="qu-rating">Rating (0–10)</label>
+                    <input id="qu-rating" type="number" min="0" max="10" step="0.1" />
+                  </div>
+                  <div class="field span-2">
+                    <label for="qu-genreNames">Genres (comma-separated names)</label>
+                    <input id="qu-genreNames" type="text" placeholder="Action, Drama, Fantasy" />
+                  </div>
+                  <div class="field span-2">
+                    <span class="flabel">Flags</span>
+                    <div class="checks-row">
+                      <label class="check"><input id="qu-featured" type="checkbox" /> Featured</label>
+                      <label class="check"><input id="qu-trending" type="checkbox" /> Trending</label>
+                      <label class="check"><input id="qu-popular" type="checkbox" /> Popular</label>
+                    </div>
+                  </div>
+                </div>
+                <ul class="problem-list hidden" id="qu-anime-dup"></ul>
+              </div>
+              <div id="qu-existing-anime" class="hidden">
+                <div class="form-grid">
+                  <div class="field span-2">
+                    <label for="qu-anime-select">Choose an existing anime <span class="req">*</span></label>
+                    <select id="qu-anime-select"></select>
+                    <span class="hint">You will add a season and episodes to this anime. Its details are not changed.</span>
+                  </div>
+                </div>
+                <div id="qu-existing-summary"></div>
+              </div>
+            </div>
+
+            <!-- STEP 2: SEASON -->
+            <div class="qu-panel hidden" id="qu-step-2">
+              <h3>Step 2 — Season</h3>
+              <div class="seg">
+                <button type="button" id="qu-smode-existing" class="active">Existing season</button>
+                <button type="button" id="qu-smode-new">New season</button>
+              </div>
+              <div id="qu-season-existing">
+                <div class="form-grid">
+                  <div class="field span-2">
+                    <label for="qu-season-select">Season</label>
+                    <select id="qu-season-select"></select>
+                    <span class="hint">Pick an existing season, or "No season" to add episodes without one.</span>
+                  </div>
+                </div>
+              </div>
+              <div id="qu-season-new" class="hidden">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="qu-season-number">Season number <span class="req">*</span></label>
+                    <input id="qu-season-number" type="number" min="0" max="1000" step="1" value="1" />
+                  </div>
+                  <div class="field">
+                    <label for="qu-season-title">Season title <span class="req">*</span></label>
+                    <input id="qu-season-title" type="text" maxlength="160" value="Season 1" />
+                  </div>
+                </div>
+                <ul class="problem-list warn hidden" id="qu-season-dup"></ul>
+              </div>
+            </div>
+
+            <!-- STEP 3: EPISODES -->
+            <div class="qu-panel hidden" id="qu-step-3">
+              <h3>Step 3 — Episodes (bulk)</h3>
+              <p class="hint" style="margin-top:0">Add as many episodes as you like. Numbers fill in automatically — you can change any of them. Every episode needs a title and a direct video URL (.mp4 or .m3u8 link).</p>
+              <div class="ep-rows" id="qu-ep-rows"></div>
+              <div class="qu-nav">
+                <button type="button" class="btn" id="qu-add-ep">+ Add episode</button>
+                <button type="button" class="btn btn-ghost" id="qu-add-ep5">+ Add 5 episodes</button>
+              </div>
+              <ul class="problem-list hidden" id="qu-ep-problems"></ul>
+            </div>
+
+            <!-- STEP 4: SUBTITLES -->
+            <div class="qu-panel hidden" id="qu-step-4">
+              <h3>Step 4 — Subtitles (optional)</h3>
+              <p class="hint" style="margin-top:0">One subtitle file (.vtt) per episode. Leave blank for episodes without subtitles.</p>
+              <div id="qu-sub-rows"></div>
+            </div>
+
+            <!-- STEP 5: PREVIEW -->
+            <div class="qu-panel hidden" id="qu-step-5">
+              <h3>Step 5 — Preview</h3>
+              <div id="qu-preview"></div>
+              <ul class="problem-list hidden" id="qu-preview-problems"></ul>
+              <ul class="problem-list warn hidden" id="qu-preview-warnings"></ul>
+            </div>
+
+            <!-- STEP 6: SAVE -->
+            <div class="qu-panel hidden" id="qu-step-6">
+              <h3>Step 6 — Save</h3>
+              <p class="hint" style="margin-top:0"><strong>Save as draft</strong> keeps everything hidden from the app. <strong>Publish</strong> makes the anime, season and episodes visible to everyone in the app right away.</p>
+              <div class="big-actions">
+                <button type="button" class="btn" id="qu-save-draft">Save as draft</button>
+                <button type="button" class="btn btn-primary" id="qu-save-publish">Publish</button>
+              </div>
+              <div class="progress-wrap hidden" id="qu-progress-wrap"><div class="progress-bar" id="qu-progress-bar"></div></div>
+              <ul class="save-status" id="qu-save-status"></ul>
+              <div class="qu-nav hidden" id="qu-save-done">
+                <button type="button" class="btn" id="qu-view-anime">View in Anime section</button>
+                <button type="button" class="btn btn-primary" id="qu-again">Upload another anime</button>
+              </div>
+              <div class="qu-nav hidden" id="qu-retry-wrap">
+                <button type="button" class="btn btn-primary" id="qu-retry">Retry failed items</button>
+              </div>
+            </div>
+
+            <div class="qu-nav">
+              <button type="button" class="btn btn-ghost" id="qu-back">← Back</button>
+              <button type="button" class="btn btn-primary" id="qu-next">Next →</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Upload history (this device)</h3>
+            <ul class="history-list" id="qu-history"></ul>
+            <div class="form-actions">
+              <button type="button" class="btn btn-ghost" id="qu-history-clear">Clear history</button>
+            </div>
+          </div>
+        </section>
+
+
+
         <!-- ============ ANIME ============ -->
-        <section id="section-anime" class="section">
+        <section id="section-anime" class="section hidden">
           <div class="section-head">
             <h2>Anime</h2>
             <p>The main catalog. Only published anime appear in the app. Blank optional fields are left out of the document entirely, because the Firestore rules check types strictly.</p>
@@ -406,7 +655,7 @@
                     <label class="check"><input id="an-popular" type="checkbox" /> Popular</label>
                   </div>
                 </div>
-                <p class="media-note span-2" style="margin:0">Media are external URLs only — this project does not use Firebase Storage.</p>
+                <p class="media-note span-2" style="margin:0">Media are external URLs. Tip: the Quick Upload page can also upload poster/banner image files when Firebase Storage is enabled for the project.</p>
               </div>
               <div class="form-actions">
                 <button class="btn btn-primary" id="an-submit" type="submit">Add anime</button>
@@ -705,6 +954,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
     <script>
       (function () {
       "use strict";
@@ -1053,6 +1303,7 @@
         renderAnime(); renderGenres(); renderSeasons();
         renderEpisodes(); renderSubtitles(); renderAssets();
         updateCounts();
+        if (typeof quOnData === "function") quOnData();
       }
 
       /* ---------------- navigation ---------------- */
@@ -1403,6 +1654,621 @@
         btn.disabled = false;
       });
       $("va-filter-episode").addEventListener("change", renderAssets);
+
+
+      /* ================= QUICK UPLOAD (Panel 2.0) ================= */
+      const qu = {
+        step: 1, animeMode: "new", seasonMode: "existing",
+        saved: {}, saving: false, lastMode: "draft", probed: false
+      };
+      const QU_AUDIO = [
+        { v: "Japanese (Sub)", short: "Sub" },
+        { v: "English Dub", short: "English Dub" },
+        { v: "Japanese Dub", short: "Japanese Dub" },
+        { v: "Hindi Dub", short: "Hindi Dub" },
+        { v: "Original", short: "Original" }
+      ];
+      const QU_QUALITIES = ["1080p", "720p", "480p", "360p"];
+      const QU_SUBLANGS = [
+        { code: "en", label: "English" },
+        { code: "bn", label: "Bengali" },
+        { code: "ja", label: "Japanese" },
+        { code: "hi", label: "Hindi" }
+      ];
+
+      function quShowStep(n) {
+        qu.step = n;
+        for (let i = 1; i <= 6; i++) $("qu-step-" + i).classList.toggle("hidden", i !== n);
+        document.querySelectorAll("#qu-stepper .step-chip").forEach((c) => {
+          const s = parseInt(c.dataset.quStep, 10);
+          c.classList.toggle("active", s === n);
+          c.classList.toggle("done", s < n);
+        });
+        $("qu-back").classList.toggle("hidden", n === 1);
+        $("qu-next").classList.toggle("hidden", n === 6);
+        $("qu-next").textContent = n === 5 ? "Next: Save →" : "Next →";
+        if (n === 2) quFillSeasons();
+        if (n === 4) quBuildSubs();
+        if (n === 5) quRenderPreview();
+        window.scrollTo({ top: 0 });
+      }
+      document.querySelectorAll("#qu-stepper .step-chip").forEach((c) =>
+        c.addEventListener("click", () => quShowStep(parseInt(c.dataset.quStep, 10))));
+      $("qu-back").addEventListener("click", () => quShowStep(Math.max(1, qu.step - 1)));
+      $("qu-next").addEventListener("click", () => quShowStep(Math.min(6, qu.step + 1)));
+
+      function quSetAnimeMode(mode) {
+        qu.animeMode = mode;
+        $("qu-mode-new").classList.toggle("active", mode === "new");
+        $("qu-mode-existing").classList.toggle("active", mode === "existing");
+        $("qu-new-anime").classList.toggle("hidden", mode !== "new");
+        $("qu-existing-anime").classList.toggle("hidden", mode !== "existing");
+        if (mode === "new") quSetSeasonMode("new"); else quSetSeasonMode("existing");
+        quCheckDupTitle();
+      }
+      $("qu-mode-new").addEventListener("click", () => quSetAnimeMode("new"));
+      $("qu-mode-existing").addEventListener("click", () => quSetAnimeMode("existing"));
+
+      function quSetSeasonMode(mode) {
+        if (qu.animeMode === "new") mode = "new";
+        qu.seasonMode = mode;
+        $("qu-smode-existing").classList.toggle("active", mode === "existing");
+        $("qu-smode-new").classList.toggle("active", mode === "new");
+        $("qu-smode-existing").disabled = qu.animeMode === "new";
+        $("qu-season-existing").classList.toggle("hidden", mode !== "existing");
+        $("qu-season-new").classList.toggle("hidden", mode !== "new");
+        quCheckDupSeason();
+      }
+      $("qu-smode-existing").addEventListener("click", () => quSetSeasonMode("existing"));
+      $("qu-smode-new").addEventListener("click", () => quSetSeasonMode("new"));
+
+      function quSelectedAnime() {
+        if (qu.animeMode === "existing") return animeById(val("qu-anime-select")) || null;
+        return null;
+      }
+      function quAnimeTitle() {
+        if (qu.animeMode === "existing") { const a = quSelectedAnime(); return a ? (a.title || "") : ""; }
+        return trimmed("qu-title");
+      }
+      function quCheckDupTitle() {
+        const box = $("qu-anime-dup");
+        if (qu.animeMode !== "new") { box.classList.add("hidden"); return; }
+        const t = trimmed("qu-title").toLowerCase();
+        const dup = t && cache.anime.some((a) => String(a.title || "").toLowerCase() === t);
+        box.innerHTML = dup ? "<li>An anime with this title already exists. Saving will ask you to confirm, so you never create a duplicate by accident.</li>" : "";
+        box.classList.toggle("hidden", !dup);
+        box.classList.add("warn");
+      }
+      $("qu-title").addEventListener("input", quCheckDupTitle);
+
+      function quFillAnimeSelect() {
+        fillAnimeSelect($("qu-anime-select"));
+        quRenderExistingSummary();
+      }
+      function quRenderExistingSummary() {
+        const a = quSelectedAnime();
+        $("qu-existing-summary").innerHTML = a
+          ? `<div class="item"><div class="item-body"><div class="item-title">${esc(a.title || "")}</div><div class="item-meta">${esc([a.releaseYear || "", a.status || "", (a.episodeCount ?? "") + " episodes"].filter(Boolean).join(" · "))}</div><div class="badges">${badge(a.published ? "Published" : "Draft", a.published ? "on" : "off")}</div></div></div>`
+          : "";
+      }
+      $("qu-anime-select").addEventListener("change", () => { quRenderExistingSummary(); quFillSeasons(); });
+
+      function quFillSeasons() {
+        const sel = $("qu-season-select");
+        const animeId = qu.animeMode === "existing" ? val("qu-anime-select") : null;
+        sel.innerHTML = "";
+        const none = document.createElement("option");
+        none.value = ""; none.textContent = "— No season —";
+        sel.appendChild(none);
+        if (animeId) {
+          for (const s of cache.seasons.filter((x) => x.animeId === animeId)) {
+            const o = document.createElement("option");
+            o.value = s.id;
+            o.textContent = "Season " + (s.seasonNumber ?? "?") + " — " + (s.title || "");
+            o.dataset.seasonNumber = s.seasonNumber ?? "";
+            sel.appendChild(o);
+          }
+        }
+        quCheckDupSeason();
+      }
+      function quCheckDupSeason() {
+        const box = $("qu-season-dup");
+        if (!box) return;
+        let msg = "";
+        if (qu.seasonMode === "new") {
+          const num = parseInt(val("qu-season-number"), 10);
+          const animeId = qu.animeMode === "existing" ? val("qu-anime-select") : null;
+          if (animeId && !Number.isNaN(num) && cache.seasons.some((s) => s.animeId === animeId && parseInt(s.seasonNumber, 10) === num)) {
+            msg = "Season " + num + " already exists for this anime — saving will use the existing season instead of creating a duplicate.";
+          }
+          if (qu.animeMode === "new") msg = msg || "A brand-new anime has no seasons yet — this creates its first season.";
+        }
+        box.innerHTML = msg ? "<li>" + esc(msg) + "</li>" : "";
+        box.classList.toggle("hidden", !msg);
+      }
+      $("qu-season-number").addEventListener("input", () => {
+        const n = val("qu-season-number");
+        if (trimmed("qu-season-title") === "" || /^Season \d+$/.test(trimmed("qu-season-title"))) $("qu-season-title").value = "Season " + (n || "1");
+        quCheckDupSeason();
+      });
+
+      /* ---------- Firebase Storage: check first, use only if configured ---------- */
+      let quStorageOK = null;
+      function quProbeStorage() {
+        if (qu.probed) return;
+        qu.probed = true;
+        const note = $("qu-storage-note");
+        const setState = (ok, why) => {
+          quStorageOK = ok;
+          document.querySelectorAll(".qu-file").forEach((f) => { f.disabled = !ok; });
+          note.textContent = ok
+            ? "Firebase Storage is available: you can pick poster/banner image files below, or just paste image URLs."
+            : "Firebase Storage is not enabled for this project (" + why + "), so images use URLs only — paste an image link below. Video files are never uploaded here; episodes always use external video URLs.";
+        };
+        try {
+          if (typeof firebase.storage !== "function") { setState(false, "storage SDK not loaded"); return; }
+          firebase.storage().ref("panel-uploads/__probe__").getDownloadURL()
+            .then(() => setState(true))
+            .catch((e) => setState(!!(e && e.code === "storage/object-not-found"), (e && e.code) || "unknown error"));
+        } catch (e) { setState(false, (e && e.message) || "unavailable"); }
+      }
+      auth.onAuthStateChanged((u) => { if (u) quProbeStorage(); });
+
+      function quWireImage(kind) {
+        const fileEl = $("qu-" + kind + "-file");
+        let task = null, lastFile = null;
+        const showCtrl = (show) => $("qu-" + kind + "-ctrl").classList.toggle("hidden", !show);
+        const setBar = (pct) => { $("qu-" + kind + "-bar").style.width = pct + "%"; $("qu-" + kind + "-pct").textContent = Math.round(pct) + "%"; };
+        function start(file) {
+          lastFile = file;
+          if (!file) return;
+          if (!/^image\//.test(file.type)) { toast("Please choose an image file.", "err"); return; }
+          if (file.size > 5 * 1024 * 1024) { toast("Image is too large — keep it under 5 MB.", "err"); return; }
+          if (!quStorageOK) { toast("Firebase Storage is not enabled — paste an image URL instead.", "err"); return; }
+          const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const ref = firebase.storage().ref("panel-uploads/" + kind + "-" + Date.now() + "-" + safe);
+          task = ref.put(file);
+          showCtrl(true); setBar(0);
+          $("qu-" + kind + "-retry").classList.add("hidden");
+          $("qu-" + kind + "-pause").classList.remove("hidden");
+          $("qu-" + kind + "-resume").classList.add("hidden");
+          task.on("state_changed",
+            (snap) => setBar((snap.bytesTransferred / snap.totalBytes) * 100),
+            (err) => { errToast(err); $("qu-" + kind + "-retry").classList.remove("hidden"); },
+            () => {
+              ref.getDownloadURL().then((url) => {
+                $("qu-" + kind + "Url").value = url;
+                $("qu-" + kind + "-prev").src = url;
+                showCtrl(false);
+                toast((kind === "poster" ? "Poster" : "Banner") + " image uploaded.");
+              }).catch(errToast);
+            });
+        }
+        fileEl.addEventListener("change", () => start(fileEl.files[0]));
+        $("qu-" + kind + "-pause").addEventListener("click", () => { if (task) { task.pause(); $("qu-" + kind + "-pause").classList.add("hidden"); $("qu-" + kind + "-resume").classList.remove("hidden"); } });
+        $("qu-" + kind + "-resume").addEventListener("click", () => { if (task) { task.resume(); $("qu-" + kind + "-resume").classList.add("hidden"); $("qu-" + kind + "-pause").classList.remove("hidden"); } });
+        $("qu-" + kind + "-cancel").addEventListener("click", () => { if (task) task.cancel(); showCtrl(false); fileEl.value = ""; });
+        $("qu-" + kind + "-retry").addEventListener("click", () => start(lastFile));
+        $("qu-" + kind + "Url").addEventListener("input", () => { $("qu-" + kind + "-prev").src = trimmed("qu-" + kind + "Url"); });
+      }
+      quWireImage("poster");
+      quWireImage("banner");
+
+      /* ---------- episode rows ---------- */
+      function quEpRow(prefill) {
+        const row = document.createElement("div");
+        row.className = "ep-row";
+        row.innerHTML =
+          '<div class="ep-row-head"><strong>Episode <span class="ep-num-label">?</span></strong><span class="spacer"></span>' +
+          '<button type="button" class="btn btn-ghost ep-remove">Remove</button></div>' +
+          '<div class="form-grid">' +
+          '<div class="field"><label>Episode number *</label><input class="ep-number" type="number" min="0" max="10000" step="1" /></div>' +
+          '<div class="field"><label>Title *</label><input class="ep-title" type="text" maxlength="200" placeholder="Episode title" /></div>' +
+          '<div class="field span-2"><label>Video URL *</label><input class="ep-url" type="url" maxlength="1500" placeholder="https://… direct .mp4 or .m3u8 link" /></div>' +
+          '<div class="field"><label>Audio</label><select class="ep-audio">' + QU_AUDIO.map((a) => '<option value="' + esc(a.v) + '">' + esc(a.v) + "</option>").join("") + "</select></div>" +
+          '<div class="field"><label>Quality</label><select class="ep-quality">' + QU_QUALITIES.map((q) => '<option value="' + q + '"' + (q === "720p" ? " selected" : "") + ">" + q + "</option>").join("") + "</select></div>" +
+          '<div class="field span-2"><label>Synopsis (optional)</label><input class="ep-synopsis" type="text" maxlength="3000" /></div>' +
+          "</div>";
+        if (prefill) {
+          row.querySelector(".ep-number").value = prefill.number ?? "";
+          row.querySelector(".ep-title").value = prefill.title || "";
+          row.querySelector(".ep-url").value = prefill.url || "";
+        }
+        return row;
+      }
+      function quRenumber() {
+        document.querySelectorAll("#qu-ep-rows .ep-row").forEach((r) => {
+          const n = r.querySelector(".ep-number").value;
+          r.querySelector(".ep-num-label").textContent = n === "" ? "?" : n;
+        });
+      }
+      function quNextNumber() {
+        let max = 0;
+        document.querySelectorAll("#qu-ep-rows .ep-number").forEach((i) => { const n = parseInt(i.value, 10); if (!Number.isNaN(n) && n > max) max = n; });
+        return max + 1;
+      }
+      function quAddRows(count) {
+        const wrap = $("qu-ep-rows");
+        for (let i = 0; i < count; i++) wrap.appendChild(quEpRow({ number: quNextNumber() + i }));
+        quRenumber();
+      }
+      $("qu-add-ep").addEventListener("click", () => quAddRows(1));
+      $("qu-add-ep5").addEventListener("click", () => quAddRows(5));
+      $("qu-ep-rows").addEventListener("click", (e) => {
+        const btn = e.target.closest(".ep-remove");
+        if (!btn) return;
+        const rows = document.querySelectorAll("#qu-ep-rows .ep-row");
+        if (rows.length <= 1) { toast("Keep at least one episode row — clear its fields instead.", "err"); return; }
+        btn.closest(".ep-row").remove();
+        quRenumber();
+      });
+      $("qu-ep-rows").addEventListener("input", (e) => { if (e.target.classList.contains("ep-number")) quRenumber(); });
+
+      function quReadRows() {
+        return [...document.querySelectorAll("#qu-ep-rows .ep-row")].map((r, idx) => ({
+          idx,
+          number: r.querySelector(".ep-number").value === "" ? null : parseInt(r.querySelector(".ep-number").value, 10),
+          title: r.querySelector(".ep-title").value.trim(),
+          url: r.querySelector(".ep-url").value.trim(),
+          audio: r.querySelector(".ep-audio").value,
+          quality: r.querySelector(".ep-quality").value,
+          synopsis: r.querySelector(".ep-synopsis").value.trim(),
+          rowEl: r
+        }));
+      }
+
+      /* ---------- subtitles step ---------- */
+      function quBuildSubs() {
+        const rows = quReadRows();
+        const prev = {};
+        document.querySelectorAll("#qu-sub-rows .qu-sub-row").forEach((el) => {
+          prev[el.dataset.idx] = { lang: el.querySelector(".sub-lang").value, label: el.querySelector(".sub-label").value, url: el.querySelector(".sub-url").value };
+        });
+        $("qu-sub-rows").innerHTML = rows.map((r) => {
+          const p = prev[r.idx] || {};
+          return '<div class="ep-row qu-sub-row" data-idx="' + r.idx + '">' +
+            '<div class="ep-row-head"><strong>Episode ' + (r.number ?? "?") + "</strong><span class=\"item-meta\">" + esc(r.title || "(untitled)") + "</span></div>" +
+            '<div class="form-grid">' +
+            '<div class="field"><label>Language</label><select class="sub-lang">' + QU_SUBLANGS.map((l) => '<option value="' + l.code + '"' + (p.lang === l.code ? " selected" : "") + ">" + l.label + "</option>").join("") + "</select></div>" +
+            '<div class="field"><label>Label</label><input class="sub-label" type="text" maxlength="80" value="' + esc(p.label || "") + '" placeholder="English" /></div>' +
+            '<div class="field span-2"><label>Subtitle file URL (.vtt)</label><input class="sub-url" type="url" maxlength="1500" value="' + esc(p.url || "") + '" placeholder="https://…" /></div>' +
+            "</div></div>";
+        }).join("") || emptyBox("Add episodes in step 3 first.");
+      }
+      function quReadSubs() {
+        const map = {};
+        document.querySelectorAll("#qu-sub-rows .qu-sub-row").forEach((el) => {
+          map[el.dataset.idx] = {
+            lang: el.querySelector(".sub-lang").value,
+            label: el.querySelector(".sub-label").value.trim(),
+            url: el.querySelector(".sub-url").value.trim()
+          };
+        });
+        return map;
+      }
+
+      /* ---------- validation + preview ---------- */
+      function quValidate(forPublish) {
+        const problems = [], warnings = [];
+        if (qu.animeMode === "new") {
+          if (!trimmed("qu-title")) problems.push("Anime title is missing (step 1).");
+          const yr = trimmed("qu-releaseYear");
+          if (yr && (parseInt(yr, 10) < 1900 || parseInt(yr, 10) > 2100)) problems.push("Release year must be between 1900 and 2100 (step 1).");
+          const rt = trimmed("qu-rating");
+          if (rt && (parseFloat(rt) < 0 || parseFloat(rt) > 10)) problems.push("Rating must be between 0 and 10 (step 1).");
+        } else if (!val("qu-anime-select")) {
+          problems.push("Choose an existing anime (step 1).");
+        }
+        if (qu.seasonMode === "new") {
+          const n = parseInt(val("qu-season-number"), 10);
+          if (Number.isNaN(n) || n < 0 || n > 1000) problems.push("Season number is missing or out of range (step 2).");
+          if (!trimmed("qu-season-title")) problems.push("Season title is missing (step 2).");
+        }
+        const rows = quReadRows();
+        if (!rows.length) problems.push("Add at least one episode (step 3).");
+        const seen = new Set();
+        for (const r of rows) {
+          const tag = "Episode row " + (r.idx + 1);
+          if (r.number === null || Number.isNaN(r.number)) problems.push(tag + ": episode number is missing.");
+          else if (seen.has(r.number)) problems.push(tag + ": episode number " + r.number + " is used twice.");
+          else seen.add(r.number);
+          if (!r.title) problems.push(tag + ": title is missing.");
+          if (!r.url) {
+            if (forPublish) problems.push(tag + ": video URL is missing — needed to publish.");
+            else warnings.push(tag + ": no video URL yet (fine for a draft, needed before publishing).");
+          } else if (!/^https?:\/\//i.test(r.url)) problems.push(tag + ": video URL must start with http:// or https://.");
+          else if (r.url.length > 1500) problems.push(tag + ": video URL is too long (max 1500 characters).");
+        }
+        const subs = quReadSubs();
+        for (const r of rows) {
+          const s = subs[r.idx];
+          if (s && s.url && !/\.vtt($|\?)/i.test(s.url)) warnings.push("Episode " + (r.number ?? "?") + ": subtitle URL does not end in .vtt — the app expects WebVTT.");
+        }
+        return { problems, warnings, rows };
+      }
+      function quShowProblems(el, list) {
+        el.innerHTML = list.map((p) => "<li>" + esc(p) + "</li>").join("");
+        el.classList.toggle("hidden", !list.length);
+      }
+      function quRenderPreview() {
+        const { problems, warnings, rows } = quValidate(false);
+        const subs = quReadSubs();
+        const title = quAnimeTitle() || "(no title)";
+        const poster = qu.animeMode === "new" ? trimmed("qu-posterUrl") : ((quSelectedAnime() || {}).posterUrl || "");
+        const seasonTxt = qu.seasonMode === "new"
+          ? "New: Season " + (val("qu-season-number") || "?") + " — " + (trimmed("qu-season-title") || "")
+          : (val("qu-season-select") ? ($("qu-season-select").selectedOptions[0]?.textContent || "") : "No season");
+        $("qu-preview").innerHTML =
+          '<div class="item">' + (poster ? '<img class="thumb" src="' + esc(poster) + '" alt="" onerror="this.remove()" />' : "") +
+          '<div class="item-body"><div class="item-title">' + esc(title) + "</div>" +
+          '<div class="item-meta">' + esc(qu.animeMode === "new"
+            ? [trimmed("qu-releaseYear"), val("qu-status"), trimmed("qu-genreNames")].filter(Boolean).join(" · ")
+            : "Existing anime — details unchanged") + "</div>" +
+          '<div class="item-meta">Season: ' + esc(seasonTxt) + "</div>" +
+          '<div class="badges">' + badge(rows.length + " episodes", "hot") + "</div>" +
+          "</div></div>" +
+          '<table class="preview-ep"><tr><th>#</th><th>Title</th><th>Audio</th><th>Quality</th><th>Subtitle</th><th>Video URL</th></tr>' +
+          rows.map((r) => "<tr><td>" + (r.number ?? "?") + "</td><td>" + esc(r.title || "(missing)") + "</td><td>" + esc(r.audio) + "</td><td>" + esc(r.quality) + "</td><td>" +
+            esc(subs[r.idx] && subs[r.idx].url ? (subs[r.idx].label || subs[r.idx].lang) : "—") + "</td><td>" + esc(r.url ? (r.url.length > 60 ? r.url.slice(0, 60) + "…" : r.url) : "(missing)") + "</td></tr>").join("") +
+          "</table>";
+        quShowProblems($("qu-preview-problems"), problems);
+        quShowProblems($("qu-preview-warnings"), warnings);
+        quShowProblems($("qu-ep-problems"), quValidate(true).problems.filter((p) => p.includes("Episode row")));
+      }
+
+      /* ---------- save engine ---------- */
+      function quStatus(label, state, extra) {
+        const li = document.createElement("li");
+        const mark = state === "ok" ? "✓" : state === "bad" ? "✗" : "…";
+        li.innerHTML = '<span class="st ' + (state === "ok" ? "ok" : state === "bad" ? "bad" : "run") + '">' + mark + "</span><span>" + esc(label) + (extra ? ' — <span class="item-meta">' + esc(extra) + "</span>" : "") + "</span>";
+        $("qu-save-status").appendChild(li);
+        return li;
+      }
+      function quProgress(done, total) {
+        $("qu-progress-wrap").classList.remove("hidden");
+        $("qu-progress-bar").style.width = (total ? Math.round((done / total) * 100) : 0) + "%";
+      }
+      async function quSave(mode) {
+        if (qu.saving) return;
+        const publish = mode === "publish";
+        const { problems, rows } = quValidate(publish);
+        if (problems.length) {
+          quShowProblems($("qu-preview-problems"), problems);
+          toast("Fix these first: " + problems[0], "err");
+          quShowStep(problems[0].includes("step 1") ? 1 : problems[0].includes("step 2") ? 2 : 3);
+          return;
+        }
+        qu.saving = true;
+        qu.lastMode = mode;
+        $("qu-save-draft").disabled = true;
+        $("qu-save-publish").disabled = true;
+        $("qu-retry-wrap").classList.add("hidden");
+        $("qu-save-done").classList.add("hidden");
+        const subs = quReadSubs();
+        const failures = [];
+        let totalUnits = rows.length + (qu.saved.animeId ? 0 : 1) + (qu.saved.seasonDone ? 0 : 1);
+        let doneUnits = 0;
+        quProgress(0, Math.max(totalUnits, 1));
+        try {
+          /* --- anime --- */
+          let animeId = qu.saved.animeId || null;
+          let animeTitle = quAnimeTitle();
+          if (!animeId) {
+            const li = quStatus("Anime: " + (animeTitle || "?"), "run");
+            try {
+              if (qu.animeMode === "existing") {
+                animeId = val("qu-anime-select");
+                const a = animeById(animeId);
+                animeTitle = a ? (a.title || "") : "";
+              } else {
+                const dup = cache.anime.find((a) => String(a.title || "").toLowerCase() === animeTitle.toLowerCase());
+                if (dup && !qu.saved.dupConfirmed) {
+                  const ok = await askConfirm('An anime named "' + animeTitle + '" already exists. Create a separate new entry anyway?');
+                  if (!ok) { li.remove(); qu.saving = false; $("qu-save-draft").disabled = false; $("qu-save-publish").disabled = false; return; }
+                  qu.saved.dupConfirmed = true;
+                }
+                const payload = {
+                  title: animeTitle,
+                  published: publish,
+                  featured: checked("qu-featured"),
+                  trending: checked("qu-trending"),
+                  popular: checked("qu-popular"),
+                  genreNames: trimmed("qu-genreNames").split(",").map((s) => s.trim()).filter(Boolean),
+                  genreIds: [],
+                  episodeCount: rows.length,
+                  createdAt: serverTimestamp(),
+                  updatedAt: serverTimestamp()
+                };
+                putOpt(payload, "alternateTitle", checkLen(optString("qu-alternateTitle"), "Alternate title", 200), false);
+                putOpt(payload, "synopsis", checkLen(optString("qu-synopsis"), "Synopsis", 4000), false);
+                putOpt(payload, "posterUrl", checkLen(optString("qu-posterUrl"), "Poster URL", 1000), false);
+                putOpt(payload, "bannerUrl", checkLen(optString("qu-bannerUrl"), "Banner URL", 1000), false);
+                putOpt(payload, "releaseYear", optInt("qu-releaseYear", "Release year", 1900, 2100), false);
+                putOpt(payload, "status", optString("qu-status"), false);
+                putOpt(payload, "rating", optFloat("qu-rating", "Rating", 0, 10), false);
+                const ref = await db.collection("anime").add(payload);
+                animeId = ref.id;
+              }
+              qu.saved.animeId = animeId;
+              li.querySelector(".st").textContent = "✓";
+              li.querySelector(".st").className = "st ok";
+            } catch (e) {
+              li.querySelector(".st").textContent = "✗";
+              li.querySelector(".st").className = "st bad";
+              failures.push("Anime — " + (e.message || e));
+              throw e;
+            }
+            doneUnits++; quProgress(doneUnits, Math.max(totalUnits, 1));
+          }
+          /* --- season --- */
+          let seasonId = qu.saved.seasonId || null;
+          let seasonNumber = qu.saved.seasonNumber ?? null;
+          if (!qu.saved.seasonDone) {
+            const li = quStatus("Season", "run");
+            try {
+              if (qu.seasonMode === "existing") {
+                seasonId = val("qu-season-select") || null;
+                if (seasonId) {
+                  const s = cache.seasons.find((x) => x.id === seasonId);
+                  seasonNumber = s ? parseInt(s.seasonNumber, 10) : null;
+                }
+              } else {
+                seasonNumber = parseInt(val("qu-season-number"), 10);
+                const existing = cache.seasons.find((s) => s.animeId === animeId && parseInt(s.seasonNumber, 10) === seasonNumber);
+                if (existing) {
+                  seasonId = existing.id;
+                  quStatus("Season " + seasonNumber + " already existed — using it (no duplicate created)", "ok");
+                } else {
+                  const ref = await db.collection("seasons").add({
+                    animeId, seasonNumber,
+                    title: trimmed("qu-season-title"),
+                    published: publish,
+                    episodeCount: rows.length,
+                    createdAt: serverTimestamp()
+                  });
+                  seasonId = ref.id;
+                }
+              }
+              qu.saved.seasonId = seasonId;
+              qu.saved.seasonNumber = seasonNumber;
+              qu.saved.seasonDone = true;
+              li.querySelector(".st").textContent = "✓";
+              li.querySelector(".st").className = "st ok";
+            } catch (e) {
+              li.querySelector(".st").textContent = "✗";
+              li.querySelector(".st").className = "st bad";
+              failures.push("Season — " + (e.message || e));
+            }
+            doneUnits++; quProgress(doneUnits, Math.max(totalUnits, 1));
+          }
+          /* --- episodes (+ asset + subtitle each) --- */
+          qu.saved.ep = qu.saved.ep || {};
+          for (const r of rows) {
+            if (qu.saved.ep[r.idx]) { doneUnits++; continue; }
+            const label = "Episode " + (r.number ?? "?") + ": " + (r.title || "(untitled)");
+            const li = quStatus(label, "run");
+            try {
+              const isHls = /\.m3u8($|\?)/i.test(r.url);
+              const payload = {
+                animeId, animeTitle,
+                episodeNumber: r.number,
+                title: r.title,
+                published: publish,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              };
+              if (seasonId) payload.seasonId = seasonId;
+              if (seasonNumber !== null && seasonNumber !== undefined && !Number.isNaN(seasonNumber)) payload.seasonNumber = seasonNumber;
+              if (r.url) { if (isHls) payload.hlsUrl = r.url; else payload.videoUrl = r.url; }
+              if (r.synopsis) payload.synopsis = r.synopsis;
+              const epRef = await db.collection("episodes").add(payload);
+              if (r.url) {
+                const audioShort = (QU_AUDIO.find((a) => a.v === r.audio) || {}).short || r.audio;
+                const asset = {
+                  episodeId: epRef.id, animeId, status: "ready",
+                  qualityLabel: (r.quality + " · " + audioShort).slice(0, 40),
+                  resolutionHeight: parseInt(r.quality, 10) || 0,
+                  mimeType: isHls ? "application/x-mpegURL" : "video/mp4",
+                  createdAt: serverTimestamp()
+                };
+                if (isHls) asset.hlsUrl = r.url; else asset.streamUrl = r.url;
+                await db.collection("videoAssets").add(asset);
+              }
+              const s = subs[r.idx];
+              if (s && s.url) {
+                const langObj = QU_SUBLANGS.find((l) => l.code === s.lang) || QU_SUBLANGS[0];
+                await db.collection("subtitles").add({
+                  episodeId: epRef.id,
+                  languageCode: s.lang,
+                  label: s.label || langObj.label,
+                  url: s.url,
+                  active: true, defaultTrack: false, mimeType: "text/vtt",
+                  createdAt: serverTimestamp()
+                });
+              }
+              qu.saved.ep[r.idx] = epRef.id;
+              li.querySelector(".st").textContent = "✓";
+              li.querySelector(".st").className = "st ok";
+            } catch (e) {
+              li.querySelector(".st").textContent = "✗";
+              li.querySelector(".st").className = "st bad";
+              failures.push(label + " — " + (e.message || e));
+            }
+            doneUnits++; quProgress(doneUnits, Math.max(totalUnits, 1));
+          }
+          /* --- finish --- */
+          await Promise.all(["anime", "seasons", "episodes", "subtitles", "assets"].map((k) => reload(k).catch(() => {})));
+          const savedCount = Object.keys(qu.saved.ep || {}).length;
+          quHistoryAdd({ title: animeTitle, mode, episodes: savedCount, failed: failures.length, at: Date.now() });
+          if (failures.length) {
+            toast("Saved " + savedCount + " of " + rows.length + " episodes. " + failures.length + " item(s) failed — use Retry.", "err");
+            $("qu-retry-wrap").classList.remove("hidden");
+          } else {
+            toast(publish ? "Published! The anime is live in the app." : "Draft saved — hidden from the app until you publish it.");
+            $("qu-save-done").classList.remove("hidden");
+            quProgress(1, 1);
+          }
+        } catch (e) {
+          errToast(e);
+        } finally {
+          qu.saving = false;
+          $("qu-save-draft").disabled = false;
+          $("qu-save-publish").disabled = false;
+        }
+      }
+      $("qu-save-draft").addEventListener("click", () => quSave("draft"));
+      $("qu-save-publish").addEventListener("click", () => quSave("publish"));
+      $("qu-retry").addEventListener("click", () => quSave(qu.lastMode));
+      $("qu-view-anime").addEventListener("click", () => {
+        document.querySelector('#main-nav button[data-section="anime"]').click();
+      });
+      $("qu-again").addEventListener("click", () => {
+        qu.saved = {};
+        $("qu-save-status").innerHTML = "";
+        $("qu-progress-wrap").classList.add("hidden");
+        $("qu-save-done").classList.add("hidden");
+        ["qu-title", "qu-alternateTitle", "qu-synopsis", "qu-posterUrl", "qu-bannerUrl", "qu-releaseYear", "qu-rating", "qu-genreNames"].forEach((id) => { $(id).value = ""; });
+        ["qu-featured", "qu-trending", "qu-popular"].forEach((id) => { $(id).checked = false; });
+        $("qu-status").value = "";
+        $("qu-poster-prev").src = ""; $("qu-banner-prev").src = "";
+        $("qu-ep-rows").innerHTML = "";
+        quAddRows(1);
+        quSetAnimeMode("new");
+        quShowStep(1);
+      });
+
+      /* ---------- upload history (this device) ---------- */
+      function quHistoryLoad() {
+        try { return JSON.parse(localStorage.getItem("kairox.quHistory") || "[]"); } catch { return []; }
+      }
+      function quHistoryAdd(entry) {
+        const list = quHistoryLoad();
+        list.unshift(entry);
+        try { localStorage.setItem("kairox.quHistory", JSON.stringify(list.slice(0, 30))); } catch {}
+        quHistoryRender();
+      }
+      function quHistoryRender() {
+        const list = quHistoryLoad();
+        $("qu-history").innerHTML = list.length ? list.map((h) =>
+          "<li><strong>" + esc(h.title || "(untitled)") + "</strong><span>" + (h.mode === "publish" ? "Published" : "Draft") + "</span><span class=\"item-meta\">" +
+          (h.episodes || 0) + " episodes" + (h.failed ? " · " + h.failed + " failed" : "") + " · " + new Date(h.at).toLocaleString() + "</span></li>"
+        ).join("") : '<li class="item-meta">No uploads yet in this browser.</li>';
+      }
+      $("qu-history-clear").addEventListener("click", () => {
+        try { localStorage.removeItem("kairox.quHistory"); } catch {}
+        quHistoryRender();
+      });
+
+      /* ---------- data hook + init ---------- */
+      function quOnData() {
+        quFillAnimeSelect();
+        if (qu.step === 2) quFillSeasons();
+        quCheckDupTitle();
+      }
+      quAddRows(1);
+      quSetAnimeMode("new");
+      quHistoryRender();
+      quShowStep(1);
 
       /* ---------------- auth ---------------- */
       function showView(name) {
