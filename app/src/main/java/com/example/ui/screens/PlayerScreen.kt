@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -118,15 +119,18 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.example.PlayerPipSession
+import com.example.data.model.Episode
 import com.example.data.model.VideoAsset
 import com.example.data.offline.DownloadUtil
 import com.example.ui.components.AnifamErrorState
+import com.example.ui.components.EpisodeDownloadButton
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.AnifamCyan
 import com.example.ui.viewmodel.PlayerViewModel
@@ -175,10 +179,9 @@ fun PlayerScreen(
     var isPlaying by remember { mutableStateOf(false) }
     var isBuffering by remember { mutableStateOf(true) }
     var playerErrorMessage by remember { mutableStateOf<String?>(null) }
-    var currentPositionMs by remember { mutableLongStateOf(0L) }
-    var durationMs by remember { mutableLongStateOf(0L) }
-    var isSeeking by remember { mutableStateOf(false) }
-    var seekSliderValue by remember { mutableFloatStateOf(0f) }
+    // Playback position/duration are deliberately NOT held here: they are
+    // polled inside PlayerSeekBar and SkipIntroOutroPills only, so the 500ms
+    // tick never recomposes the whole player UI.
     var volumeLevel by remember { mutableFloatStateOf(1f) }
     var isMuted by remember { mutableStateOf(false) }
     var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
@@ -195,10 +198,6 @@ fun PlayerScreen(
     var showSpeedDialog by remember { mutableStateOf(false) }
     var showEpisodesSheet by remember { mutableStateOf(false) }
     var controlsTouchTick by remember { mutableIntStateOf(0) }
-
-    // Skip intro/outro (1.4): per-episode-view flags, reset when the episode changes.
-    var introSkipped by remember { mutableStateOf(false) }
-    var outroSkipped by remember { mutableStateOf(false) }
 
     // Phase 4 additions: resize mode (Fit), lock mode, gesture feedback, PiP.
     var resizeMode by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
@@ -238,17 +237,26 @@ fun PlayerScreen(
 
     val trackSelector = remember(context) { DefaultTrackSelector(context) }
     val exoPlayer = remember(context, trackSelector) {
-        // Generous-but-bounded buffering: start fast (2.5s to first frame),
-        // keep 15–50s buffered so slow connections stall less mid-stream.
+        // Fast start, steady stream: 1s to first frame, 2.5s to recover
+        // after a rebuffer, 10–30s buffered ahead and a 30s back buffer so
+        // short stalls and -10s seeks do not hit the network again. Time
+        // thresholds win over byte-size thresholds on slow connections.
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15_000, 50_000, 2_500, 5_000)
+            .setBufferDurationsMs(10_000, 30_000, 1_000, 2_500)
+            .setBackBuffer(30_000, false)
+            .setPrioritizeTimeOverSizeThresholds(true)
             .build()
         // Read through the shared download cache: completed episode downloads
         // play offline, and streamed segments are reused on replay.
         val mediaSourceFactory = DefaultMediaSourceFactory(
             DownloadUtil.getCacheDataSourceFactory(context)
         )
+        // Decoder fallback: if the hardware decoder fails on an exotic
+        // encode, retry with another (software) decoder instead of stalling.
+        val renderersFactory = DefaultRenderersFactory(context)
+            .setEnableDecoderFallback(true)
         ExoPlayer.Builder(context)
+            .setRenderersFactory(renderersFactory)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
             .setMediaSourceFactory(mediaSourceFactory)
@@ -363,7 +371,6 @@ fun PlayerScreen(
             override fun onPlaybackStateChanged(playbackState: Int) {
                 isBuffering = playbackState == Player.STATE_BUFFERING
                 if (playbackState == Player.STATE_READY) {
-                    durationMs = exoPlayer.duration.coerceAtLeast(0L)
                     playerErrorMessage = null
                 } else if (playbackState == Player.STATE_ENDED) {
                     saveNow()
@@ -540,25 +547,13 @@ fun PlayerScreen(
         exoPlayer.playWhenReady = true
     }
 
-    // Skip intro/outro flags belong to one episode view; a new episode
-    // re-arms both buttons.
-    LaunchedEffect(state.episode?.id) {
-        introSkipped = false
-        outroSkipped = false
-    }
-
-    // Periodic position polling & Firestore watchHistory sync (every 10 seconds)
+    // Firestore watchHistory sync (every 10 seconds while playing). This
+    // loop writes no Compose state — position polling for the UI lives
+    // inside PlayerSeekBar / SkipIntroOutroPills.
     LaunchedEffect(exoPlayer, state.episode?.id) {
-        var tick = 0
         while (true) {
-            delay(500L)
-            if (!isSeeking) {
-                currentPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
-                val dur = exoPlayer.duration.coerceAtLeast(0L)
-                if (dur > 0L) durationMs = dur
-            }
-            tick += 1
-            if (tick % 20 == 0 && exoPlayer.isPlaying) {
+            delay(10_000L)
+            if (exoPlayer.isPlaying) {
                 saveNow()
             }
         }
@@ -633,8 +628,9 @@ fun PlayerScreen(
                                                 gestureIndicator = "-10s"
                                             } else {
                                                 val target = exoPlayer.currentPosition + 10_000L
+                                                val dur = exoPlayer.duration.coerceAtLeast(0L)
                                                 exoPlayer.seekTo(
-                                                    if (durationMs > 0L) target.coerceAtMost(durationMs) else target
+                                                    if (dur > 0L) target.coerceAtMost(dur) else target
                                                 )
                                                 gestureIndicator = "+10s"
                                             }
@@ -834,7 +830,7 @@ fun PlayerScreen(
                                 Column(
                                     modifier = Modifier
                                         .align(Alignment.Center)
-                                        .padding(horizontal = 104.dp),
+                                        .padding(horizontal = 156.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text(
@@ -862,6 +858,23 @@ fun PlayerScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
+                                    // Download for THIS episode: the shared
+                                    // Part 1 button, so the icon always shows
+                                    // the real state (download / % / paused /
+                                    // completed) and acts on it.
+                                    val currentEpisode = state.episode
+                                    if (currentEpisode != null) {
+                                        EpisodeDownloadButton(
+                                            episode = currentEpisode,
+                                            animeTitle = state.anime?.title
+                                                ?: currentEpisode.animeTitle,
+                                            animePosterUrl = state.anime?.posterUrl.orEmpty(),
+                                            onPlayOffline = {
+                                                gestureIndicator = "Playing from download"
+                                            },
+                                            modifier = Modifier.testTag("player_download_button")
+                                        )
+                                    }
                                     if (pipSupported) {
                                         IconButton(
                                             onClick = { enterPip(); controlsTouchTick += 1 },
@@ -938,8 +951,9 @@ fun PlayerScreen(
 
                                 IconButton(
                                     onClick = {
-                                        val target = (exoPlayer.currentPosition + 10_000L)
-                                        exoPlayer.seekTo(if (durationMs > 0L) target.coerceAtMost(durationMs) else target)
+                                        val target = exoPlayer.currentPosition + 10_000L
+                                        val dur = exoPlayer.duration.coerceAtLeast(0L)
+                                        exoPlayer.seekTo(if (dur > 0L) target.coerceAtMost(dur) else target)
                                         controlsTouchTick += 1
                                     },
                                     modifier = Modifier
@@ -963,59 +977,13 @@ fun PlayerScreen(
                                     .fillMaxWidth()
                                     .align(Alignment.BottomCenter)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Slider(
-                                        value = if (isSeeking) seekSliderValue else {
-                                            if (durationMs > 0L) (currentPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-                                            else 0f
-                                        },
-                                        onValueChange = { value ->
-                                            isSeeking = true
-                                            seekSliderValue = value
-                                            controlsTouchTick += 1
-                                        },
-                                        onValueChangeFinished = {
-                                            if (durationMs > 0L) {
-                                                val target = (seekSliderValue * durationMs).toLong()
-                                                exoPlayer.seekTo(target)
-                                                currentPositionMs = target
-                                            }
-                                            isSeeking = false
-                                        },
-                                        colors = SliderDefaults.colors(
-                                            thumbColor = AnifamCyan,
-                                            activeTrackColor = AnifamCyan,
-                                            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
-                                        ),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .testTag("player_seek_slider")
-                                    )
-                                    Text(
-                                        text = "-" + formatDurationMs(
-                                            (durationMs - (if (isSeeking) (seekSliderValue * durationMs).toLong() else currentPositionMs))
-                                                .coerceAtLeast(0L)
-                                        ),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 6.dp)
-                                    )
-                                    IconButton(
-                                        onClick = { isFullscreen = !isFullscreen },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("player_fullscreen_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
-                                            contentDescription = if (isFullscreen) "Exit Fullscreen" else "Fullscreen",
-                                            tint = Color.White
-                                        )
-                                    }
-                                }
+                                PlayerSeekBar(
+                                    player = exoPlayer,
+                                    isFullscreen = isFullscreen,
+                                    onToggleFullscreen = { isFullscreen = !isFullscreen },
+                                    onInteraction = { controlsTouchTick += 1 },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
 
                                 Row(
                                     modifier = Modifier
@@ -1090,57 +1058,22 @@ fun PlayerScreen(
                     // Skip Intro / Skip Outro pills (1.4): rendered only
                     // when the episode actually carries the timestamps —
                     // no timestamps, no button. Sits bottom-right above
-                    // the seek row; hidden in PiP and in lock mode.
+                    // the seek row; hidden in PiP and in lock mode. The
+                    // pill composable polls the position itself, so it adds
+                    // no recomposition pressure on the rest of the player.
                     if (!isInPip && !controlsLocked) {
-                        val skipEpisode = state.episode
-                        val introStartMs = skipEpisode?.introStartSec?.times(1000L)
-                        val introEndMs = skipEpisode?.introEndSec?.times(1000L)
-                        val outroStartMs = skipEpisode?.outroStartSec?.times(1000L)
-                        val inIntroRange = introStartMs != null && introEndMs != null &&
-                            introEndMs > introStartMs && !introSkipped &&
-                            currentPositionMs >= introStartMs && currentPositionMs < introEndMs
-                        val inOutroRange = outroStartMs != null && !outroSkipped &&
-                            durationMs > 0L &&
-                            currentPositionMs >= outroStartMs && currentPositionMs < durationMs
-                        if (inIntroRange && introEndMs != null) {
-                            SkipRangePill(
-                                label = "Skip Intro",
-                                onClick = {
-                                    introSkipped = true
-                                    exoPlayer.seekTo(introEndMs)
-                                    currentPositionMs = introEndMs
-                                    controlsTouchTick += 1
-                                },
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(
-                                        end = 16.dp,
-                                        bottom = if (isFullscreen) 124.dp else 16.dp
-                                    )
-                                    .testTag("player_skip_intro_button")
-                            )
-                        } else if (inOutroRange) {
-                            SkipRangePill(
-                                label = if (state.nextEpisode != null) "Next Episode" else "Skip Outro",
-                                onClick = {
-                                    outroSkipped = true
-                                    // Seek to the very end so the existing
-                                    // STATE_ENDED / autoplay-next flow runs.
-                                    if (durationMs > 0L) {
-                                        exoPlayer.seekTo(durationMs)
-                                        currentPositionMs = durationMs
-                                    }
-                                    controlsTouchTick += 1
-                                },
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(
-                                        end = 16.dp,
-                                        bottom = if (isFullscreen) 124.dp else 16.dp
-                                    )
-                                    .testTag("player_skip_outro_button")
-                            )
-                        }
+                        SkipIntroOutroPills(
+                            player = exoPlayer,
+                            episode = state.episode,
+                            hasNextEpisode = state.nextEpisode != null,
+                            onInteraction = { controlsTouchTick += 1 },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(
+                                    end = 16.dp,
+                                    bottom = if (isFullscreen) 124.dp else 16.dp
+                                )
+                        )
                     }
 
                     // Lock mode: the only affordance is the unlock button.
@@ -1609,6 +1542,195 @@ private fun SkipRangePill(
                 modifier = Modifier.size(18.dp)
             )
         }
+    }
+}
+
+/**
+ * The seek row, isolated on purpose: it owns the 500ms position polling, so
+ * position ticks recompose ONLY this row — never the whole player overlay.
+ * Thin track with a round accent thumb, remaining time at the right and the
+ * fullscreen toggle at the far right (reference layout).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlayerSeekBar(
+    player: ExoPlayer,
+    isFullscreen: Boolean,
+    onToggleFullscreen: () -> Unit,
+    onInteraction: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var positionMs by remember(player) { mutableLongStateOf(0L) }
+    var durationMs by remember(player) { mutableLongStateOf(0L) }
+    var isSeeking by remember(player) { mutableStateOf(false) }
+    var sliderValue by remember(player) { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(player) {
+        while (true) {
+            delay(500L)
+            if (!isSeeking) {
+                positionMs = player.currentPosition.coerceAtLeast(0L)
+                val dur = player.duration.coerceAtLeast(0L)
+                if (dur > 0L) durationMs = dur
+            }
+        }
+    }
+
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Slider(
+            value = if (isSeeking) sliderValue else {
+                if (durationMs > 0L) {
+                    (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                } else {
+                    0f
+                }
+            },
+            onValueChange = { value ->
+                isSeeking = true
+                sliderValue = value
+                onInteraction()
+            },
+            onValueChangeFinished = {
+                if (durationMs > 0L) {
+                    val target = (sliderValue * durationMs).toLong()
+                    player.seekTo(target)
+                    positionMs = target
+                }
+                isSeeking = false
+            },
+            colors = SliderDefaults.colors(
+                thumbColor = AnifamCyan,
+                activeTrackColor = AnifamCyan,
+                inactiveTrackColor = Color.White.copy(alpha = 0.3f)
+            ),
+            thumb = {
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(AnifamCyan)
+                )
+            },
+            track = { sliderState ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(Color.White.copy(alpha = 0.3f))
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(sliderState.value.coerceIn(0f, 1f))
+                            .fillMaxHeight()
+                            .background(AnifamCyan)
+                    )
+                }
+            },
+            modifier = Modifier
+                .weight(1f)
+                .testTag("player_seek_slider")
+        )
+        Text(
+            text = "-" + formatDurationMs(
+                (durationMs - (if (isSeeking) {
+                    (sliderValue * durationMs).toLong()
+                } else {
+                    positionMs
+                })).coerceAtLeast(0L)
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White,
+            modifier = Modifier.padding(horizontal = 6.dp)
+        )
+        IconButton(
+            onClick = onToggleFullscreen,
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag("player_fullscreen_button")
+        ) {
+            Icon(
+                imageVector = if (isFullscreen) {
+                    Icons.Filled.FullscreenExit
+                } else {
+                    Icons.Filled.Fullscreen
+                },
+                contentDescription = if (isFullscreen) "Exit Fullscreen" else "Fullscreen",
+                tint = Color.White
+            )
+        }
+    }
+}
+
+/**
+ * Skip Intro / Skip Outro pills, isolated like the seek bar: the composable
+ * polls the position itself (500ms) and keeps its per-episode skipped flags
+ * keyed by episode id, so visibility changes never recompose the overlay.
+ * Renders nothing unless the episode carries the timestamps and the playhead
+ * is inside the range.
+ */
+@Composable
+private fun SkipIntroOutroPills(
+    player: ExoPlayer,
+    episode: Episode?,
+    hasNextEpisode: Boolean,
+    onInteraction: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var introSkipped by remember(episode?.id) { mutableStateOf(false) }
+    var outroSkipped by remember(episode?.id) { mutableStateOf(false) }
+    var positionMs by remember(player) { mutableLongStateOf(0L) }
+    var durationMs by remember(player) { mutableLongStateOf(0L) }
+
+    LaunchedEffect(player, episode?.id) {
+        while (true) {
+            delay(500L)
+            positionMs = player.currentPosition.coerceAtLeast(0L)
+            val dur = player.duration.coerceAtLeast(0L)
+            if (dur > 0L) durationMs = dur
+        }
+    }
+
+    val introStartMs = episode?.introStartSec?.times(1000L)
+    val introEndMs = episode?.introEndSec?.times(1000L)
+    val outroStartMs = episode?.outroStartSec?.times(1000L)
+    val inIntroRange = introStartMs != null && introEndMs != null &&
+        introEndMs > introStartMs && !introSkipped &&
+        positionMs >= introStartMs && positionMs < introEndMs
+    val inOutroRange = outroStartMs != null && !outroSkipped &&
+        durationMs > 0L &&
+        positionMs >= outroStartMs && positionMs < durationMs
+
+    if (inIntroRange && introEndMs != null) {
+        SkipRangePill(
+            label = "Skip Intro",
+            onClick = {
+                introSkipped = true
+                player.seekTo(introEndMs)
+                positionMs = introEndMs
+                onInteraction()
+            },
+            modifier = modifier.testTag("player_skip_intro_button")
+        )
+    } else if (inOutroRange) {
+        SkipRangePill(
+            label = if (hasNextEpisode) "Next Episode" else "Skip Outro",
+            onClick = {
+                outroSkipped = true
+                // Seek to the very end so the existing STATE_ENDED /
+                // autoplay-next flow in the player listener takes over.
+                if (durationMs > 0L) {
+                    player.seekTo(durationMs)
+                    positionMs = durationMs
+                }
+                onInteraction()
+            },
+            modifier = modifier.testTag("player_skip_outro_button")
+        )
     }
 }
 
