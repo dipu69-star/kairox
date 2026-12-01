@@ -369,6 +369,7 @@
           <button type="button" data-section="subtitles"><span class="nav-name">Subtitles</span><span class="count" data-count="subtitles">0</span></button>
           <button type="button" data-section="assets"><span class="nav-name">Video Assets</span><span class="count" data-count="assets">0</span></button>
           <button type="button" data-section="appupdate"><span class="nav-name">App Update</span></button>
+          <button type="button" data-section="stats"><span class="nav-name">Audience</span></button>
         </nav>
         <div class="side-foot">
           <button id="btn-refresh" class="btn btn-ghost" type="button">Reload data</button>
@@ -1061,6 +1062,31 @@
           </div>
         </section>
 
+        <section id="section-stats" class="section hidden">
+          <div class="section-head">
+            <h2>Audience</h2>
+            <p>Who is using KaiRox: registered accounts, and — from app version 1.4.2 onwards — how many devices open the app and stay active.</p>
+          </div>
+          <div class="card">
+            <div class="form-grid">
+              <div class="field"><label>Registered users</label><div id="st-users" style="font-size:26px;font-weight:700">–</div></div>
+              <div class="field"><label>New users (last 7 days)</label><div id="st-newusers" style="font-size:26px;font-weight:700">–</div></div>
+              <div class="field"><label>Devices with the app (installs)</label><div id="st-installs" style="font-size:26px;font-weight:700">–</div></div>
+              <div class="field"><label>Active today</label><div id="st-today" style="font-size:26px;font-weight:700">–</div></div>
+              <div class="field"><label>Active last 7 days</label><div id="st-week" style="font-size:26px;font-weight:700">–</div></div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn primary" id="st-refresh">Refresh</button>
+            </div>
+            <p class="muted" id="st-status">Open this section to load the numbers.</p>
+            <p class="muted">Install and activity counts only include app version 1.4.2 and newer — older versions do not report usage, so the device numbers grow as users update.</p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0">Registered users</h3>
+            <div class="list" id="st-userlist"></div>
+          </div>
+        </section>
+
       </main>
     </div>
 
@@ -1495,6 +1521,52 @@
           toast("Announcement cleared.");
         } catch (err) { toast(humanError(err), true); }
       });
+
+      /* ---------------- audience stats ---------------- */
+      let statsLoaded = false;
+      async function loadStats() {
+        const status = $("st-status");
+        status.textContent = "Loading…";
+        try {
+          const now = new Date();
+          const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const weekAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
+          const [uSnap, iSnap] = await Promise.all([
+            db.collection("users").orderBy("createdAt", "desc").limit(500).get(),
+            db.collection("installs").limit(5000).get()
+          ]);
+          $("st-users").textContent = uSnap.size;
+          let newCount = 0;
+          const rows = [];
+          uSnap.forEach((d) => {
+            const u = d.data() || {};
+            const created = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate() : null;
+            if (created && created >= weekAgo) newCount++;
+            rows.push({ name: u.displayName || "(no name)", email: u.email || "", created });
+          });
+          $("st-newusers").textContent = newCount;
+          $("st-installs").textContent = iSnap.size;
+          let today = 0, week = 0;
+          iSnap.forEach((d) => {
+            const v = d.data() || {};
+            const seen = v.lastSeen && v.lastSeen.toDate ? v.lastSeen.toDate() : null;
+            if (seen && seen >= startToday) today++;
+            if (seen && seen >= weekAgo) week++;
+          });
+          $("st-today").textContent = today;
+          $("st-week").textContent = week;
+          const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+          $("st-userlist").innerHTML = rows.length
+            ? rows.map((r) => `<div class="list-item"><div><strong>${esc(r.name)}</strong><div class="muted">${esc(r.email)}${r.created ? " · joined " + r.created.toLocaleDateString() : ""}</div></div></div>`).join("")
+            : '<p class="muted">No registered users yet.</p>';
+          status.textContent = "Updated " + now.toLocaleTimeString() + ".";
+          statsLoaded = true;
+        } catch (err) {
+          status.textContent = "Could not load audience data: " + humanError(err);
+        }
+      }
+      $("st-refresh").addEventListener("click", loadStats);
+      document.querySelector('button[data-section="stats"]').addEventListener("click", () => { if (!statsLoaded) loadStats(); });
 
       /* ---------------- navigation ---------------- */
       $("main-nav").addEventListener("click", (e) => {
