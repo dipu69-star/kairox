@@ -1,27 +1,30 @@
 package com.example.ui.navigation
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
-import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Bookmarks
-import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -33,8 +36,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -169,15 +175,17 @@ private fun AppShell(
     val topLevelTabs = remember {
         listOf(
             TopLevelTab(HomeRoute, "Home", Icons.Filled.Home, Icons.Outlined.Home),
-            TopLevelTab(LibraryRoute(), "Library", Icons.Filled.Explore, Icons.Outlined.Explore),
-            TopLevelTab(SearchRoute, "Search", Icons.Filled.Search, Icons.Outlined.Search),
+            TopLevelTab(GenresRoute, "Genres", Icons.Filled.Category, Icons.Outlined.Category),
             TopLevelTab(MyListRoute(), "My List", Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks),
             TopLevelTab(ProfileRoute, "Profile", Icons.Filled.Person, Icons.Outlined.Person)
         )
     }
 
+    // The pill stays visible on Library/Search too (they are pushed screens
+    // without their own back affordance); it hides on detail/player/etc.
     val showNavigationChrome = currentDest?.let { dest ->
         dest.hasRoute<HomeRoute>() ||
+            dest.hasRoute<GenresRoute>() ||
             dest.hasRoute<LibraryRoute>() ||
             dest.hasRoute<SearchRoute>() ||
             dest.hasRoute<MyListRoute>() ||
@@ -223,7 +231,7 @@ private fun AppShell(
                     onOpenProfile = { navigateTopLevel(ProfileRoute) },
                     onOpenTrending = { navController.navigate(TrendingRoute) },
                     onOpenLatestReleases = { navController.navigate(LatestReleasesRoute) },
-                    onOpenGenres = { navController.navigate(GenresRoute) },
+                    onOpenGenres = { navigateTopLevel(GenresRoute) },
                     onOpenGenreFilter = { genreId -> navController.navigate(LibraryRoute(genreId)) },
                     onOpenContinueWatching = { navController.navigate(ContinueWatchingRoute) }
                 )
@@ -337,7 +345,8 @@ private fun AppShell(
                     viewModel = libVm,
                     widthSizeClass = widthSizeClass,
                     onGenreClick = { genreId -> navController.navigate(LibraryRoute(genreId)) },
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    showBackButton = false
                 )
             }
 
@@ -614,27 +623,59 @@ private fun AppShell(
         Scaffold(
             bottomBar = {
                 if (showNavigationChrome) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                        topLevelTabs.forEach { tab ->
-                            val selected = currentDest?.hierarchy?.any {
-                                it.hasRoute(tab.route::class)
-                            } == true
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTopLevel(tab.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = { Text(tab.label) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = AnifamCyan,
-                                    selectedTextColor = AnifamCyan,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
-                                )
-                            )
+                    // Floating pill navigation (reference style): the selected
+                    // tab is a filled cyan capsule with icon + label, the rest
+                    // are icon-only. It lives in the Scaffold bottomBar slot so
+                    // screen content keeps clear of it.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(28.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                            shadowElevation = 10.dp,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                topLevelTabs.forEach { tab ->
+                                    val selected = currentDest?.hierarchy?.any {
+                                        it.hasRoute(tab.route::class)
+                                    } == true
+                                    Surface(
+                                        onClick = { navigateTopLevel(tab.route) },
+                                        shape = RoundedCornerShape(20.dp),
+                                        color = if (selected) AnifamCyan else Color.Transparent
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = tab.label,
+                                                tint = if (selected) Color(0xFF04131B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                            if (selected) {
+                                                Text(
+                                                    text = tab.label,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = Color(0xFF04131B)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

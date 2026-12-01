@@ -360,7 +360,8 @@ fun GenresScreen(
     viewModel: LibraryViewModel,
     widthSizeClass: WindowWidthSizeClass,
     onGenreClick: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    showBackButton: Boolean = true
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val columns = when (widthSizeClass) {
@@ -381,8 +382,10 @@ fun GenresScreen(
             TopAppBar(
                 title = { Text("Genres") },
                 navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    if (showBackButton) {
+                        IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
                     }
                 },
                 actions = {
