@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "675540824714-ark1vdp9akvmci1rfc25d3n87ighgril.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "io.github.dipu69_star.kairox",
+            "certificate_hash": "5e63bf4d352b4e65b6d9cbd21508c9205811ee88"
+          }
+        },
+        {
           "client_id": "675540824714-p962979jvrt0rs8rett4betf297uq768.apps.googleusercontent.com",
           "client_type": 3
         }
