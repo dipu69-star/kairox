@@ -1065,7 +1065,7 @@
         <section id="section-stats" class="section hidden">
           <div class="section-head">
             <h2>Audience</h2>
-            <p>Who is using KaiRox: registered accounts, and — from app version 1.4.2 onwards — how many devices open the app and stay active.</p>
+            <p>Who is using KaiRox: registered accounts, and — from app version 1.4.2 onwards — how many devices open the app and stay active. You can block a misbehaving user from the list below: they lose posting, commenting, voting and rating, and see a blocked message in the app (takes full effect in app 1.4.3+).</p>
           </div>
           <div class="card">
             <div class="form-grid">
@@ -1531,10 +1531,13 @@
           const now = new Date();
           const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
           const weekAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
-          const [uSnap, iSnap] = await Promise.all([
+          const [uSnap, iSnap, bSnap] = await Promise.all([
             db.collection("users").orderBy("createdAt", "desc").limit(500).get(),
-            db.collection("installs").limit(5000).get()
+            db.collection("installs").limit(5000).get(),
+            db.collection("blockedUsers").get().catch(() => null)
           ]);
+          const blockedIds = new Set();
+          if (bSnap) bSnap.forEach((d) => blockedIds.add(d.id));
           $("st-users").textContent = uSnap.size;
           let newCount = 0;
           const rows = [];
@@ -1542,7 +1545,7 @@
             const u = d.data() || {};
             const created = u.createdAt && u.createdAt.toDate ? u.createdAt.toDate() : null;
             if (created && created >= weekAgo) newCount++;
-            rows.push({ name: u.displayName || "(no name)", email: u.email || "", created });
+            rows.push({ id: d.id, name: u.displayName || "(no name)", email: u.email || "", created, blocked: blockedIds.has(d.id) });
           });
           $("st-newusers").textContent = newCount;
           $("st-installs").textContent = iSnap.size;
@@ -1557,7 +1560,9 @@
           $("st-week").textContent = week;
           const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
           $("st-userlist").innerHTML = rows.length
-            ? rows.map((r) => `<div class="list-item"><div><strong>${esc(r.name)}</strong><div class="muted">${esc(r.email)}${r.created ? " · joined " + r.created.toLocaleDateString() : ""}</div></div></div>`).join("")
+            ? rows.map((r) => `<div class="list-item"><div><strong>${esc(r.name)}</strong>${r.blocked ? ' <span style="color:#e5484d;font-weight:700">· BLOCKED</span>' : ""}<div class="muted">${esc(r.email)}${r.created ? " · joined " + r.created.toLocaleDateString() : ""}</div></div><div>${r.blocked
+              ? `<button type="button" class="btn" data-unblock="${esc(r.id)}" data-name="${esc(r.name)}">Unblock</button>`
+              : `<button type="button" class="btn" data-block="${esc(r.id)}" data-name="${esc(r.name)}" data-email="${esc(r.email)}">Block</button>`}</div></div>`).join("")
             : '<p class="muted">No registered users yet.</p>';
           status.textContent = "Updated " + now.toLocaleTimeString() + ".";
           statsLoaded = true;
@@ -1567,6 +1572,42 @@
       }
       $("st-refresh").addEventListener("click", loadStats);
       document.querySelector('button[data-section="stats"]').addEventListener("click", () => { if (!statsLoaded) loadStats(); });
+      $("st-userlist").addEventListener("click", async (e) => {
+        const blockBtn = e.target.closest("button[data-block]");
+        const unblockBtn = e.target.closest("button[data-unblock]");
+        if (!blockBtn && !unblockBtn) return;
+        const titleEl = $("confirm-title"), yesEl = $("confirm-yes");
+        const defTitle = titleEl.textContent, defYes = yesEl.textContent;
+        try {
+          if (blockBtn) {
+            const uid = blockBtn.getAttribute("data-block");
+            const name = blockBtn.getAttribute("data-name") || "this user";
+            const email = blockBtn.getAttribute("data-email") || "";
+            titleEl.textContent = "Block this user?";
+            yesEl.textContent = "Block";
+            const ok = await askConfirm(name + (email ? " (" + email + ")" : "") + " will no longer be able to post, comment, vote or rate, and the app will show them a blocked message while signed in. You can unblock them here at any time.");
+            if (!ok) return;
+            await db.collection("blockedUsers").doc(uid).set({ email: email, displayName: name, blockedAt: serverTimestamp() });
+            toast("Blocked " + name + ".");
+          } else {
+            const uid = unblockBtn.getAttribute("data-unblock");
+            const name = unblockBtn.getAttribute("data-name") || "this user";
+            titleEl.textContent = "Unblock this user?";
+            yesEl.textContent = "Unblock";
+            const ok = await askConfirm(name + " will be able to use KaiRox normally again.");
+            if (!ok) return;
+            await db.collection("blockedUsers").doc(uid).delete();
+            toast("Unblocked " + name + ".");
+          }
+          statsLoaded = false;
+          loadStats();
+        } catch (err) {
+          errToast(err);
+        } finally {
+          titleEl.textContent = defTitle;
+          yesEl.textContent = defYes;
+        }
+      });
 
       /* ---------------- navigation ---------------- */
       $("main-nav").addEventListener("click", (e) => {
