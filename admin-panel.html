@@ -284,10 +284,6 @@
       <div class="auth-card">
         <div class="brand"><span class="mark">Kai<em>Rox</em></span><span class="tag">Admin Panel</span></div>
         <p class="auth-sub">Sign in with your admin username and password to manage the KaiRox catalog.</p>
-        <div class="auth-tabs">
-          <button id="tab-signin" class="auth-tab active" type="button">Sign in</button>
-          <button id="tab-signup" class="auth-tab" type="button">Create account</button>
-        </div>
         <form id="form-login" class="auth-form">
           <div class="field">
             <label for="login-username">Username</label>
@@ -297,7 +293,7 @@
             <label for="login-password">Password</label>
             <input id="login-password" type="password" autocomplete="current-password" required />
           </div>
-          <p class="hint" id="login-hint" style="margin:0">New here? Use "Create account" once to make your admin username and password.</p>
+          <p class="hint" id="login-hint" style="margin:0">Admins only — sign in with your admin username and password.</p>
           <button id="btn-email-login" class="btn btn-primary" type="submit">Sign in</button>
         </form>
       </div>
@@ -1419,19 +1415,6 @@
          Firestore admins/{uid} still decides who gets in. */
       const USER_DOMAIN = "@kairox.admin";
       const displayName = (user) => (((user && user.email) || "").replace(/@kairox\.admin$/, "")) || "Admin";
-      let authMode = "signin";
-      const setAuthMode = (mode) => {
-        authMode = mode;
-        $("tab-signin").classList.toggle("active", mode === "signin");
-        $("tab-signup").classList.toggle("active", mode === "signup");
-        $("btn-email-login").textContent = mode === "signin" ? "Sign in" : "Create account";
-        $("login-password").setAttribute("autocomplete", mode === "signin" ? "current-password" : "new-password");
-        $("login-hint").textContent = mode === "signin"
-          ? "New here? Use \"Create account\" once to make your admin username and password."
-          : "Pick a username and a password (at least 6 characters). You are signed in right away; an existing admin then grants this account admin access.";
-      };
-      $("tab-signin").addEventListener("click", () => setAuthMode("signin"));
-      $("tab-signup").addEventListener("click", () => setAuthMode("signup"));
       const authErrorText = (err) => {
         const code = (err && err.code) || "";
         if (code === "auth/email-already-in-use") return "That username is already taken — sign in instead.";
@@ -1449,12 +1432,7 @@
         }
         const btn = $("btn-email-login"); btn.disabled = true;
         try {
-          const email = username + USER_DOMAIN;
-          if (authMode === "signup") {
-            await auth.createUserWithEmailAndPassword(email, val("login-password"));
-          } else {
-            await auth.signInWithEmailAndPassword(email, val("login-password"));
-          }
+          await auth.signInWithEmailAndPassword(username + USER_DOMAIN, val("login-password"));
         } catch (err) { toast(authErrorText(err), "err"); }
         btn.disabled = false;
       });
