@@ -8,6 +8,8 @@ import com.example.data.model.Episode
 import com.example.data.model.Genre
 import com.example.data.model.UiState
 import com.example.data.model.WatchHistoryEntry
+import com.example.data.model.WatchlistEntry
+import com.example.data.model.WatchlistStatus
 import com.example.data.remote.CatalogRepository
 import com.example.data.remote.UserDataRepository
 import com.example.data.remote.unwrapFirestoreError
@@ -31,7 +33,12 @@ data class HomeData(
     val continueWatching: List<WatchHistoryEntry> = emptyList(),
     val genres: List<Genre> = emptyList(),
     val genreSections: Map<Genre, List<Anime>> = emptyMap(),
-    val appSettings: AppSettings? = null
+    val appSettings: AppSettings? = null,
+    // First playable episode per featured anime, so the hero Play button plays
+    // instead of only opening the detail screen.
+    val featuredPlayTargets: Map<String, Episode> = emptyMap(),
+    // Anime ids currently on the signed-in user's list (hero "+ My List" state).
+    val myListAnimeIds: Set<String> = emptySet()
 )
 
 class HomeViewModel(
@@ -48,6 +55,25 @@ class HomeViewModel(
         flowOf(emptyList<WatchHistoryEntry>())
     } else {
         userDataRepository.observeWatchHistory(currentUserId)
+    }
+
+    // Guests have no personal list either; the hero button prompts sign-in instead.
+    private val watchlistFlow = if (currentUserId.isBlank()) {
+        flowOf(emptyList<WatchlistEntry>())
+    } else {
+        userDataRepository.observeWatchlist(currentUserId)
+    }
+
+    private var latestWatchlist: List<WatchlistEntry> = emptyList()
+    private val featuredTargetCache = mutableMapOf<String, Episode>()
+
+    private val _userMessage = MutableStateFlow<String?>(null)
+    val userMessage: StateFlow<String?> = _userMessage
+
+    init {
+        viewModelScope.launch {
+            watchlistFlow.collect { entries -> latestWatchlist = entries }
+        }
     }
 
     init {
@@ -83,6 +109,25 @@ class HomeViewModel(
                     .take(12)
                 val continueWatching = history.filter { !it.completed && it.positionMs > 0L }.take(12)
 
+                // Resolve the first playable episode for each featured title so the
+                // hero Play button can start playback directly (one small read each).
+                val playTargets = mutableMapOf<String, Episode>()
+                for (anime in featured.take(5)) {
+                    val cached = featuredTargetCache[anime.id]
+                    if (cached != null) {
+                        playTargets[anime.id] = cached
+                    } else {
+                        val first = catalogRepository.loadEpisodesPageForAnime(
+                            animeId = anime.id,
+                            pageSize = 1L
+                        ).getOrNull()?.items?.firstOrNull()
+                        if (first != null) {
+                            featuredTargetCache[anime.id] = first
+                            playTargets[anime.id] = first
+                        }
+                    }
+                }
+
                 val genreSections = linkedMapOf<Genre, List<Anime>>()
                 for (genre in genres.take(6)) {
                     val matching = animeList.filter { anime ->
@@ -104,13 +149,27 @@ class HomeViewModel(
                         continueWatching = continueWatching,
                         genres = genres,
                         genreSections = genreSections,
-                        appSettings = settings
+                        appSettings = settings,
+                        featuredPlayTargets = playTargets
                     )
                 ) as UiState<HomeData>
             }.catch { error ->
                 val root = unwrapFirestoreError(error)
                 emit(UiState.Error(root.localizedMessage ?: "Failed to load KaiRox home catalog"))
             }
+        }
+        .combine(watchlistFlow) { data, entries ->
+            when (data) {
+                is UiState.Success -> UiState.Success(
+                    data.data.copy(myListAnimeIds = entries.map { it.animeId }.toSet())
+                )
+
+                else -> data
+            }
+        }
+        .catch { error ->
+            val root = unwrapFirestoreError(error)
+            emit(UiState.Error(root.localizedMessage ?: "Failed to load KaiRox home catalog"))
         }
         .stateIn(
             scope = viewModelScope,
@@ -121,5 +180,35 @@ class HomeViewModel(
     fun refresh() {
         loadAppSettings()
         refreshTrigger.value += 1
+    }
+
+    /** Hero "+ My List" action: adds with Plan to Watch, or removes when already listed. */
+    fun toggleHeroMyList(anime: Anime) {
+        if (currentUserId.isBlank()) {
+            _userMessage.value = "Sign in to save titles to your list"
+            return
+        }
+        viewModelScope.launch {
+            if (latestWatchlist.any { it.animeId == anime.id }) {
+                userDataRepository.removeFromWatchlist(currentUserId, anime.id)
+                    .onSuccess { _userMessage.value = "Removed from My List" }
+                    .onFailure {
+                        _userMessage.value = it.localizedMessage ?: "Could not update My List"
+                    }
+            } else {
+                userDataRepository.setWatchlistStatus(
+                    currentUserId,
+                    anime,
+                    WatchlistStatus.PLAN_TO_WATCH
+                ).onSuccess { _userMessage.value = "Added to My List" }
+                    .onFailure {
+                        _userMessage.value = it.localizedMessage ?: "Could not update My List"
+                    }
+            }
+        }
+    }
+
+    fun clearUserMessage() {
+        _userMessage.value = null
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.R
@@ -65,6 +67,7 @@ import com.example.data.model.WatchHistoryEntry
 import com.example.ui.theme.AnifamAmber
 import com.example.ui.theme.AnifamCyan
 import com.example.ui.theme.AnifamViolet
+import com.example.ui.theme.DarkOutline
 import java.util.Locale
 
 @Composable
@@ -357,6 +360,42 @@ fun AnimePosterCard(
     }
 }
 
+/**
+ * Trending rail card: a huge rank numeral behind the poster, matching the
+ * reference layout. The numeral is decorative; the poster card carries the data.
+ */
+@Composable
+fun RankedPosterCard(
+    rank: Int,
+    anime: Anime,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .width(182.dp)
+            .testTag("ranked_poster_card_${anime.id}")
+    ) {
+        Text(
+            text = rank.toString(),
+            fontSize = 118.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = DarkOutline,
+            maxLines = 1,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .offset(x = (-2).dp, y = 12.dp)
+        )
+        AnimePosterCard(
+            anime = anime,
+            onClick = onClick,
+            modifier = Modifier
+                .width(140.dp)
+                .align(Alignment.CenterEnd)
+        )
+    }
+}
+
 @Composable
 fun EpisodeRailCard(
     episode: Episode,
@@ -442,6 +481,117 @@ fun EpisodeRailCard(
     }
 }
 
+/**
+ * Detail-screen episode card for the horizontal rail: 16:9 thumbnail with a centre
+ * play overlay and an "Episode N" label on the image, title below. Watch progress
+ * comes from the user's real history entry when one exists.
+ */
+@Composable
+fun EpisodeThumbnailCard(
+    episode: Episode,
+    historyEntry: WatchHistoryEntry?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val progress = when {
+        historyEntry == null -> 0f
+        historyEntry.completed -> 1f
+        historyEntry.durationMs > 0L ->
+            (historyEntry.positionMs.toFloat() / historyEntry.durationMs.toFloat()).coerceIn(0f, 1f)
+
+        else -> (historyEntry.progressPercent.toFloat() / 100f).coerceIn(0f, 1f)
+    }
+    Column(
+        modifier = modifier
+            .width(232.dp)
+            .testTag("episode_thumb_card_${episode.id}")
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .clickable(onClick = onClick),
+            shape = MaterialTheme.shapes.medium,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+            ) {
+                AnifamAsyncImage(
+                    url = episode.thumbnailUrl,
+                    contentDescription = "${episode.title} thumbnail",
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, Color(0xAA070B14))
+                            )
+                        )
+                )
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(40.dp),
+                    shape = CircleShape,
+                    color = Color(0xCC070B14),
+                    border = BorderStroke(1.5.dp, AnifamCyan)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = "Play episode",
+                            tint = AnifamCyan,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = "Episode ${episode.episodeNumber}",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                )
+                if (progress > 0f) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .align(Alignment.BottomCenter),
+                        color = AnifamCyan,
+                        trackColor = Color.White.copy(alpha = 0.25f)
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = episode.title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (historyEntry?.completed == true) {
+            Text(
+                text = "Watched",
+                style = MaterialTheme.typography.labelSmall,
+                color = AnifamCyan
+            )
+        }
+    }
+}
+
 @Composable
 fun ContinueWatchingCard(
     entry: WatchHistoryEntry,
@@ -500,7 +650,11 @@ fun ContinueWatchingCard(
                     }
                 }
                 Text(
-                    text = "EP ${entry.episodeNumber} • ${formatDurationMs(entry.positionMs)}",
+                    text = if (entry.durationMs > entry.positionMs && entry.durationMs > 0L) {
+                        "-${formatDurationMs(entry.durationMs - entry.positionMs)}"
+                    } else {
+                        formatDurationMs(entry.positionMs)
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = Color.White,
                     modifier = Modifier
@@ -527,7 +681,8 @@ fun ContinueWatchingCard(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = entry.episodeTitle.ifBlank { "Episode ${entry.episodeNumber}" },
+                    text = "EP ${entry.episodeNumber}" +
+                        if (entry.episodeTitle.isNotBlank()) " • ${entry.episodeTitle}" else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

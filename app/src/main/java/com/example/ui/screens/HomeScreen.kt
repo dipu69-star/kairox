@@ -19,29 +19,34 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +71,7 @@ import com.example.ui.components.AnifamLogoBadge
 import com.example.ui.components.AnimePosterCard
 import com.example.ui.components.ContinueWatchingCard
 import com.example.ui.components.EpisodeRailCard
+import com.example.ui.components.RankedPosterCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.ShimmerLoadingRow
 import com.example.ui.theme.AnifamAmber
@@ -73,7 +79,6 @@ import com.example.ui.theme.AnifamCyan
 import com.example.ui.theme.AnifamViolet
 import com.example.ui.viewmodel.HomeData
 import com.example.ui.viewmodel.HomeViewModel
-import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -89,7 +94,18 @@ fun HomeScreen(
     onOpenContinueWatching: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val userMessage by viewModel.userMessage.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
+    LaunchedEffect(userMessage) {
+        val msg = userMessage
+        if (msg != null) {
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearUserMessage()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -143,10 +159,18 @@ fun HomeScreen(
                     onOpenGenres = onOpenGenres,
                     onOpenGenreFilter = onOpenGenreFilter,
                     onOpenContinueWatching = onOpenContinueWatching,
-                    onRefresh = viewModel::refresh
+                    onRefresh = viewModel::refresh,
+                    onToggleMyList = viewModel::toggleHeroMyList
                 )
             }
         }
+    }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 84.dp)
+        )
     }
 }
 
@@ -219,7 +243,8 @@ private fun HomeContent(
     onOpenGenres: () -> Unit,
     onOpenGenreFilter: (String) -> Unit,
     onOpenContinueWatching: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    onToggleMyList: (Anime) -> Unit
 ) {
     val hasNoCatalog = data.featuredAnime.isEmpty() &&
         data.trendingAnime.isEmpty() &&
@@ -271,7 +296,13 @@ private fun HomeContent(
             item {
                 FeaturedHeroBanner(
                     featured = data.featuredAnime,
-                    onAnimeClick = onAnimeClick
+                    playTargets = data.featuredPlayTargets,
+                    myListAnimeIds = data.myListAnimeIds,
+                    onAnimeClick = onAnimeClick,
+                    onPlayEpisode = { anime, episode ->
+                        onPlayEpisode(anime.id, episode.id, -1L)
+                    },
+                    onToggleMyList = onToggleMyList
                 )
             }
         }
@@ -288,11 +319,11 @@ private fun HomeContent(
 
         if (data.trendingAnime.isNotEmpty()) {
             item {
-                AnimePosterRail(
-                    title = "Trending Now",
+                RankedPosterRail(
+                    title = "Trending",
                     animeList = data.trendingAnime,
                     onAnimeClick = onAnimeClick,
-                    actionLabel = "See All",
+                    actionLabel = "See all",
                     onActionClick = onOpenTrending
                 )
             }
@@ -385,147 +416,106 @@ private fun AnnouncementBanner(text: String) {
 @Composable
 private fun FeaturedHeroBanner(
     featured: List<Anime>,
-    onAnimeClick: (String) -> Unit
+    playTargets: Map<String, Episode>,
+    myListAnimeIds: Set<String>,
+    onAnimeClick: (String) -> Unit,
+    onPlayEpisode: (Anime, Episode) -> Unit,
+    onToggleMyList: (Anime) -> Unit
 ) {
     val pagerState = rememberPagerState(pageCount = { featured.size })
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Box(modifier = Modifier.fillMaxWidth()) {
         HorizontalPager(
             state = pagerState,
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            pageSpacing = 12.dp,
             modifier = Modifier.fillMaxWidth()
         ) { index ->
             val anime = featured[index]
-            Surface(
+            val target = playTargets[anime.id]
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(290.dp)
-                    .clip(RoundedCornerShape(22.dp))
+                    .height(430.dp)
                     .clickable { onAnimeClick(anime.id) }
-                    .testTag("featured_banner_${anime.id}"),
-                shape = RoundedCornerShape(22.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    .testTag("featured_banner_${anime.id}")
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    AnifamAsyncImage(
-                        url = anime.bannerUrl.ifBlank { anime.posterUrl },
-                        contentDescription = "${anime.title} banner",
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color(0x22070B14),
-                                        Color(0x88070B14),
-                                        Color(0xF2070B14)
-                                    )
+                AnifamAsyncImage(
+                    url = anime.bannerUrl.ifBlank { anime.posterUrl },
+                    contentDescription = "${anime.title} banner",
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0x10070B14),
+                                    Color(0x55070B14),
+                                    Color(0xF2070B14)
                                 )
                             )
-                    )
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(18.dp)
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                color = AnifamCyan,
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    text = "FEATURED",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color(0xFF04131B),
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
-                            }
-                            if (anime.rating > 0.0) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Star,
-                                        contentDescription = null,
-                                        tint = AnifamAmber,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = String.format(Locale.US, "%.1f", anime.rating),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color.White
-                                    )
-                                }
-                            }
-                            if (anime.genreNames.isNotEmpty()) {
-                                Text(
-                                    text = anime.genreNames.take(2).joinToString(" • "),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFFD0D9EE),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        )
+                )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 20.dp)
+                ) {
+                    if (anime.genreNames.isNotEmpty()) {
                         Text(
-                            text = anime.title,
-                            style = MaterialTheme.typography.headlineLarge,
-                            color = Color.White,
+                            text = anime.genreNames.take(3).joinToString(", "),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color(0xFFD0D9EE),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (anime.synopsis.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = anime.synopsis,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFBFCBE3),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+                    Text(
+                        text = anime.title,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = {
+                                if (target != null) onPlayEpisode(anime, target)
+                                else onAnimeClick(anime.id)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AnifamCyan,
+                                contentColor = Color(0xFF04131B)
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("featured_play_button_${anime.id}")
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Play")
                         }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
-                                onClick = { onAnimeClick(anime.id) },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = AnifamCyan,
-                                    contentColor = Color(0xFF04131B)
-                                ),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("featured_watch_button_${anime.id}")
-                            ) {
-                                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Watch Now")
-                            }
-                            OutlinedButton(
-                                onClick = { onAnimeClick(anime.id) },
-                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("featured_details_button_${anime.id}")
-                            ) {
-                                Icon(
-                                    Icons.Filled.Info,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Details", color = Color.White)
-                            }
+                        val inList = anime.id in myListAnimeIds
+                        OutlinedButton(
+                            onClick = { onToggleMyList(anime) },
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("featured_my_list_button_${anime.id}")
+                        ) {
+                            Icon(
+                                imageVector = if (inList) Icons.Filled.Check else Icons.Filled.Add,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(if (inList) "In My List" else "My List", color = Color.White)
                         }
                     }
                 }
@@ -534,8 +524,9 @@ private fun FeaturedHeroBanner(
 
         if (featured.size > 1) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 88.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 repeat(featured.size) { idx ->
@@ -548,10 +539,39 @@ private fun FeaturedHeroBanner(
                             .clip(CircleShape)
                             .background(
                                 if (selected) AnifamCyan
-                                else MaterialTheme.colorScheme.outline
+                                else Color.White.copy(alpha = 0.4f)
                             )
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RankedPosterRail(
+    title: String,
+    animeList: List<Anime>,
+    onAnimeClick: (String) -> Unit,
+    actionLabel: String? = null,
+    onActionClick: (() -> Unit)? = null
+) {
+    Column {
+        SectionHeader(
+            title = title,
+            actionLabel = actionLabel,
+            onActionClick = onActionClick
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            itemsIndexed(animeList.take(10), key = { _, anime -> anime.id }) { index, anime ->
+                RankedPosterCard(
+                    rank = index + 1,
+                    anime = anime,
+                    onClick = { onAnimeClick(anime.id) }
+                )
             }
         }
     }
@@ -566,7 +586,7 @@ private fun ContinueWatchingSection(
     Column {
         SectionHeader(
             title = "Continue Watching",
-            actionLabel = "See All",
+            actionLabel = "See all",
             onActionClick = onSeeAll
         )
         LazyRow(
