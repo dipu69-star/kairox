@@ -23,6 +23,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,6 +49,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -71,7 +72,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -79,7 +79,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -579,6 +578,29 @@ fun PlayerScreen(
                     .aspectRatio(16f / 9f)
             }
         ) {
+            // Exactly ONE PlayerView for the screen's whole lifetime
+            // (1.4.2 glitch fix): it used to live inside the `when` branch
+            // below, so every loading/error transition destroyed and
+            // recreated it — the surface detached/reattached and the whole
+            // controls overlay remounted with it, flashing/flickering
+            // around episode changes. The state branches now only swap
+            // overlays ABOVE this stable surface. useController stays
+            // false: the Compose overlay is the only control layer.
+            AndroidView(
+                factory = { ctx ->
+                    PlayerView(ctx).apply {
+                        player = exoPlayer
+                        useController = false
+                        layoutParams = FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    }
+                },
+                update = { view -> view.resizeMode = resizeMode },
+                modifier = Modifier.fillMaxSize()
+            )
+
             when {
                 state.isLoading -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -596,21 +618,6 @@ fun PlayerScreen(
                 }
 
                 else -> {
-                    AndroidView(
-                        factory = { ctx ->
-                            PlayerView(ctx).apply {
-                                player = exoPlayer
-                                useController = false
-                                layoutParams = FrameLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                    ViewGroup.LayoutParams.MATCH_PARENT
-                                )
-                            }
-                        },
-                        update = { view -> view.resizeMode = resizeMode },
-                        modifier = Modifier.fillMaxSize()
-                    )
-
                     // Touch layer above the video: tap toggles controls,
                     // double-tap seeks ∓10s, vertical drag adjusts
                     // brightness (left half) or volume (right half).
@@ -698,34 +705,52 @@ fun PlayerScreen(
                             }
                     )
 
-                    // Slim left-edge brightness indicator (reference style):
-                    // visible with the controls, and while a brightness drag
-                    // is in progress.
-                    if (!isInPip && !controlsLocked && (controlsVisible || isBrightnessDragging)) {
-                        VerticalLevelIndicator(
-                            icon = Icons.Filled.WbSunny,
-                            contentDescription = "Brightness",
-                            fraction = brightnessLevel,
-                            modifier = Modifier
-                                .align(Alignment.CenterStart)
-                                .padding(start = 16.dp)
-                        )
-                    }
+                    // Slim edge level indicators (reference style), kept
+                    // inside a centre safe band (1.4.2 HUD fix): the band
+                    // excludes the top bar and the bottom seek/control
+                    // rows, and the track height scales with the available
+                    // height, so the indicators can never overlap the top
+                    // bar, the centre transport controls or the bottom
+                    // "Speed / Fit / Episodes…" labels the way the old
+                    // full-height centred layout did on short screens.
+                    // Brightness shows with the controls and while
+                    // dragging; volume shows while dragging.
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = 60.dp, bottom = 116.dp)
+                    ) {
+                        // maxHeight here is the safe band between the bars;
+                        // the track takes at most 60% of it, so the whole
+                        // indicator always fits inside the band.
+                        val hudTrackHeight = minOf(110.dp, maxHeight * 0.6f)
+                        if (!isInPip && !controlsLocked && (controlsVisible || isBrightnessDragging)) {
+                            VerticalLevelIndicator(
+                                icon = Icons.Filled.WbSunny,
+                                contentDescription = "Brightness",
+                                fraction = brightnessLevel,
+                                trackHeight = hudTrackHeight,
+                                modifier = Modifier
+                                    .align(Alignment.CenterStart)
+                                    .padding(start = 16.dp)
+                            )
+                        }
 
-                    // Slim right-edge volume indicator, shown while dragging.
-                    if (!isInPip && isVolumeDragging) {
-                        VerticalLevelIndicator(
-                            icon = if (isMuted || volumeLevel == 0f) {
-                                Icons.AutoMirrored.Filled.VolumeOff
-                            } else {
-                                Icons.AutoMirrored.Filled.VolumeUp
-                            },
-                            contentDescription = "Volume",
-                            fraction = if (isMuted) 0f else volumeLevel,
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 16.dp)
-                        )
+                        if (!isInPip && isVolumeDragging) {
+                            VerticalLevelIndicator(
+                                icon = if (isMuted || volumeLevel == 0f) {
+                                    Icons.AutoMirrored.Filled.VolumeOff
+                                } else {
+                                    Icons.AutoMirrored.Filled.VolumeUp
+                                },
+                                contentDescription = "Volume",
+                                fraction = if (isMuted) 0f else volumeLevel,
+                                trackHeight = hudTrackHeight,
+                                modifier = Modifier
+                                    .align(Alignment.CenterEnd)
+                                    .padding(end = 16.dp)
+                            )
+                        }
                     }
 
                     // Transient centre feedback (seek flash / fit mode)
@@ -1120,6 +1145,134 @@ fun PlayerScreen(
                             }
                         }
                     }
+
+                    // Episodes SIDE panel (1.4.2): replaces the old bottom
+                    // sheet that covered the centre of the video. The panel
+                    // slides in from the right edge (62% width max), the
+                    // video keeps playing and stays visible on the left,
+                    // and only the uncovered part is dimmed. Tapping the
+                    // dimmed area or the close button dismisses it; the
+                    // playing episode keeps its PLAYING highlight; tapping
+                    // an episode plays it, exactly as before.
+                    if (showEpisodesSheet && !isInPip) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.35f))
+                                .clickable { showEpisodesSheet = false }
+                        )
+                    }
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showEpisodesSheet && !isInPip,
+                        enter = androidx.compose.animation.slideInHorizontally(
+                            animationSpec = tween(250)
+                        ) { it },
+                        exit = androidx.compose.animation.slideOutHorizontally(
+                            animationSpec = tween(250)
+                        ) { it },
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight()
+                            .fillMaxWidth(0.62f)
+                    ) {
+                        Surface(
+                            color = Color(0xF50B1120),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                // Swallow taps on panel dead space so they
+                                // don't fall through to the gesture layer
+                                // and toggle the controls behind the panel.
+                                .pointerInput(Unit) {
+                                    detectTapGestures(onTap = {})
+                                }
+                        ) {
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)
+                                ) {
+                                    Text(
+                                        text = "Episodes",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = Color.White,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(onClick = { showEpisodesSheet = false }) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Close,
+                                            contentDescription = "Close episodes",
+                                            tint = Color.White
+                                        )
+                                    }
+                                }
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(state.siblingEpisodes, key = { it.id }) { ep ->
+                                        val isCurrent = ep.id == state.episode?.id
+                                        Surface(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    showEpisodesSheet = false
+                                                    if (!isCurrent) {
+                                                        saveNow()
+                                                        viewModel.loadEpisode(ep.id)
+                                                    }
+                                                },
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = if (isCurrent) {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceVariant
+                                            }
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                Text(
+                                                    text = "EP ${ep.episodeNumber}",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = if (isCurrent) {
+                                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                                    } else {
+                                                        AnifamCyan
+                                                    }
+                                                )
+                                                Text(
+                                                    text = ep.title,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = if (isCurrent) {
+                                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    },
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                                if (isCurrent) {
+                                                    Text(
+                                                        text = "PLAYING",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1225,72 +1378,6 @@ fun PlayerScreen(
                                 )
                                 Text(
                                     text = sibling.title,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (isCurrent) {
-                                    Text(
-                                        text = "PLAYING",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Episodes bottom sheet (opened from the fullscreen control row)
-    if (showEpisodesSheet) {
-        val sheetState = rememberModalBottomSheetState()
-        ModalBottomSheet(
-            onDismissRequest = { showEpisodesSheet = false },
-            sheetState = sheetState
-        ) {
-            Column(modifier = Modifier.navigationBarsPadding()) {
-                Text(
-                    text = "Episodes",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 440.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(state.siblingEpisodes, key = { it.id }) { ep ->
-                        val isCurrent = ep.id == state.episode?.id
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    showEpisodesSheet = false
-                                    if (!isCurrent) {
-                                        saveNow()
-                                        viewModel.loadEpisode(ep.id)
-                                    }
-                                },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Text(
-                                    text = "EP ${ep.episodeNumber}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else AnifamCyan
-                                )
-                                Text(
-                                    text = ep.title,
                                     style = MaterialTheme.typography.titleSmall,
                                     color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
@@ -1499,12 +1586,18 @@ private fun VerticalLevelIndicator(
     icon: ImageVector,
     contentDescription: String,
     fraction: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    trackHeight: androidx.compose.ui.unit.Dp = 110.dp
 ) {
     val clamped = fraction.coerceIn(0f, 1f)
+    // Dark pill backdrop so the indicator reads as one HUD element and
+    // stays legible over bright video (1.4.2 HUD fix).
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black.copy(alpha = 0.35f))
+            .padding(horizontal = 7.dp, vertical = 10.dp)
     ) {
         Icon(
             imageVector = icon,
@@ -1516,7 +1609,7 @@ private fun VerticalLevelIndicator(
         Box(
             modifier = Modifier
                 .width(4.dp)
-                .height(150.dp)
+                .height(trackHeight)
                 .clip(RoundedCornerShape(2.dp))
                 .background(Color.White.copy(alpha = 0.25f))
         ) {
@@ -1524,7 +1617,7 @@ private fun VerticalLevelIndicator(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .height((150f * clamped).dp)
+                    .height(trackHeight * clamped)
                     .background(Color.White)
             )
         }

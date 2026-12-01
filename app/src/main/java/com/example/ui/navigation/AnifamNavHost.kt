@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -84,6 +85,7 @@ import com.example.ui.screens.TrendingScreen
 import com.example.ui.screens.WatchHistoryScreen
 import com.example.ui.screens.WatchlistScreen
 import com.example.data.remote.CommunityRepository
+import com.example.data.remote.InstallHeartbeat
 import com.example.ui.components.AppUpdateGate
 import com.example.ui.screens.CommunityScreen
 import com.example.ui.screens.PostComposerScreen
@@ -128,6 +130,12 @@ fun AnifamRootApp(
         }
         Firebase.auth.addAuthStateListener(listener)
         onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    }
+
+    // Anonymous audience heartbeat (installs/{id}); at most once per
+    // 6 hours, fire-and-forget, works for guests too.
+    LaunchedEffect(Unit) {
+        InstallHeartbeat.record(context, preferencesDataStore)
     }
 
     // Automatically ensure Firestore profile exists when signed in
@@ -209,7 +217,16 @@ private fun AppShell(
             dest.hasRoute<ProfileRoute>()
     } ?: true
 
-    val useNavRail = widthSizeClass != WindowWidthSizeClass.Compact
+    // Rail vs bottom bar is decided by the SMALLEST screen width, which
+    // never changes on rotation. Using the current width size class here
+    // was the player controls-glitch root cause: on a phone, portrait is
+    // Compact but landscape is Medium/Expanded, so every rotation swapped
+    // the Scaffold <-> Row branch below, disposing and recreating the
+    // ENTIRE NavHost subtree (player included) mid-rotation — the old and
+    // new control layers overlapped for a few frames as doubled/ghost
+    // icons. smallestScreenWidthDp is rotation-invariant: phones always
+    // get the pill bar, tablets (smallest width >= 600dp) always the rail.
+    val useNavRail = LocalConfiguration.current.smallestScreenWidthDp >= 600
 
     fun navigateTopLevel(route: Any) {
         navController.navigate(route) {
