@@ -13,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
@@ -47,7 +48,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
-import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -60,9 +60,9 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -98,6 +98,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -116,6 +117,7 @@ import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -128,7 +130,6 @@ import com.example.ui.theme.AnifamCyan
 import com.example.ui.viewmodel.PlayerViewModel
 import kotlinx.coroutines.delay
 import java.util.Locale
-import kotlin.math.roundToInt
 
 private data class QualityTrackOption(
     val id: String,
@@ -190,7 +191,6 @@ fun PlayerScreen(
     var showQualityDialog by remember { mutableStateOf(false) }
     var showAudioSubtitleDialog by remember { mutableStateOf(false) }
     var showSpeedDialog by remember { mutableStateOf(false) }
-    var showVolumeDialog by remember { mutableStateOf(false) }
     var showEpisodesSheet by remember { mutableStateOf(false) }
     var controlsTouchTick by remember { mutableIntStateOf(0) }
 
@@ -202,6 +202,13 @@ fun PlayerScreen(
     var dragIsBrightness by remember { mutableStateOf(true) }
     var dragStartValue by remember { mutableFloatStateOf(0f) }
     var dragCurrentValue by remember { mutableFloatStateOf(0f) }
+
+    // Phase 4b: slim edge level indicators (reference style). Brightness is
+    // mirrored in state so the left-edge indicator can render it whenever the
+    // controls are visible, not only mid-drag.
+    var brightnessLevel by remember { mutableFloatStateOf(0.5f) }
+    var isBrightnessDragging by remember { mutableStateOf(false) }
+    var isVolumeDragging by remember { mutableStateOf(false) }
 
     val pipSupported = remember(activity) {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -225,8 +232,14 @@ fun PlayerScreen(
 
     val trackSelector = remember(context) { DefaultTrackSelector(context) }
     val exoPlayer = remember(context, trackSelector) {
+        // Generous-but-bounded buffering: start fast (2.5s to first frame),
+        // keep 15–50s buffered so slow connections stall less mid-stream.
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(15_000, 50_000, 2_500, 5_000)
+            .build()
         ExoPlayer.Builder(context)
             .setTrackSelector(trackSelector)
+            .setLoadControl(loadControl)
             .build()
     }
 
@@ -303,10 +316,10 @@ fun PlayerScreen(
         onDispose { PlayerPipSession.active = false }
     }
 
-    // Auto-hide controls after 4 seconds while playing
+    // Auto-hide controls after ~3 seconds while playing
     LaunchedEffect(controlsVisible, isPlaying, controlsTouchTick) {
         if (controlsVisible && isPlaying) {
-            delay(4000L)
+            delay(3000L)
             controlsVisible = false
         }
     }
@@ -317,6 +330,12 @@ fun PlayerScreen(
             delay(900L)
             gestureIndicator = null
         }
+    }
+
+    // Seed the brightness indicator from the window's current override, if any
+    LaunchedEffect(activity) {
+        val b = activity?.window?.attributes?.screenBrightness ?: -1f
+        if (b >= 0f) brightnessLevel = b
     }
 
     // Attach ExoPlayer listener
@@ -618,6 +637,12 @@ fun PlayerScreen(
                                                 exoPlayer.volume
                                             }
                                             dragCurrentValue = dragStartValue
+                                            if (dragIsBrightness) {
+                                                brightnessLevel = dragStartValue
+                                                isBrightnessDragging = true
+                                            } else {
+                                                isVolumeDragging = true
+                                            }
                                             controlsVisible = true
                                             controlsTouchTick += 1
                                         }
@@ -628,26 +653,63 @@ fun PlayerScreen(
                                                 (dragCurrentValue - dragAmount / size.height).coerceIn(0f, 1f)
                                             if (dragIsBrightness) {
                                                 val b = dragCurrentValue.coerceIn(0.01f, 1f)
+                                                brightnessLevel = b
                                                 val act = activity
                                                 if (act != null) {
                                                     val attrs = act.window.attributes
                                                     attrs.screenBrightness = b
                                                     act.window.attributes = attrs
                                                 }
-                                                gestureIndicator = "Brightness ${(b * 100).roundToInt()}%"
                                             } else {
                                                 volumeLevel = dragCurrentValue
                                                 isMuted = dragCurrentValue <= 0f
                                                 exoPlayer.volume = dragCurrentValue
-                                                gestureIndicator = "Volume ${(dragCurrentValue * 100).roundToInt()}%"
                                             }
                                         }
+                                    },
+                                    onDragEnd = {
+                                        isBrightnessDragging = false
+                                        isVolumeDragging = false
+                                    },
+                                    onDragCancel = {
+                                        isBrightnessDragging = false
+                                        isVolumeDragging = false
                                     }
                                 )
                             }
                     )
 
-                    // Transient centre feedback (seek / brightness / volume / fit)
+                    // Slim left-edge brightness indicator (reference style):
+                    // visible with the controls, and while a brightness drag
+                    // is in progress.
+                    if (!isInPip && !controlsLocked && (controlsVisible || isBrightnessDragging)) {
+                        VerticalLevelIndicator(
+                            icon = Icons.Filled.WbSunny,
+                            contentDescription = "Brightness",
+                            fraction = brightnessLevel,
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .padding(start = 16.dp)
+                        )
+                    }
+
+                    // Slim right-edge volume indicator, shown while dragging.
+                    if (!isInPip && isVolumeDragging) {
+                        VerticalLevelIndicator(
+                            icon = if (isMuted || volumeLevel == 0f) {
+                                Icons.AutoMirrored.Filled.VolumeOff
+                            } else {
+                                Icons.AutoMirrored.Filled.VolumeUp
+                            },
+                            contentDescription = "Volume",
+                            fraction = if (isMuted) 0f else volumeLevel,
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = 16.dp)
+                        )
+                    }
+
+                    // Transient centre feedback (seek flash / fit mode)
                     if (gestureIndicator != null && !isInPip) {
                         Box(
                             modifier = Modifier
@@ -704,8 +766,8 @@ fun PlayerScreen(
                     // here because ColumnScope.AnimatedVisibility also matches.
                     androidx.compose.animation.AnimatedVisibility(
                         visible = controlsVisible && !isInPip && !controlsLocked,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
+                        enter = fadeIn(animationSpec = tween(250)),
+                        exit = fadeOut(animationSpec = tween(250)),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         Box(
@@ -722,117 +784,65 @@ fun PlayerScreen(
                                 )
                                 .padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
-                            // Top Bar: back, centred title, action cluster
-                            Row(
+                            // Top Bar (reference layout): back arrow alone on
+                            // the left, centred title block, and only the PiP
+                            // and Lock actions on the right.
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .align(Alignment.TopCenter),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                    .align(Alignment.TopCenter)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
+                                IconButton(
+                                    onClick = {
+                                        if (isFullscreen) isFullscreen = false
+                                        else {
+                                            saveNow()
+                                            onBack()
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .align(Alignment.CenterStart)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("player_back_button")
                                 ) {
-                                    IconButton(
-                                        onClick = {
-                                            if (isFullscreen) isFullscreen = false
-                                            else {
-                                                saveNow()
-                                                onBack()
-                                            }
-                                        },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("player_back_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                            contentDescription = "Back",
-                                            tint = Color.White
-                                        )
-                                    }
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalAlignment = Alignment.CenterHorizontally
-                                    ) {
-                                        Text(
-                                            text = state.anime?.title ?: state.episode?.animeTitle ?: "KaiRox",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            color = Color.White,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            textAlign = TextAlign.Center
-                                        )
-                                        Text(
-                                            text = "S${state.episode?.seasonNumber ?: 1} E${state.episode?.episodeNumber ?: 1} • ${state.episode?.title.orEmpty()}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = AnifamCyan,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        contentDescription = "Back",
+                                        tint = Color.White
+                                    )
+                                }
+
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.Center)
+                                        .padding(horizontal = 104.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = state.anime?.title ?: state.episode?.animeTitle ?: "KaiRox",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Text(
+                                        text = "E${state.episode?.episodeNumber ?: 1} · Episode ${state.episode?.episodeNumber ?: 1}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.6f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
 
                                 Row(
+                                    modifier = Modifier.align(Alignment.CenterEnd),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    if (!isFullscreen && qualityOptions.size > 1) {
-                                        IconButton(
-                                            onClick = { showQualityDialog = true; controlsTouchTick += 1 },
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .testTag("player_quality_button")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.HighQuality,
-                                                contentDescription = "Video Quality",
-                                                tint = Color.White
-                                            )
-                                        }
-                                    }
-                                    if (!isFullscreen && subtitleOptions.size > 1) {
-                                        IconButton(
-                                            onClick = { showAudioSubtitleDialog = true; controlsTouchTick += 1 },
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .testTag("player_subtitle_button")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.ClosedCaption,
-                                                contentDescription = "Audio & Subtitles",
-                                                tint = if (selectedSubtitleLabel != "Off") AnifamCyan else Color.White
-                                            )
-                                        }
-                                    }
-                                    if (!isFullscreen) {
-                                        IconButton(
-                                            onClick = { showSpeedDialog = true; controlsTouchTick += 1 },
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .testTag("player_speed_button")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.Speed,
-                                                contentDescription = "Playback Speed",
-                                                tint = if (playbackSpeed != 1.0f) AnifamCyan else Color.White
-                                            )
-                                        }
-                                    }
-                                    IconButton(
-                                        onClick = { showVolumeDialog = true; controlsTouchTick += 1 },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("player_volume_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isMuted || volumeLevel == 0f) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                                            contentDescription = "Volume",
-                                            tint = Color.White
-                                        )
-                                    }
                                     if (pipSupported) {
                                         IconButton(
                                             onClick = { enterPip(); controlsTouchTick += 1 },
@@ -866,71 +876,45 @@ fun PlayerScreen(
                                 }
                             }
 
-                            // Center Transport Controls
+                            // Center Transport Controls (reference layout):
+                            // -10s, a large plain play/pause, +10s. Nothing else.
                             Row(
                                 modifier = Modifier.align(Alignment.Center),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(18.dp)
+                                horizontalArrangement = Arrangement.spacedBy(44.dp)
                             ) {
-                                IconButton(
-                                    onClick = {
-                                        val prev = state.previousEpisode
-                                        if (prev != null) {
-                                            saveNow()
-                                            viewModel.loadEpisode(prev.id)
-                                        }
-                                    },
-                                    enabled = state.previousEpisode != null,
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("player_prev_episode")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.SkipPrevious,
-                                        contentDescription = "Previous Episode",
-                                        tint = if (state.previousEpisode != null) Color.White else Color.White.copy(alpha = 0.3f),
-                                        modifier = Modifier.size(30.dp)
-                                    )
-                                }
-
                                 IconButton(
                                     onClick = {
                                         exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L))
                                         controlsTouchTick += 1
                                     },
                                     modifier = Modifier
-                                        .minimumInteractiveComponentSize()
+                                        .size(56.dp)
                                         .testTag("player_rewind_10")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Replay10,
                                         contentDescription = "Rewind 10 seconds",
                                         tint = Color.White,
-                                        modifier = Modifier.size(32.dp)
+                                        modifier = Modifier.size(40.dp)
                                     )
                                 }
 
-                                Surface(
-                                    shape = CircleShape,
-                                    color = AnifamCyan,
-                                    modifier = Modifier.size(58.dp)
+                                IconButton(
+                                    onClick = {
+                                        if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                                        controlsTouchTick += 1
+                                    },
+                                    modifier = Modifier
+                                        .size(76.dp)
+                                        .testTag("player_play_pause_button")
                                 ) {
-                                    IconButton(
-                                        onClick = {
-                                            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
-                                            controlsTouchTick += 1
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .testTag("player_play_pause_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                            contentDescription = if (isPlaying) "Pause" else "Play",
-                                            tint = Color(0xFF04131B),
-                                            modifier = Modifier.size(34.dp)
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                        contentDescription = if (isPlaying) "Pause" else "Play",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(64.dp)
+                                    )
                                 }
 
                                 IconButton(
@@ -940,108 +924,66 @@ fun PlayerScreen(
                                         controlsTouchTick += 1
                                     },
                                     modifier = Modifier
-                                        .minimumInteractiveComponentSize()
+                                        .size(56.dp)
                                         .testTag("player_forward_10")
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.Forward10,
                                         contentDescription = "Forward 10 seconds",
                                         tint = Color.White,
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                }
-
-                                IconButton(
-                                    onClick = {
-                                        val next = state.nextEpisode
-                                        if (next != null) {
-                                            saveNow()
-                                            viewModel.loadEpisode(next.id)
-                                        }
-                                    },
-                                    enabled = state.nextEpisode != null,
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("player_next_episode")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.SkipNext,
-                                        contentDescription = "Next Episode",
-                                        tint = if (state.nextEpisode != null) Color.White else Color.White.copy(alpha = 0.3f),
-                                        modifier = Modifier.size(30.dp)
+                                        modifier = Modifier.size(40.dp)
                                     )
                                 }
                             }
 
-                            // Bottom: seek bar + time row (+ labelled control row in fullscreen)
+                            // Bottom (reference layout): slim seek row —
+                            // track, remaining time, fullscreen toggle — then
+                            // the labelled control row.
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .align(Alignment.BottomCenter)
                             ) {
-                                Slider(
-                                    value = if (isSeeking) seekSliderValue else {
-                                        if (durationMs > 0L) (currentPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-                                        else 0f
-                                    },
-                                    onValueChange = { value ->
-                                        isSeeking = true
-                                        seekSliderValue = value
-                                        controlsTouchTick += 1
-                                    },
-                                    onValueChangeFinished = {
-                                        if (durationMs > 0L) {
-                                            val target = (seekSliderValue * durationMs).toLong()
-                                            exoPlayer.seekTo(target)
-                                            currentPositionMs = target
-                                        }
-                                        isSeeking = false
-                                    },
-                                    colors = SliderDefaults.colors(
-                                        thumbColor = AnifamCyan,
-                                        activeTrackColor = AnifamCyan,
-                                        inactiveTrackColor = Color.White.copy(alpha = 0.3f)
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("player_seek_slider")
-                                )
-
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Text(
-                                            text = if (isFullscreen) {
-                                                formatDurationMs(
-                                                    if (isSeeking) (seekSliderValue * durationMs).toLong() else currentPositionMs
-                                                )
-                                            } else {
-                                                "${formatDurationMs(currentPositionMs)} / ${formatDurationMs(durationMs)}"
-                                            },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White
-                                        )
-                                        if (selectedQualityLabel != "Auto") {
-                                            Text(
-                                                text = selectedQualityLabel,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = AnifamCyan
-                                            )
-                                        }
-                                    }
-                                    if (isFullscreen) {
-                                        Text(
-                                            text = "-" + formatDurationMs(
-                                                (durationMs - (if (isSeeking) (seekSliderValue * durationMs).toLong() else currentPositionMs))
-                                                    .coerceAtLeast(0L)
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.White
-                                        )
-                                    }
+                                    Slider(
+                                        value = if (isSeeking) seekSliderValue else {
+                                            if (durationMs > 0L) (currentPositionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                                            else 0f
+                                        },
+                                        onValueChange = { value ->
+                                            isSeeking = true
+                                            seekSliderValue = value
+                                            controlsTouchTick += 1
+                                        },
+                                        onValueChangeFinished = {
+                                            if (durationMs > 0L) {
+                                                val target = (seekSliderValue * durationMs).toLong()
+                                                exoPlayer.seekTo(target)
+                                                currentPositionMs = target
+                                            }
+                                            isSeeking = false
+                                        },
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = AnifamCyan,
+                                            activeTrackColor = AnifamCyan,
+                                            inactiveTrackColor = Color.White.copy(alpha = 0.3f)
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("player_seek_slider")
+                                    )
+                                    Text(
+                                        text = "-" + formatDurationMs(
+                                            (durationMs - (if (isSeeking) (seekSliderValue * durationMs).toLong() else currentPositionMs))
+                                                .coerceAtLeast(0L)
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 6.dp)
+                                    )
                                     IconButton(
                                         onClick = { isFullscreen = !isFullscreen },
                                         modifier = Modifier
@@ -1056,73 +998,71 @@ fun PlayerScreen(
                                     }
                                 }
 
-                                if (isFullscreen) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 2.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceEvenly
-                                    ) {
-                                        PlayerControlButton(
-                                            icon = Icons.Filled.Speed,
-                                            label = "Speed (${if (playbackSpeed % 1f == 0f) "${playbackSpeed.toInt()}x" else "${playbackSpeed}x"})",
-                                            tint = if (playbackSpeed != 1.0f) AnifamCyan else Color.White,
-                                            onClick = { showSpeedDialog = true; controlsTouchTick += 1 },
-                                            modifier = Modifier.testTag("player_speed_button")
-                                        )
-                                        PlayerControlButton(
-                                            icon = Icons.Filled.AspectRatio,
-                                            label = "Fit",
-                                            onClick = {
-                                                resizeMode = when (resizeMode) {
-                                                    AspectRatioFrameLayout.RESIZE_MODE_FIT -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-                                                    AspectRatioFrameLayout.RESIZE_MODE_FILL -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                                                    else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                                }
-                                                gestureIndicator = when (resizeMode) {
-                                                    AspectRatioFrameLayout.RESIZE_MODE_FILL -> "Fit: Fill"
-                                                    AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> "Fit: Zoom"
-                                                    else -> "Fit: Fit"
-                                                }
-                                                controlsTouchTick += 1
-                                            },
-                                            modifier = Modifier.testTag("player_fit_button")
-                                        )
-                                        PlayerControlButton(
-                                            icon = Icons.Filled.PlaylistPlay,
-                                            label = "Episodes",
-                                            onClick = { showEpisodesSheet = true; controlsTouchTick += 1 },
-                                            modifier = Modifier.testTag("player_episodes_button")
-                                        )
-                                        PlayerControlButton(
-                                            icon = Icons.Filled.Subtitles,
-                                            label = "Audio & Subs",
-                                            tint = if (selectedSubtitleLabel != "Off" || selectedAudioLabel != "Default") AnifamCyan else Color.White,
-                                            onClick = { showAudioSubtitleDialog = true; controlsTouchTick += 1 },
-                                            modifier = Modifier.testTag("player_subtitle_button")
-                                        )
-                                        PlayerControlButton(
-                                            icon = Icons.Filled.HighQuality,
-                                            label = "Quality",
-                                            tint = if (selectedQualityLabel != "Auto") AnifamCyan else Color.White,
-                                            onClick = { showQualityDialog = true; controlsTouchTick += 1 },
-                                            modifier = Modifier.testTag("player_quality_button")
-                                        )
-                                        PlayerControlButton(
-                                            icon = Icons.Filled.SkipNext,
-                                            label = "Next Ep.",
-                                            enabled = state.nextEpisode != null,
-                                            onClick = {
-                                                val next = state.nextEpisode
-                                                if (next != null) {
-                                                    saveNow()
-                                                    viewModel.loadEpisode(next.id)
-                                                }
-                                            },
-                                            modifier = Modifier.testTag("player_next_episode_button")
-                                        )
-                                    }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceEvenly
+                                ) {
+                                    PlayerControlButton(
+                                        icon = Icons.Filled.Speed,
+                                        label = "Speed (${if (playbackSpeed % 1f == 0f) "${playbackSpeed.toInt()}x" else "${playbackSpeed}x"})",
+                                        tint = if (playbackSpeed != 1.0f) AnifamCyan else Color.White,
+                                        onClick = { showSpeedDialog = true; controlsTouchTick += 1 },
+                                        modifier = Modifier.testTag("player_speed_button")
+                                    )
+                                    PlayerControlButton(
+                                        icon = Icons.Filled.AspectRatio,
+                                        label = "Fit",
+                                        onClick = {
+                                            resizeMode = when (resizeMode) {
+                                                AspectRatioFrameLayout.RESIZE_MODE_FIT -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                                                AspectRatioFrameLayout.RESIZE_MODE_FILL -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                                else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                            }
+                                            gestureIndicator = when (resizeMode) {
+                                                AspectRatioFrameLayout.RESIZE_MODE_FILL -> "Fit: Fill"
+                                                AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> "Fit: Zoom"
+                                                else -> "Fit: Fit"
+                                            }
+                                            controlsTouchTick += 1
+                                        },
+                                        modifier = Modifier.testTag("player_fit_button")
+                                    )
+                                    PlayerControlButton(
+                                        icon = Icons.Filled.PlaylistPlay,
+                                        label = "Episodes",
+                                        onClick = { showEpisodesSheet = true; controlsTouchTick += 1 },
+                                        modifier = Modifier.testTag("player_episodes_button")
+                                    )
+                                    PlayerControlButton(
+                                        icon = Icons.Filled.Subtitles,
+                                        label = "Audio & Subtitles",
+                                        tint = if (selectedSubtitleLabel != "Off" || selectedAudioLabel != "Default") AnifamCyan else Color.White,
+                                        onClick = { showAudioSubtitleDialog = true; controlsTouchTick += 1 },
+                                        modifier = Modifier.testTag("player_subtitle_button")
+                                    )
+                                    PlayerControlButton(
+                                        icon = Icons.Filled.HighQuality,
+                                        label = "Quality",
+                                        tint = if (selectedQualityLabel != "Auto") AnifamCyan else Color.White,
+                                        onClick = { showQualityDialog = true; controlsTouchTick += 1 },
+                                        modifier = Modifier.testTag("player_quality_button")
+                                    )
+                                    PlayerControlButton(
+                                        icon = Icons.Filled.SkipNext,
+                                        label = "Next Ep.",
+                                        enabled = state.nextEpisode != null,
+                                        onClick = {
+                                            val next = state.nextEpisode
+                                            if (next != null) {
+                                                saveNow()
+                                                viewModel.loadEpisode(next.id)
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("player_next_episode_button")
+                                    )
                                 }
                             }
                         }
@@ -1520,34 +1460,47 @@ fun PlayerScreen(
         )
     }
 
-    // Volume Control Dialog
-    if (showVolumeDialog) {
-        AlertDialog(
-            onDismissRequest = { showVolumeDialog = false },
-            title = { Text("Player Volume") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Slider(
-                        value = if (isMuted) 0f else volumeLevel,
-                        onValueChange = { v ->
-                            volumeLevel = v
-                            isMuted = v == 0f
-                            exoPlayer.volume = v
-                        },
-                        valueRange = 0f..1f
-                    )
-                    TextButton(onClick = {
-                        isMuted = !isMuted
-                        exoPlayer.volume = if (isMuted) 0f else volumeLevel.coerceAtLeast(0.5f)
-                    }) {
-                        Text(if (isMuted) "Unmute" else "Mute")
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showVolumeDialog = false }) { Text("Done") }
-            }
+}
+
+/**
+ * Slim vertical level indicator in the reference player's style: an icon
+ * above a thin track whose fill rises from the bottom with the level.
+ * Used for brightness (left edge) and volume (right edge).
+ */
+@Composable
+private fun VerticalLevelIndicator(
+    icon: ImageVector,
+    contentDescription: String,
+    fraction: Float,
+    modifier: Modifier = Modifier
+) {
+    val clamped = fraction.coerceIn(0f, 1f)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(20.dp)
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(150.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(Color.White.copy(alpha = 0.25f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height((150f * clamped).dp)
+                    .background(Color.White)
+            )
+        }
     }
 }
 
