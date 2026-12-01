@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -72,9 +77,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.Anime
+import com.example.data.model.COMMUNITY_BUILDER_TYPES
 import com.example.data.model.COMMUNITY_POST_TYPES
 import com.example.data.model.CommunityPost
 import com.example.data.model.PostComment
+import com.example.data.model.TierRow
 import com.example.data.model.communityPostTypeLabel
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.theme.AnifamCyan
@@ -246,6 +253,290 @@ private fun AttachedAnimeCard(
     }
 }
 
+private val TIER_LABELS: List<String> = listOf("S", "A", "B", "C", "D")
+
+/** AniFam-style tier row colours (the app accent stays cyan everywhere else). */
+private val TierLabelColors: Map<String, Color> = mapOf(
+    "S" to Color(0xFFFF7F7F),
+    "A" to Color(0xFFFFBF7F),
+    "B" to Color(0xFFFFDF7F),
+    "C" to Color(0xFFBFFF7F),
+    "D" to Color(0xFF7FBFFF)
+)
+
+/** Poll options as tappable rows with percentage bars; tapping votes (or un-votes). */
+@Composable
+private fun PollSection(
+    post: CommunityPost,
+    ownChoice: String?,
+    onChoice: (String) -> Unit
+) {
+    val total = post.pollTotalVotes
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        post.pollOptions.forEachIndexed { index, option ->
+            val count = post.pollCounts.getOrElse(index) { 0L }
+            val pct = if (total > 0L) (count * 100L / total).toInt() else 0
+            val selected = ownChoice == index.toString()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .then(
+                        if (selected) Modifier.background(AnifamCyan.copy(alpha = 0.14f))
+                        else Modifier
+                    )
+                    .clickable { onChoice(index.toString()) }
+                    .testTag("poll_option_${post.id}_$index")
+            ) {
+                if (total > 0L) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(pct / 100f)
+                            .background(
+                                if (selected) AnifamCyan.copy(alpha = 0.40f)
+                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+                            )
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp)
+                ) {
+                    Text(
+                        text = option,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "$pct%",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (selected) AnifamCyan else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        Text(
+            text = if (total == 1L) "1 vote" else "$total votes",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** Matchup: two posters head to head with a VS badge and a percentage split bar. */
+@Composable
+private fun MatchupSection(
+    post: CommunityPost,
+    ownChoice: String?,
+    onChoice: (String) -> Unit
+) {
+    val total = post.matchupTotalVotes
+    val pctA = if (total > 0L) (post.votesA * 100L / total).toInt() else 0
+    val pctB = if (total > 0L) 100 - pctA else 0
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(36.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                MatchupSide(
+                    title = post.animeATitle,
+                    posterUrl = post.animeAPoster,
+                    votes = post.votesA,
+                    pct = if (total > 0L) pctA else null,
+                    selected = ownChoice == "a",
+                    onVote = { onChoice("a") },
+                    modifier = Modifier.weight(1f)
+                )
+                MatchupSide(
+                    title = post.animeBTitle,
+                    posterUrl = post.animeBPoster,
+                    votes = post.votesB,
+                    pct = if (total > 0L) pctB else null,
+                    selected = ownChoice == "b",
+                    onVote = { onChoice("b") },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = AnifamCyan,
+                modifier = Modifier
+                    .size(40.dp)
+                    .align(Alignment.Center)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "VS",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color(0xFF04131B)
+                    )
+                }
+            }
+        }
+
+        // Split bar (50/50 neutral until the first vote lands).
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            val aWeight = if (total > 0L) pctA.toFloat() else 50f
+            val bWeight = if (total > 0L) pctB.toFloat() else 50f
+            if (aWeight > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .weight(aWeight)
+                        .background(AnifamCyan)
+                )
+            }
+            if (bWeight > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .weight(bWeight)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
+                )
+            }
+        }
+        Text(
+            text = if (total == 1L) "1 vote" else "$total votes",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun MatchupSide(
+    title: String,
+    posterUrl: String,
+    votes: Long,
+    pct: Int?,
+    selected: Boolean,
+    onVote: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = if (selected) BorderStroke(2.dp, AnifamCyan) else null,
+        modifier = modifier.clickable { onVote() }
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(8.dp)
+        ) {
+            AnifamAsyncImage(
+                url = posterUrl,
+                contentDescription = "$title poster",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(3f / 4f)
+                    .clip(RoundedCornerShape(8.dp)),
+                contentScale = ContentScale.Crop
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = if (pct != null) "$pct% · $votes" else "$votes votes",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) AnifamCyan else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/** Tier list: one coloured label + horizontal poster strip per non-empty row. */
+@Composable
+private fun TierListSection(
+    post: CommunityPost,
+    onAnimeClick: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        post.tierRows.filter { it.animeIds.isNotEmpty() }.forEach { row ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(TierLabelColors[row.label] ?: MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Text(
+                        text = row.label,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = Color(0xFF1A1A1A)
+                    )
+                }
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    items(row.animeIds.indices.toList(), key = { index -> row.animeIds[index] }) { index ->
+                        AnifamAsyncImage(
+                            url = row.animePosters.getOrElse(index) { "" },
+                            contentDescription = row.animeTitles.getOrElse(index) { "" },
+                            modifier = Modifier
+                                .size(width = 46.dp, height = 62.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onAnimeClick(row.animeIds[index]) },
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Renders the builder payload of a post (poll / matchup / tier list), if any. */
+@Composable
+private fun BuilderSection(
+    post: CommunityPost,
+    ownPollChoice: String?,
+    onBuilderVote: (String) -> Unit,
+    onAnimeClick: (String) -> Unit
+) {
+    when (post.type) {
+        "poll" -> if (post.pollOptions.size >= 2) {
+            PollSection(post = post, ownChoice = ownPollChoice, onChoice = onBuilderVote)
+        }
+
+        "matchup" -> if (post.animeAId.isNotBlank() && post.animeBId.isNotBlank()) {
+            MatchupSection(post = post, ownChoice = ownPollChoice, onChoice = onBuilderVote)
+        }
+
+        "tier_list" -> if (post.tierRows.any { it.animeIds.isNotEmpty() }) {
+            TierListSection(post = post, onAnimeClick = onAnimeClick)
+        }
+    }
+}
+
 /** Shared post header block used by both the feed card and the detail screen. */
 @Composable
 private fun PostHeader(
@@ -331,12 +622,15 @@ private fun PostHeader(
             TypeTag(post.type)
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = post.title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        // Builder posts (matchup / tier list) may carry no title — skip it then.
+        if (post.title.isNotBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = post.title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
         if (post.body.isNotBlank()) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -354,10 +648,12 @@ private fun PostHeader(
 private fun PostCard(
     post: CommunityPost,
     ownVote: Long,
+    ownPollChoice: String?,
     currentUserId: String,
     isAdmin: Boolean,
     onOpen: () -> Unit,
     onVote: (Int) -> Unit,
+    onBuilderVote: (String) -> Unit,
     onAnimeClick: (String) -> Unit,
     onTogglePin: () -> Unit,
     onDelete: () -> Unit
@@ -386,6 +682,15 @@ private fun PostCard(
                     animeTitle = post.animeTitle,
                     posterUrl = post.posterUrl,
                     onClick = { onAnimeClick(post.animeId) }
+                )
+            }
+            if (post.type in COMMUNITY_BUILDER_TYPES) {
+                Spacer(modifier = Modifier.height(10.dp))
+                BuilderSection(
+                    post = post,
+                    ownPollChoice = ownPollChoice,
+                    onBuilderVote = onBuilderVote,
+                    onAnimeClick = onAnimeClick
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -433,6 +738,7 @@ fun CommunityScreen(
 ) {
     val posts by viewModel.posts.collectAsStateWithLifecycle()
     val userVotes by viewModel.userVotes.collectAsStateWithLifecycle()
+    val userPollVotes by viewModel.userPollVotes.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val selectedType by viewModel.selectedType.collectAsStateWithLifecycle()
     val signedIn = viewModel.isSignedIn
@@ -504,11 +810,16 @@ fun CommunityScreen(
                         PostCard(
                             post = post,
                             ownVote = userVotes[post.id] ?: 0L,
+                            ownPollChoice = userPollVotes[post.id],
                             currentUserId = viewModel.currentUserId,
                             isAdmin = isAdmin,
                             onOpen = { onOpenPost(post.id) },
                             onVote = { direction ->
                                 if (signedIn) viewModel.vote(post, direction)
+                                else onSignInRequired()
+                            },
+                            onBuilderVote = { choice ->
+                                if (signedIn) viewModel.builderVote(post, choice)
                                 else onSignInRequired()
                             },
                             onAnimeClick = onAnimeClick,
@@ -546,6 +857,7 @@ fun PostDetailScreen(
     val post by viewModel.post.collectAsStateWithLifecycle()
     val comments by viewModel.comments.collectAsStateWithLifecycle()
     val ownVote by viewModel.ownVote.collectAsStateWithLifecycle()
+    val ownPollChoice by viewModel.ownPollChoice.collectAsStateWithLifecycle()
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val sending by viewModel.sending.collectAsStateWithLifecycle()
     var commentText by remember { mutableStateOf("") }
@@ -616,6 +928,18 @@ fun PostDetailScreen(
                             animeTitle = currentPost.animeTitle,
                             posterUrl = currentPost.posterUrl,
                             onClick = { onAnimeClick(currentPost.animeId) }
+                        )
+                    }
+                    if (currentPost.type in COMMUNITY_BUILDER_TYPES) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        BuilderSection(
+                            post = currentPost,
+                            ownPollChoice = ownPollChoice,
+                            onBuilderVote = { choice ->
+                                if (viewModel.isSignedIn) viewModel.builderVote(choice)
+                                else onSignInRequired()
+                            },
+                            onAnimeClick = onAnimeClick
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -758,6 +1082,14 @@ private fun CommentRow(
     }
 }
 
+/** Which catalog selection the composer picker sheet is currently serving. */
+private sealed interface PickerTarget {
+    data object Attach : PickerTarget
+    data object MatchupA : PickerTarget
+    data object MatchupB : PickerTarget
+    data class Tier(val label: String) : PickerTarget
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostComposerScreen(
@@ -773,8 +1105,26 @@ fun PostComposerScreen(
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
     var attached by remember { mutableStateOf<Anime?>(null) }
-    var showPicker by remember { mutableStateOf(false) }
+    // Poll builder state: 2–4 option fields.
+    var pollOptions by remember { mutableStateOf(listOf("", "")) }
+    // Matchup builder state: the two titles going head to head.
+    var matchupA by remember { mutableStateOf<Anime?>(null) }
+    var matchupB by remember { mutableStateOf<Anime?>(null) }
+    // Tier-list builder state: row label -> picked titles, in pick order.
+    var tierPicks by remember { mutableStateOf<Map<String, List<Anime>>>(emptyMap()) }
+    var pickerTarget by remember { mutableStateOf<PickerTarget?>(null) }
     var pickerQuery by remember { mutableStateOf("") }
+
+    val isBuilder = postType in COMMUNITY_BUILDER_TYPES
+    val canPublish = when (postType) {
+        "poll" -> title.isNotBlank() &&
+            pollOptions.size in 2..4 &&
+            pollOptions.all { it.isNotBlank() }
+
+        "matchup" -> matchupA != null && matchupB != null && matchupA?.id != matchupB?.id
+        "tier_list" -> tierPicks.values.any { it.isNotEmpty() }
+        else -> title.isNotBlank() && body.isNotBlank()
+    } && !publishing
 
     Column(
         modifier = Modifier
@@ -802,7 +1152,32 @@ fun PostComposerScreen(
             )
             Button(
                 onClick = {
-                    viewModel.publish(postType, title, body, attached) { success ->
+                    viewModel.publish(
+                        type = postType,
+                        title = title,
+                        body = body,
+                        anime = if (isBuilder) null else attached,
+                        pollOptions = if (postType == "poll") {
+                            pollOptions.map { it.trim() }
+                        } else {
+                            emptyList()
+                        },
+                        matchupA = if (postType == "matchup") matchupA else null,
+                        matchupB = if (postType == "matchup") matchupB else null,
+                        tierRows = if (postType == "tier_list") {
+                            TIER_LABELS.map { label ->
+                                val picks = tierPicks[label].orEmpty()
+                                TierRow(
+                                    label = label,
+                                    animeIds = picks.map { it.id },
+                                    animeTitles = picks.map { it.title },
+                                    animePosters = picks.map { it.posterUrl }
+                                )
+                            }
+                        } else {
+                            emptyList()
+                        }
+                    ) { success ->
                         if (success) {
                             onPublished()
                         } else {
@@ -814,7 +1189,7 @@ fun PostComposerScreen(
                         }
                     }
                 },
-                enabled = title.isNotBlank() && body.isNotBlank() && !publishing,
+                enabled = canPublish,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AnifamCyan,
                     contentColor = Color(0xFF04131B)
@@ -834,7 +1209,8 @@ fun PostComposerScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Post type chips — the seven supported types only.
+            // Post type chips — all ten types; the three builders switch the
+            // composer into their dedicated modes below.
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(COMMUNITY_POST_TYPES, key = { it.first }) { (value, label) ->
                     FilterChip(
@@ -853,7 +1229,15 @@ fun PostComposerScreen(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { if (it.length <= 150) title = it },
-                    label = { Text("Title") },
+                    label = {
+                        Text(
+                            when (postType) {
+                                "poll" -> "Question"
+                                "matchup", "tier_list" -> "Title / caption (optional)"
+                                else -> "Title"
+                            }
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -872,8 +1256,16 @@ fun PostComposerScreen(
                 OutlinedTextField(
                     value = body,
                     onValueChange = { if (it.length <= 5000) body = it },
-                    label = { Text("What's on your mind?") },
-                    minLines = 6,
+                    label = {
+                        Text(
+                            when (postType) {
+                                "poll" -> "Details (optional)"
+                                "matchup", "tier_list" -> "Caption (optional)"
+                                else -> "What's on your mind?"
+                            }
+                        )
+                    },
+                    minLines = if (isBuilder) 3 else 6,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
@@ -887,53 +1279,236 @@ fun PostComposerScreen(
                 )
             }
 
-            val attachedAnime = attached
-            if (attachedAnime == null) {
-                OutlinedButton(
-                    onClick = { showPicker = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Movie,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+            // ---- Builder modes -------------------------------------------------
+            if (postType == "poll") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Poll options",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Attach an anime")
-                }
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(8.dp)
-                    ) {
-                        AnifamAsyncImage(
-                            url = attachedAnime.posterUrl,
-                            contentDescription = "${attachedAnime.title} poster",
-                            modifier = Modifier
-                                .size(width = 36.dp, height = 50.dp)
-                                .clip(RoundedCornerShape(8.dp)),
-                            contentScale = ContentScale.Crop
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = attachedAnime.title,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        IconButton(onClick = { attached = null }) {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = "Remove attachment",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    pollOptions.forEachIndexed { index, option ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = option,
+                                onValueChange = { newValue ->
+                                    if (newValue.length <= 80) {
+                                        pollOptions = pollOptions.toMutableList()
+                                            .also { it[index] = newValue }
+                                    }
+                                },
+                                label = { Text("Option ${index + 1}") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
                             )
+                            if (pollOptions.size > 2) {
+                                IconButton(
+                                    onClick = {
+                                        pollOptions = pollOptions.filterIndexed { i, _ -> i != index }
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Remove option",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (pollOptions.size < 4) {
+                        OutlinedButton(onClick = { pollOptions = pollOptions + "" }) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Add option")
+                        }
+                    }
+                }
+            }
+
+            if (postType == "matchup") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Pick the two titles going head to head",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    MatchupPickRow(
+                        label = "First title",
+                        anime = matchupA,
+                        onPick = { pickerTarget = PickerTarget.MatchupA },
+                        onClear = { matchupA = null }
+                    )
+                    Text(
+                        text = "VS",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = AnifamCyan,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                    MatchupPickRow(
+                        label = "Second title",
+                        anime = matchupB,
+                        onPick = { pickerTarget = PickerTarget.MatchupB },
+                        onClear = { matchupB = null }
+                    )
+                    if (matchupA != null && matchupA?.id == matchupB?.id) {
+                        Text(
+                            text = "Pick two different titles.",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+
+            if (postType == "tier_list") {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    TIER_LABELS.forEach { label ->
+                        val picks = tierPicks[label].orEmpty()
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(
+                                            TierLabelColors[label]
+                                                ?: MaterialTheme.colorScheme.surfaceVariant
+                                        )
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.titleSmall.copy(
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = Color(0xFF1A1A1A)
+                                    )
+                                }
+                                Text(
+                                    text = "$label tier",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedButton(
+                                    onClick = { pickerTarget = PickerTarget.Tier(label) }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Add anime")
+                                }
+                            }
+                            if (picks.isEmpty()) {
+                                Text(
+                                    text = "No titles in this row yet",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(picks, key = { it.id }) { anime ->
+                                        Box {
+                                            AnifamAsyncImage(
+                                                url = anime.posterUrl,
+                                                contentDescription = "${anime.title} poster",
+                                                modifier = Modifier
+                                                    .size(width = 46.dp, height = 62.dp)
+                                                    .clip(RoundedCornerShape(8.dp)),
+                                                contentScale = ContentScale.Crop
+                                            )
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.surface,
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .size(20.dp)
+                                                    .clickable {
+                                                        tierPicks = tierPicks +
+                                                            (label to picks.filter { it.id != anime.id })
+                                                    }
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Close,
+                                                    contentDescription = "Remove ${anime.title}",
+                                                    tint = MaterialTheme.colorScheme.onSurface,
+                                                    modifier = Modifier.padding(3.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- Single-anime attachment (text post types only) ----------------
+            if (!isBuilder) {
+                val attachedAnime = attached
+                if (attachedAnime == null) {
+                    OutlinedButton(
+                        onClick = { pickerTarget = PickerTarget.Attach },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Movie,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Attach an anime")
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(8.dp)
+                        ) {
+                            AnifamAsyncImage(
+                                url = attachedAnime.posterUrl,
+                                contentDescription = "${attachedAnime.title} poster",
+                                modifier = Modifier
+                                    .size(width = 36.dp, height = 50.dp)
+                                    .clip(RoundedCornerShape(8.dp)),
+                                contentScale = ContentScale.Crop
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = attachedAnime.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(onClick = { attached = null }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Remove attachment",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -941,18 +1516,43 @@ fun PostComposerScreen(
         }
     }
 
-    if (showPicker) {
+    val activeTarget = pickerTarget
+    if (activeTarget != null) {
         val sheetState = rememberModalBottomSheetState()
+        val multiSelect = activeTarget is PickerTarget.Tier
         ModalBottomSheet(
-            onDismissRequest = { showPicker = false },
+            onDismissRequest = { pickerTarget = null },
             sheetState = sheetState
         ) {
             Column(modifier = Modifier.navigationBarsPadding()) {
-                Text(
-                    text = "Attach an anime",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = when (activeTarget) {
+                            PickerTarget.Attach -> "Attach an anime"
+                            PickerTarget.MatchupA -> "Choose the first title"
+                            PickerTarget.MatchupB -> "Choose the second title"
+                            is PickerTarget.Tier -> "Add anime to the ${activeTarget.label} tier"
+                        },
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (multiSelect) {
+                        Button(
+                            onClick = { pickerTarget = null },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AnifamCyan,
+                                contentColor = Color(0xFF04131B)
+                            )
+                        ) {
+                            Text("Done")
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = pickerQuery,
                     onValueChange = { pickerQuery = it },
@@ -974,14 +1574,44 @@ fun PostComposerScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(filtered, key = { it.id }) { anime ->
+                        val alreadyPicked = when (activeTarget) {
+                            is PickerTarget.Tier ->
+                                tierPicks[activeTarget.label].orEmpty().any { it.id == anime.id }
+
+                            else -> false
+                        }
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    attached = anime
-                                    showPicker = false
+                                    when (activeTarget) {
+                                        PickerTarget.Attach -> {
+                                            attached = anime
+                                            pickerTarget = null
+                                        }
+
+                                        PickerTarget.MatchupA -> {
+                                            matchupA = anime
+                                            pickerTarget = null
+                                        }
+
+                                        PickerTarget.MatchupB -> {
+                                            matchupB = anime
+                                            pickerTarget = null
+                                        }
+
+                                        is PickerTarget.Tier -> {
+                                            // Multi-add: the sheet stays open so
+                                            // several titles can go into the row.
+                                            val current = tierPicks[activeTarget.label].orEmpty()
+                                            if (current.none { it.id == anime.id }) {
+                                                tierPicks = tierPicks +
+                                                    (activeTarget.label to (current + anime))
+                                            }
+                                        }
+                                    }
                                 }
                         ) {
                             Row(
@@ -1002,11 +1632,86 @@ fun PostComposerScreen(
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
+                                if (alreadyPicked) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Check,
+                                        contentDescription = "Added",
+                                        tint = AnifamCyan,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** One side of the matchup composer: a choose-button or the picked title with a clear action. */
+@Composable
+private fun MatchupPickRow(
+    label: String,
+    anime: Anime?,
+    onPick: () -> Unit,
+    onClear: () -> Unit
+) {
+    if (anime == null) {
+        OutlinedButton(
+            onClick = onPick,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Movie,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(label)
+        }
+    } else {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(8.dp)
+            ) {
+                AnifamAsyncImage(
+                    url = anime.posterUrl,
+                    contentDescription = "${anime.title} poster",
+                    modifier = Modifier
+                        .size(width = 36.dp, height = 50.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AnifamCyan
+                    )
+                    Text(
+                        text = anime.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                IconButton(onClick = onClear) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Clear $label",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

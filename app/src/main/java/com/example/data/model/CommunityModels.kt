@@ -6,7 +6,7 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
 
-/** The seven post types in this version of Community (no polls/matchups). */
+/** The ten Community post types: seven text types plus the poll / matchup / tier-list builders. */
 val COMMUNITY_POST_TYPES: List<Pair<String, String>> = listOf(
     "general" to "General",
     "question" to "Question",
@@ -14,8 +14,31 @@ val COMMUNITY_POST_TYPES: List<Pair<String, String>> = listOf(
     "suggestion" to "Suggestion",
     "feedback" to "Feedback",
     "seasonal" to "Seasonal",
-    "recommend" to "Recommend"
+    "recommend" to "Recommend",
+    "poll" to "Poll",
+    "matchup" to "Matchup",
+    "tier_list" to "Tier list"
 )
+
+/** Post types whose content is built by a dedicated composer mode (not free text + one attachment). */
+val COMMUNITY_BUILDER_TYPES: Set<String> = setOf("poll", "matchup", "tier_list")
+
+/** One row of a tier-list post: parallel arrays (ids / titles / posters in the same order). */
+@Keep
+@IgnoreExtraProperties
+data class TierRow(
+    val label: String = "",
+    val animeIds: List<String> = emptyList(),
+    val animeTitles: List<String> = emptyList(),
+    val animePosters: List<String> = emptyList()
+)
+
+/** Maps a builder-vote choice to the counter field on the post doc. */
+fun CommunityPost.builderFieldMap(): Map<String, String> = when (type) {
+    "poll" -> pollOptions.indices.associate { index -> index.toString() to "pollCount$index" }
+    "matchup" -> mapOf("a" to "votesA", "b" to "votesB")
+    else -> emptyMap()
+}
 
 fun communityPostTypeLabel(type: String): String =
     COMMUNITY_POST_TYPES.firstOrNull { it.first == type }?.second ?: "General"
@@ -34,6 +57,24 @@ data class CommunityPost(
     val animeId: String = "",
     val animeTitle: String = "",
     val posterUrl: String = "",
+    // Poll builder fields (type == "poll"): the options plus one counter per
+    // option. Only pollCount0..pollCount{n-1} are written, for n options.
+    val pollOptions: List<String> = emptyList(),
+    val pollCount0: Long = 0L,
+    val pollCount1: Long = 0L,
+    val pollCount2: Long = 0L,
+    val pollCount3: Long = 0L,
+    // Matchup builder fields (type == "matchup"): two catalog titles going head to head.
+    val animeAId: String = "",
+    val animeATitle: String = "",
+    val animeAPoster: String = "",
+    val animeBId: String = "",
+    val animeBTitle: String = "",
+    val animeBPoster: String = "",
+    val votesA: Long = 0L,
+    val votesB: Long = 0L,
+    // Tier-list builder field (type == "tier_list"): S/A/B/C/D rows of catalog titles.
+    val tierRows: List<TierRow> = emptyList(),
     val pinned: Boolean = false,
     val upCount: Long = 0L,
     val downCount: Long = 0L,
@@ -42,6 +83,14 @@ data class CommunityPost(
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
     val score: Long get() = upCount - downCount
+
+    /** Vote counter per poll option, trimmed to the options that exist. */
+    val pollCounts: List<Long>
+        get() = listOf(pollCount0, pollCount1, pollCount2, pollCount3).take(pollOptions.size)
+
+    val pollTotalVotes: Long get() = pollCounts.sum()
+
+    val matchupTotalVotes: Long get() = votesA + votesB
 }
 
 @Keep
@@ -63,6 +112,21 @@ data class PostVote(
     val postId: String = "",
     val userId: String = "",
     val value: Long = 0L,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+/**
+ * One doc per user per post: pollVotes/{postId}_{uid}.
+ * choice is "0".."3" for polls and "a"/"b" for matchups.
+ */
+@Keep
+@IgnoreExtraProperties
+data class PollVote(
+    @DocumentId val id: String = "",
+    val postId: String = "",
+    val userId: String = "",
+    val choice: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
