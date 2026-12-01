@@ -1,6 +1,9 @@
 package com.example
 
+import android.app.PictureInPictureParams
+import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,7 +17,32 @@ import com.example.data.local.UserPreferencesDataStore
 import com.example.ui.navigation.AnifamRootApp
 import com.example.ui.theme.AnifamTheme
 
+/**
+ * Set by PlayerScreen while an episode is loaded and playable, so that
+ * leaving the app (Home button / recents) drops the player into
+ * Picture-in-Picture instead of pausing behind the launcher.
+ */
+object PlayerPipSession {
+    @Volatile
+    var active: Boolean = false
+}
+
 class MainActivity : ComponentActivity() {
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (PlayerPipSession.active && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                enterPictureInPictureMode(
+                    PictureInPictureParams.Builder()
+                        .setAspectRatio(Rational(16, 9))
+                        .build()
+                )
+            } catch (_: Exception) {
+                // PiP not available on this device; playback continues normally.
+            }
+        }
+    }
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
