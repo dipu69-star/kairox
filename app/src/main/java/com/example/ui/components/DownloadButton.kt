@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +40,10 @@ import com.example.data.model.Episode
 import com.example.data.offline.DownloadMeta
 import com.example.data.offline.DownloadUtil
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Download action for one episode, reflecting live Media3 state:
@@ -60,8 +64,16 @@ fun EpisodeDownloadButton(
     val context = LocalContext.current
     val downloadManager = remember(context) { DownloadUtil.getDownloadManager(context) }
 
-    var download by remember(episode.id) {
-        mutableStateOf(readDownload(downloadManager, episode.id))
+    var download by remember(episode.id) { mutableStateOf<Download?>(null) }
+    val scope = rememberCoroutineScope()
+
+    // The DownloadManager index is SQLite-backed, so it is never queried
+    // during composition or on the main thread: the initial row loads off
+    // the main thread, and the listener below keeps the state current.
+    LaunchedEffect(episode.id) {
+        download = withContext(Dispatchers.IO) {
+            readDownload(downloadManager, episode.id)
+        }
     }
 
     DisposableEffect(downloadManager, episode.id) {
@@ -88,7 +100,9 @@ fun EpisodeDownloadButton(
         if (currentState == Download.STATE_DOWNLOADING || currentState == Download.STATE_QUEUED) {
             while (true) {
                 delay(800L)
-                download = readDownload(downloadManager, episode.id)
+                download = withContext(Dispatchers.IO) {
+                    readDownload(downloadManager, episode.id)
+                }
             }
         }
     }
@@ -121,7 +135,11 @@ fun EpisodeDownloadButton(
                 streamUrl = url
             )
         )
-        download = readDownload(downloadManager, episode.id)
+        scope.launch {
+            download = withContext(Dispatchers.IO) {
+                readDownload(downloadManager, episode.id)
+            }
+        }
     }
 
     // No stream URL means nothing can be downloaded; render no button at all

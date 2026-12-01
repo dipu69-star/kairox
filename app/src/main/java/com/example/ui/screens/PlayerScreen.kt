@@ -237,12 +237,13 @@ fun PlayerScreen(
 
     val trackSelector = remember(context) { DefaultTrackSelector(context) }
     val exoPlayer = remember(context, trackSelector) {
-        // Fast start, steady stream: 1s to first frame, 2.5s to recover
-        // after a rebuffer, 10–30s buffered ahead and a 30s back buffer so
-        // short stalls and -10s seeks do not hit the network again. Time
-        // thresholds win over byte-size thresholds on slow connections.
+        // Fast start, steady stream: 500ms of buffer is enough for the
+        // first frame, 2s to recover after a rebuffer, 10–30s buffered
+        // ahead and a 30s back buffer so short stalls and -10s seeks do
+        // not hit the network again. Time thresholds win over byte-size
+        // thresholds on slow connections.
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(10_000, 30_000, 1_000, 2_500)
+            .setBufferDurationsMs(10_000, 30_000, 500, 2_000)
             .setBackBuffer(30_000, false)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
@@ -252,9 +253,12 @@ fun PlayerScreen(
             DownloadUtil.getCacheDataSourceFactory(context)
         )
         // Decoder fallback: if the hardware decoder fails on an exotic
-        // encode, retry with another (software) decoder instead of stalling.
+        // encode, retry with another (software) decoder instead of
+        // stalling. Extension renderers are preferred when present so a
+        // bundled extension decoder can take over where it helps.
         val renderersFactory = DefaultRenderersFactory(context)
             .setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
         ExoPlayer.Builder(context)
             .setRenderersFactory(renderersFactory)
             .setTrackSelector(trackSelector)
@@ -776,6 +780,19 @@ fun PlayerScreen(
                         }
                     }
 
+                    // Position polling (seek row + skip pills) only needs
+                    // to run while something can consume it: playback is
+                    // running, the controls are on screen, or the episode
+                    // has a skip range the pills must watch for. Paused
+                    // with controls hidden and no skip range = no polling,
+                    // leaving the CPU to the decoders.
+                    val episodeHasSkipRanges = state.episode?.let {
+                        it.introStartSec != null || it.introEndSec != null ||
+                            it.outroStartSec != null
+                    } ?: false
+                    val positionPollingActive =
+                        isPlaying || controlsVisible || episodeHasSkipRanges
+
                     // Custom Controls Overlay (hidden in PiP and in lock mode)
                     // Fully-qualified call: the receiver-less overload must be used
                     // here because ColumnScope.AnimatedVisibility also matches.
@@ -980,6 +997,7 @@ fun PlayerScreen(
                                 PlayerSeekBar(
                                     player = exoPlayer,
                                     isFullscreen = isFullscreen,
+                                    pollingActive = positionPollingActive,
                                     onToggleFullscreen = { isFullscreen = !isFullscreen },
                                     onInteraction = { controlsTouchTick += 1 },
                                     modifier = Modifier.fillMaxWidth()
@@ -1066,6 +1084,7 @@ fun PlayerScreen(
                             player = exoPlayer,
                             episode = state.episode,
                             hasNextEpisode = state.nextEpisode != null,
+                            pollingActive = positionPollingActive,
                             onInteraction = { controlsTouchTick += 1 },
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
@@ -1557,6 +1576,7 @@ private fun SkipRangePill(
 private fun PlayerSeekBar(
     player: ExoPlayer,
     isFullscreen: Boolean,
+    pollingActive: Boolean,
     onToggleFullscreen: () -> Unit,
     onInteraction: () -> Unit,
     modifier: Modifier = Modifier
@@ -1566,7 +1586,14 @@ private fun PlayerSeekBar(
     var isSeeking by remember(player) { mutableStateOf(false) }
     var sliderValue by remember(player) { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(player) {
+    LaunchedEffect(player, pollingActive) {
+        // Paused, controls hidden and nothing else needs the position:
+        // do not poll at all — the CPU belongs to the decoders.
+        if (!pollingActive) return@LaunchedEffect
+        // Refresh immediately so the row is right when polling resumes.
+        positionMs = player.currentPosition.coerceAtLeast(0L)
+        val initialDur = player.duration.coerceAtLeast(0L)
+        if (initialDur > 0L) durationMs = initialDur
         while (true) {
             delay(500L)
             if (!isSeeking) {
@@ -1678,6 +1705,7 @@ private fun SkipIntroOutroPills(
     player: ExoPlayer,
     episode: Episode?,
     hasNextEpisode: Boolean,
+    pollingActive: Boolean,
     onInteraction: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1686,7 +1714,13 @@ private fun SkipIntroOutroPills(
     var positionMs by remember(player) { mutableLongStateOf(0L) }
     var durationMs by remember(player) { mutableLongStateOf(0L) }
 
-    LaunchedEffect(player, episode?.id) {
+    val hasSkipRanges = episode?.introStartSec != null ||
+        episode?.introEndSec != null || episode?.outroStartSec != null
+    LaunchedEffect(player, episode?.id, pollingActive, hasSkipRanges) {
+        // No timestamps on this episode means no pill can ever appear, and
+        // when the shared polling flag is off (paused, controls hidden, no
+        // skip range) the loop stays stopped entirely.
+        if (!pollingActive || !hasSkipRanges) return@LaunchedEffect
         while (true) {
             delay(500L)
             positionMs = player.currentPosition.coerceAtLeast(0L)
