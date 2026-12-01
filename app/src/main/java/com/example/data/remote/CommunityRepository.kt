@@ -281,13 +281,13 @@ class CommunityRepository(
                 val target = if (current == choice) null else choice
                 if (current != null) {
                     fieldForChoice[current]?.let { field ->
-                        txn.update(postRef, field, FieldValue.increment(-1))
+                        txn.update(postRef, field, FieldValue.increment(-1L))
                     }
                 }
                 if (target != null) {
                     val field = fieldForChoice[target]
                         ?: throw IllegalArgumentException("Unknown builder vote choice: $target")
-                    txn.update(postRef, field, FieldValue.increment(1))
+                    txn.update(postRef, field, FieldValue.increment(1L))
                     txn.set(
                         voteRef,
                         PollVote(postId = postId, userId = uid, choice = target)
