@@ -3,13 +3,19 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.Anime
+import com.example.data.model.AppNotification
 import com.example.data.model.COMMUNITY_BUILDER_TYPES
 import com.example.data.model.CommunityPost
+import com.example.data.model.NotificationTypes
 import com.example.data.model.PostComment
 import com.example.data.model.TierRow
 import com.example.data.model.builderFieldMap
 import com.example.data.remote.CatalogRepository
 import com.example.data.remote.CommunityRepository
+import com.example.data.remote.NotificationRepository
+import com.example.data.remote.BuilderVoteChange
+import com.example.data.remote.PostVoteChange
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,10 +34,45 @@ import kotlinx.coroutines.launch
  *  TOP ranks by score, newest first on ties (pinned is not forced first). */
 enum class FeedSort { NEWEST, TOP }
 
+/**
+ * Fire-and-forget notification dispatch (1.4.4): writes into the other
+ * user's inbox on a background dispatcher; every failure is swallowed
+ * inside NotificationRepository, so the triggering action never sees it.
+ * Self-actions are skipped here and again in the repository.
+ */
+private fun kotlinx.coroutines.CoroutineScope.fireNotification(
+    communityRepository: CommunityRepository,
+    notificationRepository: NotificationRepository?,
+    actorId: String,
+    recipientId: String,
+    type: String,
+    postId: String,
+    commentId: String? = null,
+    preview: String? = null
+) {
+    val repo = notificationRepository ?: return
+    if (recipientId.isBlank() || recipientId == actorId) return
+    launch(Dispatchers.IO) {
+        runCatching {
+            val actorName = communityRepository.authorIdentity(actorId).name
+            repo.createNotification(
+                recipientId = recipientId,
+                actorId = actorId,
+                actorName = actorName,
+                type = type,
+                postId = postId,
+                commentId = commentId,
+                preview = preview
+            )
+        }
+    }
+}
+
 /** Feed: posts (pinned first, newest next), type filter, the user's votes. */
 class CommunityViewModel(
     private val repository: CommunityRepository,
-    val currentUserId: String
+    val currentUserId: String,
+    private val notificationRepository: NotificationRepository? = null
 ) : ViewModel() {
 
     val isSignedIn: Boolean get() = currentUserId.isNotBlank()
@@ -118,7 +159,20 @@ class CommunityViewModel(
 
     fun vote(post: CommunityPost, direction: Int) {
         if (!isSignedIn) return
-        viewModelScope.launch { repository.castVote(post.id, currentUserId, direction) }
+        viewModelScope.launch {
+            val change = repository.castVote(post.id, currentUserId, direction).getOrNull()
+            if (change == PostVoteChange.ADDED_UP || change == PostVoteChange.SWITCHED_TO_UP) {
+                viewModelScope.fireNotification(
+                    communityRepository = repository,
+                    notificationRepository = notificationRepository,
+                    actorId = currentUserId,
+                    recipientId = post.authorId,
+                    type = NotificationTypes.POST_UPVOTE,
+                    postId = post.id,
+                    preview = post.title
+                )
+            }
+        }
     }
 
     /** Poll / matchup vote from the feed card (tap own choice again to remove it). */
@@ -126,7 +180,24 @@ class CommunityViewModel(
         if (!isSignedIn) return
         val fieldMap = post.builderFieldMap()
         if (fieldMap.isEmpty()) return
-        viewModelScope.launch { repository.castBuilderVote(post.id, currentUserId, choice, fieldMap) }
+        viewModelScope.launch {
+            val change = repository
+                .castBuilderVote(post.id, currentUserId, choice, fieldMap)
+                .getOrNull()
+            // Poll notifications fire only for a NEW vote (contract):
+            // choice changes and removals stay silent.
+            if (change == BuilderVoteChange.CREATED) {
+                viewModelScope.fireNotification(
+                    communityRepository = repository,
+                    notificationRepository = notificationRepository,
+                    actorId = currentUserId,
+                    recipientId = post.authorId,
+                    type = NotificationTypes.POLL_VOTE,
+                    postId = post.id,
+                    preview = post.title
+                )
+            }
+        }
     }
 
     fun deletePost(post: CommunityPost) {
@@ -142,7 +213,8 @@ class CommunityViewModel(
 class PostDetailViewModel(
     private val repository: CommunityRepository,
     val postId: String,
-    val currentUserId: String
+    val currentUserId: String,
+    private val notificationRepository: NotificationRepository? = null
 ) : ViewModel() {
 
     val isSignedIn: Boolean get() = currentUserId.isNotBlank()
@@ -174,7 +246,23 @@ class PostDetailViewModel(
 
     fun vote(direction: Int) {
         if (!isSignedIn) return
-        viewModelScope.launch { repository.castVote(postId, currentUserId, direction) }
+        viewModelScope.launch {
+            val change = repository.castVote(postId, currentUserId, direction).getOrNull()
+            val current = post.value
+            if (current != null &&
+                (change == PostVoteChange.ADDED_UP || change == PostVoteChange.SWITCHED_TO_UP)
+            ) {
+                viewModelScope.fireNotification(
+                    communityRepository = repository,
+                    notificationRepository = notificationRepository,
+                    actorId = currentUserId,
+                    recipientId = current.authorId,
+                    type = NotificationTypes.POST_UPVOTE,
+                    postId = postId,
+                    preview = current.title
+                )
+            }
+        }
     }
 
     /** Poll / matchup vote on this post (tap own choice again to remove it). */
@@ -183,7 +271,22 @@ class PostDetailViewModel(
         val current = post.value ?: return
         val fieldMap = current.builderFieldMap()
         if (fieldMap.isEmpty()) return
-        viewModelScope.launch { repository.castBuilderVote(postId, currentUserId, choice, fieldMap) }
+        viewModelScope.launch {
+            val change = repository
+                .castBuilderVote(postId, currentUserId, choice, fieldMap)
+                .getOrNull()
+            if (change == BuilderVoteChange.CREATED) {
+                viewModelScope.fireNotification(
+                    communityRepository = repository,
+                    notificationRepository = notificationRepository,
+                    actorId = currentUserId,
+                    recipientId = current.authorId,
+                    type = NotificationTypes.POLL_VOTE,
+                    postId = postId,
+                    preview = current.title
+                )
+            }
+        }
     }
 
     /** Ids of the comments on this post the signed-in user has liked. */
@@ -200,8 +303,21 @@ class PostDetailViewModel(
         if (!isSignedIn || body.isBlank() || _sending.value) return
         viewModelScope.launch {
             _sending.value = true
-            repository.addComment(postId, currentUserId, body)
+            val result = repository.addComment(postId, currentUserId, body)
             _sending.value = false
+            val current = post.value
+            if (result.isSuccess && current != null) {
+                viewModelScope.fireNotification(
+                    communityRepository = repository,
+                    notificationRepository = notificationRepository,
+                    actorId = currentUserId,
+                    recipientId = current.authorId,
+                    type = NotificationTypes.POST_COMMENT,
+                    postId = postId,
+                    commentId = result.getOrNull(),
+                    preview = body
+                )
+            }
         }
     }
 
@@ -210,15 +326,41 @@ class PostDetailViewModel(
         if (!isSignedIn || body.isBlank() || _sending.value) return
         viewModelScope.launch {
             _sending.value = true
-            repository.addComment(postId, currentUserId, body, parentId = parent.id)
+            val result = repository.addComment(postId, currentUserId, body, parentId = parent.id)
             _sending.value = false
+            if (result.isSuccess) {
+                viewModelScope.fireNotification(
+                    communityRepository = repository,
+                    notificationRepository = notificationRepository,
+                    actorId = currentUserId,
+                    recipientId = parent.authorId,
+                    type = NotificationTypes.COMMENT_REPLY,
+                    postId = postId,
+                    commentId = parent.id,
+                    preview = body
+                )
+            }
         }
     }
 
     fun toggleCommentLike(comment: PostComment) {
         if (!isSignedIn) return
         viewModelScope.launch {
-            repository.toggleCommentLike(postId, comment.id, currentUserId)
+            val nowLiked = repository
+                .toggleCommentLike(postId, comment.id, currentUserId)
+                .getOrNull()
+            if (nowLiked == true) {
+                viewModelScope.fireNotification(
+                    communityRepository = repository,
+                    notificationRepository = notificationRepository,
+                    actorId = currentUserId,
+                    recipientId = comment.authorId,
+                    type = NotificationTypes.COMMENT_LIKE,
+                    postId = postId,
+                    commentId = comment.id,
+                    preview = comment.body
+                )
+            }
         }
     }
 
@@ -302,6 +444,31 @@ class PostComposerViewModel(
             }
             _publishing.value = false
             onDone(result.isSuccess)
+        }
+    }
+}
+
+/** Notifications inbox (1.4.4): newest 50, unread count, mark-all-read. */
+class NotificationsViewModel(
+    private val notificationRepository: NotificationRepository,
+    val currentUserId: String
+) : ViewModel() {
+
+    val isSignedIn: Boolean get() = currentUserId.isNotBlank()
+
+    val notifications: StateFlow<List<AppNotification>> =
+        notificationRepository.observeNotifications(currentUserId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val unreadCount: StateFlow<Int> = notifications
+        .map { list -> list.count { !it.read } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** Opening the inbox marks everything read (read field only). */
+    fun markAllRead() {
+        if (!isSignedIn) return
+        viewModelScope.launch(Dispatchers.IO) {
+            notificationRepository.markAllRead(currentUserId, notifications.value)
         }
     }
 }

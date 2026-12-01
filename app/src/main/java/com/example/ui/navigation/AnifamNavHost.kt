@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -88,15 +89,18 @@ import com.example.ui.screens.WatchlistScreen
 import com.example.data.remote.BlockCheck
 import com.example.data.remote.CommunityRepository
 import com.example.data.remote.InstallHeartbeat
+import com.example.data.remote.NotificationRepository
 import com.example.ui.components.AppUpdateGate
 import com.example.ui.screens.BlockedScreen
 import com.example.ui.screens.CommunityScreen
+import com.example.ui.screens.NotificationsScreen
 import com.example.ui.screens.PostComposerScreen
 import com.example.ui.screens.PostDetailScreen
 import com.example.ui.theme.AnifamCyan
 import com.example.ui.viewmodel.AnimeDetailViewModel
 import com.example.ui.viewmodel.CommunityViewModel
 import com.example.ui.viewmodel.DownloadsViewModel
+import com.example.ui.viewmodel.NotificationsViewModel
 import com.example.ui.viewmodel.PostComposerViewModel
 import com.example.ui.viewmodel.PostDetailViewModel
 import com.example.ui.viewmodel.HomeViewModel
@@ -316,6 +320,18 @@ private fun AppShell(
                         }
                     }
                 )
+                val notificationsVm: NotificationsViewModel = viewModel(
+                    key = "notifications_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            NotificationsViewModel(NotificationRepository(db), currentUserId)
+                        }
+                    }
+                )
+                val notificationUnread by notificationsVm.unreadCount
+                    .collectAsStateWithLifecycle()
                 HomeScreen(
                     viewModel = homeVm,
                     onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
@@ -329,7 +345,28 @@ private fun AppShell(
                     onOpenGenres = { navigateTopLevel(GenresRoute) },
                     onOpenGenreFilter = { genreId -> navController.navigate(LibraryRoute(genreId)) },
                     onOpenContinueWatching = { navController.navigate(ContinueWatchingRoute) },
-                    onOpenSchedule = { navController.navigate(ScheduleRoute) }
+                    onOpenSchedule = { navController.navigate(ScheduleRoute) },
+                    onOpenNotifications = { navController.navigate(NotificationsRoute) },
+                    notificationUnread = notificationUnread,
+                    isSignedIn = isSignedIn
+                )
+            }
+
+            composable<NotificationsRoute> {
+                val notificationsVm: NotificationsViewModel = viewModel(
+                    key = "notifications_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            NotificationsViewModel(NotificationRepository(db), currentUserId)
+                        }
+                    }
+                )
+                NotificationsScreen(
+                    viewModel = notificationsVm,
+                    onBack = { navController.popBackStack() },
+                    onOpenPost = { postId -> navController.navigate(PostDetailRoute(postId)) }
                 )
             }
 
@@ -726,7 +763,11 @@ private fun AppShell(
                         initializer {
                             val app = checkNotNull(this[APPLICATION_KEY])
                             val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
-                            CommunityViewModel(CommunityRepository(db), currentUserId)
+                            CommunityViewModel(
+                                CommunityRepository(db),
+                                currentUserId,
+                                NotificationRepository(db)
+                            )
                         }
                     }
                 )
@@ -748,7 +789,12 @@ private fun AppShell(
                         initializer {
                             val app = checkNotNull(this[APPLICATION_KEY])
                             val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
-                            PostDetailViewModel(CommunityRepository(db), args.postId, currentUserId)
+                            PostDetailViewModel(
+                                CommunityRepository(db),
+                                args.postId,
+                                currentUserId,
+                                NotificationRepository(db)
+                            )
                         }
                     }
                 )

@@ -55,6 +55,9 @@ data object ScheduleRoute
 data object DownloadsRoute
 
 @Serializable
+data object NotificationsRoute
+
+@Serializable
 data class AnimeDetailRoute(val animeId: String)
 
 @Serializable

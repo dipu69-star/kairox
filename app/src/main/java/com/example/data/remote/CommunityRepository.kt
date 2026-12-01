@@ -561,12 +561,13 @@ class CommunityRepository(
      * validator); likeCount always starts at 0. The post's commentCount
      * moves in the same batch, for replies too.
      */
+    /** Returns the new comment's id on success. */
     suspend fun addComment(
         postId: String,
         uid: String,
         body: String,
         parentId: String? = null
-    ): Result<Unit> {
+    ): Result<String> {
         return try {
             val identity = authorIdentity(uid)
             val postRef = db.collection("posts").document(postId)
@@ -586,7 +587,7 @@ class CommunityRepository(
             batch.set(commentRef, data)
             batch.update(postRef, "commentCount", FieldValue.increment(1))
             batch.commit().await()
-            Result.success(Unit)
+            Result.success(commentRef.id)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

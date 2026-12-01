@@ -30,8 +30,11 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -88,6 +91,9 @@ fun HomeScreen(
     onOpenSearch: () -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenTrending: () -> Unit,
+    onOpenNotifications: () -> Unit = {},
+    notificationUnread: Int = 0,
+    isSignedIn: Boolean = false,
     onOpenLatestReleases: () -> Unit,
     onOpenGenres: () -> Unit,
     onOpenGenreFilter: (String) -> Unit,
@@ -115,7 +121,10 @@ fun HomeScreen(
         HomeTopBar(
             onOpenSearch = onOpenSearch,
             onOpenSchedule = onOpenSchedule,
-            onOpenDownloads = onOpenDownloads
+            onOpenDownloads = onOpenDownloads,
+            onOpenNotifications = onOpenNotifications,
+            notificationUnread = notificationUnread,
+            isSignedIn = isSignedIn
         )
 
         when (val current = state) {
@@ -179,7 +188,10 @@ fun HomeScreen(
 private fun HomeTopBar(
     onOpenSearch: () -> Unit,
     onOpenSchedule: () -> Unit,
-    onOpenDownloads: () -> Unit
+    onOpenDownloads: () -> Unit,
+    onOpenNotifications: () -> Unit = {},
+    notificationUnread: Int = 0,
+    isSignedIn: Boolean = false
 ) {
     Row(
         modifier = Modifier
@@ -229,6 +241,40 @@ private fun HomeTopBar(
                     contentDescription = "Downloads",
                     tint = MaterialTheme.colorScheme.onBackground
                 )
+            }
+            // Notifications bell (1.4.4): signed-in users only — guests
+            // have no inbox and never see it. The badge is the real
+            // unread count from the notifications listener.
+            if (isSignedIn) {
+                IconButton(
+                    onClick = onOpenNotifications,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("home_notifications_button")
+                ) {
+                    BadgedBox(
+                        badge = {
+                            if (notificationUnread > 0) {
+                                Badge(containerColor = AnifamCyan) {
+                                    Text(
+                                        text = if (notificationUnread > 99) {
+                                            "99+"
+                                        } else {
+                                            notificationUnread.toString()
+                                        },
+                                        color = Color(0xFF04131B)
+                                    )
+                                }
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Notifications,
+                            contentDescription = "Notifications",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                }
             }
         }
     }
