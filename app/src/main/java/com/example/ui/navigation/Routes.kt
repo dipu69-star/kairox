@@ -30,6 +30,15 @@ data object ProfileRoute
 data object GenresRoute
 
 @Serializable
+data object CommunityRoute
+
+@Serializable
+data class PostDetailRoute(val postId: String)
+
+@Serializable
+data object PostComposerRoute
+
+@Serializable
 data object TrendingRoute
 
 @Serializable
