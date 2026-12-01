@@ -33,6 +33,10 @@ data class HomeData(
     val recentlyAddedAnime: List<Anime> = emptyList(),
     val latestEpisodes: List<Episode> = emptyList(),
     val continueWatching: List<WatchHistoryEntry> = emptyList(),
+    // Catalog format type (TV/ONA/Movie…) per anime id, for the Continue
+    // Watching poster badges. History entries don't carry the type, so it
+    // is resolved from the already-loaded catalog list — no extra reads.
+    val continueWatchingTypes: Map<String, String> = emptyMap(),
     val genres: List<Genre> = emptyList(),
     val genreSections: Map<Genre, List<Anime>> = emptyMap(),
     val appSettings: AppSettings? = null,
@@ -153,6 +157,9 @@ class HomeViewModel(
                         recentlyAddedAnime = recentlyAdded,
                         latestEpisodes = latestEpisodes,
                         continueWatching = continueWatching,
+                        continueWatchingTypes = animeList
+                            .filter { it.type.isNotBlank() }
+                            .associate { it.id to it.type },
                         genres = genres,
                         genreSections = genreSections,
                         appSettings = settings,

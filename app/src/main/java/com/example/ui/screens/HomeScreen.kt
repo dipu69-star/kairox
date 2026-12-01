@@ -29,9 +29,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -87,7 +86,7 @@ fun HomeScreen(
     onAnimeClick: (String) -> Unit,
     onPlayEpisode: (animeId: String, episodeId: String, positionMs: Long) -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenProfile: () -> Unit,
+    onOpenDownloads: () -> Unit,
     onOpenTrending: () -> Unit,
     onOpenLatestReleases: () -> Unit,
     onOpenGenres: () -> Unit,
@@ -115,9 +114,8 @@ fun HomeScreen(
     ) {
         HomeTopBar(
             onOpenSearch = onOpenSearch,
-            onOpenProfile = onOpenProfile,
             onOpenSchedule = onOpenSchedule,
-            onRefresh = viewModel::refresh
+            onOpenDownloads = onOpenDownloads
         )
 
         when (val current = state) {
@@ -180,9 +178,8 @@ fun HomeScreen(
 @Composable
 private fun HomeTopBar(
     onOpenSearch: () -> Unit,
-    onOpenProfile: () -> Unit,
     onOpenSchedule: () -> Unit,
-    onRefresh: () -> Unit
+    onOpenDownloads: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -192,23 +189,11 @@ private fun HomeTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        AnifamLogoBadge(showSubtitle = true)
+        AnifamLogoBadge(showSubtitle = false)
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onRefresh,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("home_refresh_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = "Refresh catalog",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
             IconButton(
                 onClick = onOpenSearch,
                 modifier = Modifier
@@ -230,19 +215,19 @@ private fun HomeTopBar(
                 Icon(
                     imageVector = Icons.Filled.DateRange,
                     contentDescription = "Weekly schedule",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
             IconButton(
-                onClick = onOpenProfile,
+                onClick = onOpenDownloads,
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
-                    .testTag("home_profile_button")
+                    .testTag("home_downloads_button")
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Person,
-                    contentDescription = "User profile",
-                    tint = MaterialTheme.colorScheme.primary
+                    imageVector = Icons.Filled.Download,
+                    contentDescription = "Downloads",
+                    tint = MaterialTheme.colorScheme.onBackground
                 )
             }
         }
@@ -327,6 +312,7 @@ private fun HomeContent(
             item {
                 ContinueWatchingSection(
                     items = data.continueWatching,
+                    animeTypes = data.continueWatchingTypes,
                     onPlayEpisode = onPlayEpisode,
                     onSeeAll = onOpenContinueWatching
                 )
@@ -488,23 +474,25 @@ private fun FeaturedHeroBanner(
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 16.dp, bottom = 20.dp)
                 ) {
-                    if (anime.genreNames.isNotEmpty()) {
-                        Text(
-                            text = anime.genreNames.take(3).joinToString(", "),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color(0xFFD0D9EE),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
                     Text(
                         text = anime.title,
-                        style = MaterialTheme.typography.headlineLarge,
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontWeight = FontWeight.ExtraBold
+                        ),
                         color = Color.White,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    if (anime.genreNames.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = anime.genreNames.take(3).joinToString(", "),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFFD0D9EE),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
@@ -516,20 +504,22 @@ private fun FeaturedHeroBanner(
                                 containerColor = AnifamCyan,
                                 contentColor = Color(0xFF04131B)
                             ),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("featured_play_button_${anime.id}")
                         ) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Play")
+                            Text("Play", fontWeight = FontWeight.Bold)
                         }
                         val inList = anime.id in myListAnimeIds
                         OutlinedButton(
                             onClick = { onToggleMyList(anime) },
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.5f)),
-                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("featured_my_list_button_${anime.id}")
@@ -552,7 +542,7 @@ private fun FeaturedHeroBanner(
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 88.dp),
+                    .padding(end = 16.dp, bottom = 24.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 repeat(featured.size) { idx ->
@@ -606,6 +596,7 @@ private fun RankedPosterRail(
 @Composable
 private fun ContinueWatchingSection(
     items: List<WatchHistoryEntry>,
+    animeTypes: Map<String, String>,
     onPlayEpisode: (animeId: String, episodeId: String, positionMs: Long) -> Unit,
     onSeeAll: () -> Unit
 ) {
@@ -622,6 +613,7 @@ private fun ContinueWatchingSection(
             items(items, key = { it.episodeId }) { entry ->
                 ContinueWatchingCard(
                     entry = entry,
+                    animeType = animeTypes[entry.animeId].orEmpty(),
                     onClick = { onPlayEpisode(entry.animeId, entry.episodeId, entry.positionMs) }
                 )
             }

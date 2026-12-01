@@ -323,7 +323,7 @@ private fun AppShell(
                         navController.navigate(PlayerRoute(animeId, episodeId, posMs))
                     },
                     onOpenSearch = { navigateTopLevel(SearchRoute) },
-                    onOpenProfile = { navigateTopLevel(ProfileRoute) },
+                    onOpenDownloads = { navController.navigate(DownloadsRoute) },
                     onOpenTrending = { navController.navigate(TrendingRoute) },
                     onOpenLatestReleases = { navController.navigate(LatestReleasesRoute) },
                     onOpenGenres = { navigateTopLevel(GenresRoute) },

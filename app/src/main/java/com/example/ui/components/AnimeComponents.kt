@@ -226,25 +226,13 @@ fun SectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .height(20.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Brush.verticalGradient(listOf(AnifamCyan, AnifamViolet)))
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
         if (actionLabel != null && onActionClick != null) {
             TextButton(
                 onClick = onActionClick,
@@ -256,13 +244,7 @@ fun SectionHeader(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
+                    color = AnifamCyan
                 )
             }
         }
@@ -670,104 +652,79 @@ fun EpisodeThumbnailCard(
     }
 }
 
+/**
+ * Continue Watching poster card (polished 1.4.4, matching the reference
+ * layout): portrait poster, format-type badge top-left when the catalog
+ * provides one, a slim progress bar on the poster's bottom edge, and the
+ * "EP {n}" label under the card. Deliberately flat — no Card wrapper, no
+ * gradient overlay, no centre play circle — so rails stay cheap to
+ * compose and scroll on low-end phones.
+ */
 @Composable
 fun ContinueWatchingCard(
     entry: WatchHistoryEntry,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    animeType: String = ""
 ) {
     val progress = if (entry.durationMs > 0L) {
         (entry.positionMs.toFloat() / entry.durationMs.toFloat()).coerceIn(0f, 1f)
     } else {
         (entry.progressPercent.toFloat() / 100f).coerceIn(0f, 1f)
     }
-    Card(
+    Column(
         modifier = modifier
-            .width(248.dp)
+            .width(150.dp)
             .clip(MaterialTheme.shapes.medium)
             .clickable(onClick = onClick)
-            .testTag("continue_watching_card_${entry.episodeId}"),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            .testTag("continue_watching_card_${entry.episodeId}")
     ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
-            ) {
-                AnifamAsyncImage(
-                    url = entry.thumbnailUrl.ifBlank { entry.posterUrl },
-                    contentDescription = "${entry.animeTitle} episode ${entry.episodeNumber}",
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.70f)
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            AnifamAsyncImage(
+                url = entry.posterUrl.ifBlank { entry.thumbnailUrl },
+                contentDescription = "${entry.animeTitle} episode ${entry.episodeNumber}",
+                modifier = Modifier.fillMaxSize()
+            )
+            if (animeType.isNotBlank()) {
+                AnimeMetaBadge(
+                    text = animeType,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(Color.Transparent, Color(0xBB070B14))
-                            )
-                        )
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
                 )
-                Surface(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(42.dp),
-                    shape = CircleShape,
-                    color = AnifamCyan.copy(alpha = 0.9f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = "Resume playback",
-                            tint = Color(0xFF04131B),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-                Text(
-                    text = if (entry.durationMs > entry.positionMs && entry.durationMs > 0L) {
-                        "-${formatDurationMs(entry.durationMs - entry.positionMs)}"
-                    } else {
-                        formatDurationMs(entry.positionMs)
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(horizontal = 10.dp, vertical = 10.dp)
-                )
+            }
+            if (progress > 0f) {
                 LinearProgressIndicator(
                     progress = { progress },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
+                        .height(3.dp)
                         .align(Alignment.BottomCenter),
                     color = AnifamCyan,
                     trackColor = Color.White.copy(alpha = 0.25f)
                 )
             }
-            Column(modifier = Modifier.padding(10.dp)) {
-                Text(
-                    text = entry.animeTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "EP ${entry.episodeNumber}" +
-                        if (entry.episodeTitle.isNotBlank()) " • ${entry.episodeTitle}" else "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = entry.animeTitle,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = "EP ${entry.episodeNumber}",
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
 
