@@ -500,7 +500,9 @@ fun EpisodeThumbnailCard(
     episode: Episode,
     historyEntry: WatchHistoryEntry?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    animeTitle: String = "",
+    animePosterUrl: String = ""
 ) {
     val progress = when {
         historyEntry == null -> 0f
@@ -570,6 +572,23 @@ fun EpisodeThumbnailCard(
                         .align(Alignment.BottomStart)
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(Color(0x99070B14)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EpisodeDownloadButton(
+                        episode = episode,
+                        animeTitle = animeTitle,
+                        animePosterUrl = animePosterUrl,
+                        onPlayOffline = onClick,
+                        modifier = Modifier.size(38.dp)
+                    )
+                }
                 if (progress > 0f) {
                     LinearProgressIndicator(
                         progress = { progress },

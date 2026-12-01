@@ -119,11 +119,13 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.example.PlayerPipSession
 import com.example.data.model.VideoAsset
+import com.example.data.offline.DownloadUtil
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.AnifamCyan
@@ -237,9 +239,15 @@ fun PlayerScreen(
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(15_000, 50_000, 2_500, 5_000)
             .build()
+        // Read through the shared download cache: completed episode downloads
+        // play offline, and streamed segments are reused on replay.
+        val mediaSourceFactory = DefaultMediaSourceFactory(
+            DownloadUtil.getCacheDataSourceFactory(context)
+        )
         ExoPlayer.Builder(context)
             .setTrackSelector(trackSelector)
             .setLoadControl(loadControl)
+            .setMediaSourceFactory(mediaSourceFactory)
             .build()
     }
 

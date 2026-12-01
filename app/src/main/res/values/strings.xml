@@ -12,6 +12,7 @@
     <string name="details">Details</string>
     <string name="retry">Retry</string>
     <string name="load_more">Load More</string>
+    <string name="download_channel_name">Downloads</string>
     <string name="empty_catalog_title">No Published Anime Yet</string>
     <string name="empty_catalog_subtitle">Titles and episodes published in the KaiRox Admin Dashboard will appear here automatically.</string>
 </resources>

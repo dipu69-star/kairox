@@ -106,6 +106,11 @@ dependencies {
   implementation(libs.androidx.media3.ui)
   implementation(libs.androidx.media3.common)
 
+  // Media3 offline downloads (DownloadManager, DownloadService, SimpleCache)
+  implementation(libs.androidx.media3.exoplayer.offline)
+  implementation(libs.androidx.media3.datasource)
+  implementation(libs.androidx.media3.database)
+
   // Firebase Firestore & Auth with Jetpack Credential Manager (Google Sign-In)
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.auth)

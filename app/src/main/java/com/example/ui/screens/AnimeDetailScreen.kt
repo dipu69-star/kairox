@@ -82,6 +82,7 @@ import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.AnimeMetaBadge
+import com.example.ui.components.EpisodeDownloadButton
 import com.example.ui.components.EpisodeThumbnailCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.formatDurationMs
@@ -562,7 +563,9 @@ fun AnimeDetailScreen(
                                                 val history = data.historyByEpisodeId[ep.id]
                                                 val pos = if (history != null && !history.completed) history.positionMs else 0L
                                                 onPlayEpisode(anime.id, ep.id, pos)
-                                            }
+                                            },
+                                            animeTitle = anime.title,
+                                            animePosterUrl = anime.posterUrl
                                         )
                                     }
                                 }
@@ -604,6 +607,7 @@ fun EpisodesListScreen(
     val episodesState by viewModel.episodesState.collectAsStateWithLifecycle()
 
     val animeTitle = (detailState as? UiState.Success)?.data?.anime?.title ?: "Episodes"
+    val animePosterUrl = (detailState as? UiState.Success)?.data?.anime?.posterUrl ?: ""
     val seasons = (detailState as? UiState.Success)?.data?.seasons.orEmpty()
     val historyMap = (detailState as? UiState.Success)?.data?.historyByEpisodeId.orEmpty()
 
@@ -686,7 +690,9 @@ fun EpisodesListScreen(
                                     val h = historyMap[ep.id]
                                     val pos = if (h != null && !h.completed) h.positionMs else 0L
                                     onPlayEpisode(ep.animeId, ep.id, pos)
-                                }
+                                },
+                                animeTitle = animeTitle,
+                                animePosterUrl = animePosterUrl
                             )
                         }
                         if (episodesState.hasMore) {
@@ -710,7 +716,9 @@ fun EpisodeListRow(
     episode: Episode,
     historyEntry: WatchHistoryEntry?,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    animeTitle: String = "",
+    animePosterUrl: String = ""
 ) {
     val progress = when {
         historyEntry == null -> 0f
@@ -806,6 +814,13 @@ fun EpisodeListRow(
                     }
                 }
             }
+
+            EpisodeDownloadButton(
+                episode = episode,
+                animeTitle = animeTitle,
+                animePosterUrl = animePosterUrl,
+                onPlayOffline = onClick
+            )
         }
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
@@ -85,6 +86,7 @@ fun ProfileScreen(
     onOpenFavorites: () -> Unit,
     onOpenContinueWatching: () -> Unit,
     onOpenWatchHistory: () -> Unit,
+    onOpenDownloads: () -> Unit = {},
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onSignedOut: () -> Unit
@@ -300,6 +302,13 @@ fun ProfileScreen(
                                     subtitle = "${data.watchedCount} episodes recorded",
                                     onClick = onOpenWatchHistory,
                                     tag = "profile_history"
+                                )
+                                ProfileMenuRow(
+                                    icon = Icons.Filled.Download,
+                                    title = "Downloads",
+                                    subtitle = "Watch downloaded episodes offline",
+                                    onClick = onOpenDownloads,
+                                    tag = "profile_downloads"
                                 )
                             }
                         }

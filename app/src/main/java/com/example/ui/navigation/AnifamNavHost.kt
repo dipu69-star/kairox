@@ -65,6 +65,7 @@ import com.example.ui.screens.AnimeDetailScreen
 import com.example.ui.screens.AnimeLibraryScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ContinueWatchingScreen
+import com.example.ui.screens.DownloadsScreen
 import com.example.ui.screens.EpisodesListScreen
 import com.example.ui.screens.FavoritesScreen
 import com.example.ui.screens.GenresScreen
@@ -89,6 +90,7 @@ import com.example.ui.screens.PostDetailScreen
 import com.example.ui.theme.AnifamCyan
 import com.example.ui.viewmodel.AnimeDetailViewModel
 import com.example.ui.viewmodel.CommunityViewModel
+import com.example.ui.viewmodel.DownloadsViewModel
 import com.example.ui.viewmodel.PostComposerViewModel
 import com.example.ui.viewmodel.PostDetailViewModel
 import com.example.ui.viewmodel.HomeViewModel
@@ -339,6 +341,7 @@ private fun AppShell(
                     onOpenFavorites = { navController.navigate(FavoritesRoute) },
                     onOpenContinueWatching = { navController.navigate(ContinueWatchingRoute) },
                     onOpenWatchHistory = { navController.navigate(WatchHistoryRoute) },
+                    onOpenDownloads = { navController.navigate(DownloadsRoute) },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                     onOpenAbout = { navController.navigate(AboutRoute) },
                     onSignedOut = onSignedOut
@@ -419,6 +422,25 @@ private fun AppShell(
                 ScheduleScreen(
                     viewModel = scheduleVm,
                     onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<DownloadsRoute> {
+                val downloadsVm: DownloadsViewModel = viewModel(
+                    key = "downloads_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            DownloadsViewModel(app)
+                        }
+                    }
+                )
+                DownloadsScreen(
+                    viewModel = downloadsVm,
+                    onPlayEpisode = { animeId, episodeId ->
+                        navController.navigate(PlayerRoute(animeId, episodeId, -1L))
+                    },
                     onBack = { navController.popBackStack() }
                 )
             }
