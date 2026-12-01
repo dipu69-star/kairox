@@ -141,6 +141,8 @@ class ProfileSettingsViewModel(
         photoUrl: String,
         bannerUrl: String,
         accentKey: String,
+        photoData: String = "",
+        bannerData: String = "",
         onDone: (Boolean) -> Unit
     ) {
         if (!isSignedIn) {
@@ -162,7 +164,9 @@ class ProfileSettingsViewModel(
                 bio = bio,
                 photoUrl = photoUrl,
                 bannerUrl = bannerUrl,
-                accentKey = accentKey
+                accentKey = accentKey,
+                photoData = photoData,
+                bannerData = bannerData
             ).onSuccess {
                 _message.value = "Profile saved"
                 _savingProfile.value = false

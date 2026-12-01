@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -43,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,16 +65,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.UiState
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamErrorState
+import com.example.ui.components.decodeProfileImage
+import com.example.ui.components.encodeGalleryImage
 import com.example.ui.theme.AnifamCyan
 import com.example.ui.theme.PROFILE_ACCENTS
 import com.example.ui.theme.profileAccent
 import com.example.ui.viewmodel.ProfileSettingsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * Edit Profile (1.4.2): display name, bio, photo/banner by URL (there is no
- * Firebase Storage in this project, so no direct file upload — the fields
- * are honestly labelled as URLs), and the preset accent that drives the
- * banner gradient + avatar tint. Guests get the sign-in prompt instead.
+ * Edit Profile (1.4.2; gallery picking added 1.4.4): display name, bio,
+ * photo/banner by gallery pick or URL, and the preset accent that drives
+ * the banner gradient + avatar tint. There is no Firebase Storage in
+ * this project, so a gallery photo is compressed to a small JPEG and
+ * stored Base64-encoded on the profile doc itself (photoData /
+ * bannerData); the URL fields remain as an alternative. Display priority
+ * is gallery data > URL > initial/accent fallback. Guests get the
+ * sign-in prompt instead.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,8 +102,11 @@ fun EditProfileScreen(
     var bio by remember { mutableStateOf("") }
     var photoUrl by remember { mutableStateOf("") }
     var bannerUrl by remember { mutableStateOf("") }
+    var photoData by remember { mutableStateOf("") }
+    var bannerData by remember { mutableStateOf("") }
     var accentKey by remember { mutableStateOf("cyan") }
     var seeded by remember { mutableStateOf(false) }
+    var processingImage by remember { mutableStateOf(false) }
 
     val profile = (state as? UiState.Success)?.data?.profile
 
@@ -98,8 +117,70 @@ fun EditProfileScreen(
             bio = profile.bio
             photoUrl = profile.photoUrl
             bannerUrl = profile.bannerUrl
+            photoData = profile.photoData
+            bannerData = profile.bannerData
             accentKey = profile.accentKey.ifBlank { "cyan" }
             seeded = true
+        }
+    }
+
+    // Gallery picking (1.4.4): the Android Photo Picker needs no storage
+    // permission. A pick is decoded/cropped/compressed off the main
+    // thread; a cancelled pick is a no-op and a failed one just toasts.
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null && !processingImage) {
+            processingImage = true
+            scope.launch {
+                val encoded = withContext(Dispatchers.IO) {
+                    encodeGalleryImage(
+                        context = context,
+                        uri = uri,
+                        targetWidth = 256,
+                        targetHeight = 256,
+                        maxChars = 120_000
+                    )
+                }
+                processingImage = false
+                if (encoded != null) {
+                    photoData = encoded
+                    photoUrl = ""
+                    snackbarHostState.showSnackbar("Photo added — tap Save profile")
+                } else {
+                    snackbarHostState.showSnackbar("Could not use that photo")
+                }
+            }
+        }
+    }
+
+    val bannerPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null && !processingImage) {
+            processingImage = true
+            scope.launch {
+                val encoded = withContext(Dispatchers.IO) {
+                    encodeGalleryImage(
+                        context = context,
+                        uri = uri,
+                        targetWidth = 1024,
+                        targetHeight = 576,
+                        maxChars = 300_000
+                    )
+                }
+                processingImage = false
+                if (encoded != null) {
+                    bannerData = encoded
+                    bannerUrl = ""
+                    snackbarHostState.showSnackbar("Banner added — tap Save profile")
+                } else {
+                    snackbarHostState.showSnackbar("Could not use that image")
+                }
+            }
         }
     }
 
@@ -209,7 +290,14 @@ fun EditProfileScreen(
                                 .height(72.dp)
                                 .clip(RoundedCornerShape(16.dp))
                         ) {
-                            if (bannerUrl.isNotBlank()) {
+                            if (bannerData.isNotBlank()) {
+                                AnifamAsyncImage(
+                                    data = decodeProfileImage(bannerData),
+                                    contentDescription = "Banner preview",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else if (bannerUrl.isNotBlank()) {
                                 AnifamAsyncImage(
                                     url = bannerUrl,
                                     contentDescription = "Banner preview",
@@ -230,7 +318,8 @@ fun EditProfileScreen(
                                 name = displayName.ifBlank { "Anime Fan" },
                                 photoUrl = photoUrl.ifBlank { null },
                                 accent = accent.solid,
-                                size = 52
+                                size = 52,
+                                photoData = decodeProfileImage(photoData)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
@@ -294,37 +383,117 @@ fun EditProfileScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Profile photo (image URL)",
+                            text = "Profile photo",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        OutlinedButton(
+                            onClick = {
+                                photoPicker.launch(
+                                    PickVisualMediaRequest(
+                                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                                    )
+                                )
+                            },
+                            enabled = !processingImage,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("edit_profile_photo_gallery_button")
+                        ) {
+                            if (processingImage) {
+                                CircularProgressIndicator(
+                                    color = AnifamCyan,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Processing…")
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.PhotoLibrary,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Choose photo from gallery")
+                            }
+                        }
+                        if (photoData.isNotBlank()) {
+                            Text(
+                                text = "Gallery photo selected — it is stored compressed on your profile.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         OutlinedTextField(
                             value = photoUrl,
-                            onValueChange = { photoUrl = it },
-                            label = { Text("Photo URL") },
+                            onValueChange = { photoUrl = it; if (it.isNotBlank()) photoData = "" },
+                            label = { Text("…or photo URL") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        if (photoUrl.isNotBlank()) {
-                            TextButton(onClick = { photoUrl = "" }) {
-                                Text("Use initial avatar instead")
+                        if (photoUrl.isNotBlank() || photoData.isNotBlank()) {
+                            TextButton(
+                                onClick = { photoUrl = ""; photoData = "" },
+                                modifier = Modifier.testTag("edit_profile_photo_remove_button")
+                            ) {
+                                Text("Remove photo (use initial avatar)")
                             }
                         }
                     }
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Banner (image URL, optional)",
+                            text = "Banner (optional)",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        OutlinedButton(
+                            onClick = {
+                                bannerPicker.launch(
+                                    PickVisualMediaRequest(
+                                        ActivityResultContracts.PickVisualMedia.ImageOnly
+                                    )
+                                )
+                            },
+                            enabled = !processingImage,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("edit_profile_banner_gallery_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PhotoLibrary,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Choose banner from gallery")
+                        }
+                        if (bannerData.isNotBlank()) {
+                            Text(
+                                text = "Gallery banner selected — it is stored compressed on your profile.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         OutlinedTextField(
                             value = bannerUrl,
-                            onValueChange = { bannerUrl = it },
-                            label = { Text("Banner URL") },
+                            onValueChange = { bannerUrl = it; if (it.isNotBlank()) bannerData = "" },
+                            label = { Text("…or banner URL") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        if (bannerUrl.isNotBlank() || bannerData.isNotBlank()) {
+                            TextButton(
+                                onClick = { bannerUrl = ""; bannerData = "" },
+                                modifier = Modifier.testTag("edit_profile_banner_remove_button")
+                            ) {
+                                Text("Remove banner")
+                            }
+                        }
                         Text(
                             text = "Leave the banner blank to use your accent gradient below.",
                             style = MaterialTheme.typography.labelSmall,
@@ -396,12 +565,14 @@ fun EditProfileScreen(
                                 bio = bio,
                                 photoUrl = photoUrl,
                                 bannerUrl = bannerUrl,
-                                accentKey = accentKey
+                                accentKey = accentKey,
+                                photoData = photoData,
+                                bannerData = bannerData
                             ) { success ->
                                 if (success) onBack()
                             }
                         },
-                        enabled = !saving && displayName.isNotBlank(),
+                        enabled = !saving && !processingImage && displayName.isNotBlank(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AnifamCyan,
                             contentColor = Color(0xFF04131B)

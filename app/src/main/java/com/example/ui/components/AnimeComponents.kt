@@ -162,6 +162,56 @@ fun AnifamAsyncImage(
     }
 }
 
+/**
+ * In-memory image variant (1.4.4): renders raw image bytes — used for
+ * gallery-picked profile photos/banners stored Base64-encoded on the
+ * profile doc and decoded via [decodeProfileImage]. Null/empty bytes
+ * render the same placeholder as a blank URL.
+ */
+@Composable
+fun AnifamAsyncImage(
+    data: ByteArray?,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop
+) {
+    if (data == null || data.isEmpty()) {
+        Box(
+            modifier = modifier.background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.surfaceVariant,
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
+                )
+            ),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.img_empty_library),
+                contentDescription = contentDescription,
+                contentScale = contentScale,
+                alpha = 0.35f,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    } else {
+        val context = LocalContext.current
+        val request = remember(data) {
+            ImageRequest.Builder(context)
+                .data(data)
+                .crossfade(true)
+                .build()
+        }
+        AsyncImage(
+            model = request,
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+            modifier = modifier
+        )
+    }
+}
+
 @Composable
 fun SectionHeader(
     title: String,

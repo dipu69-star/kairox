@@ -66,6 +66,7 @@ import com.example.data.model.UiState
 import com.example.data.remote.signOut
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamErrorState
+import com.example.ui.components.decodeProfileImage
 import com.example.ui.theme.AnifamCyan
 import com.example.ui.theme.profileAccent
 import com.example.ui.theme.AnifamRose
@@ -172,7 +173,14 @@ fun ProfileScreen(
                                         .fillMaxWidth()
                                         .height(92.dp)
                                 ) {
-                                    if (isSignedIn && !profile?.bannerUrl.isNullOrBlank()) {
+                                    if (isSignedIn && !profile?.bannerData.isNullOrBlank()) {
+                                        AnifamAsyncImage(
+                                            data = decodeProfileImage(profile?.bannerData),
+                                            contentDescription = "Profile banner",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    } else if (isSignedIn && !profile?.bannerUrl.isNullOrBlank()) {
                                         AnifamAsyncImage(
                                             url = profile?.bannerUrl.orEmpty(),
                                             contentDescription = "Profile banner",
@@ -213,7 +221,12 @@ fun ProfileScreen(
                                         name = displayName,
                                         photoUrl = if (isSignedIn) profile?.photoUrl else null,
                                         accent = accent.solid,
-                                        size = 68
+                                        size = 68,
+                                        photoData = if (isSignedIn) {
+                                            decodeProfileImage(profile?.photoData)
+                                        } else {
+                                            null
+                                        }
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
@@ -416,9 +429,19 @@ fun ProfileAvatar(
     name: String,
     photoUrl: String?,
     accent: androidx.compose.ui.graphics.Color,
-    size: Int
+    size: Int,
+    photoData: ByteArray? = null
 ) {
-    if (!photoUrl.isNullOrBlank()) {
+    if (photoData != null && photoData.isNotEmpty()) {
+        AnifamAsyncImage(
+            data = photoData,
+            contentDescription = "User avatar",
+            modifier = Modifier
+                .size(size.dp)
+                .clip(CircleShape),
+            contentScale = ContentScale.Crop
+        )
+    } else if (!photoUrl.isNullOrBlank()) {
         AnifamAsyncImage(
             url = photoUrl,
             contentDescription = "User avatar",

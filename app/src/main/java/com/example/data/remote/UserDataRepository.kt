@@ -140,11 +140,14 @@ class UserDataRepository(
     }
 
     /**
-     * Profile customization save (1.4.2). Writes ONLY the fields the rules
-     * v5+ profile-update branch allows (displayName, photoUrl, bio,
-     * bannerUrl, accentKey, updatedAt) as a field update — createdAt,
-     * userId and role are never rewritten. Blank photoUrl/bannerUrl are
-     * written as empty strings, which is how "clear" is represented.
+     * Profile customization save (1.4.2, gallery data added 1.4.4). Writes
+     * ONLY the fields the rules profile-update branch allows
+     * (displayName, photoUrl, bio, bannerUrl, accentKey, photoData,
+     * bannerData, updatedAt) as a field update — createdAt, userId and
+     * role are never rewritten. Blank photoUrl/bannerUrl are written as
+     * empty strings; a blank photoData/bannerData DELETES the field,
+     * which is how "remove gallery photo/banner" is represented (both
+     * keys are in the rules' allowed update set).
      */
     suspend fun updateProfileDetails(
         userId: String,
@@ -152,7 +155,9 @@ class UserDataRepository(
         bio: String,
         photoUrl: String,
         bannerUrl: String,
-        accentKey: String
+        accentKey: String,
+        photoData: String = "",
+        bannerData: String = ""
     ): Result<Unit> {
         val cleanName = displayName.trim().take(80)
         require(cleanName.isNotEmpty()) { "Display name cannot be empty" }
@@ -160,17 +165,26 @@ class UserDataRepository(
         return try {
             val uid = requireUserId()
             check(uid == userId) { "Signed-in user mismatch" }
+            val updates = buildMap<String, Any> {
+                put("displayName", cleanName)
+                put("bio", bio.trim().take(300))
+                put("photoUrl", photoUrl.trim().take(1000))
+                put("bannerUrl", bannerUrl.trim().take(1000))
+                put("accentKey", accentKey.take(24))
+                if (photoData.isBlank()) {
+                    put("photoData", FieldValue.delete())
+                } else {
+                    put("photoData", photoData)
+                }
+                if (bannerData.isBlank()) {
+                    put("bannerData", FieldValue.delete())
+                } else {
+                    put("bannerData", bannerData)
+                }
+                put("updatedAt", FieldValue.serverTimestamp())
+            }
             db.collection("users").document(uid)
-                .update(
-                    mapOf(
-                        "displayName" to cleanName,
-                        "bio" to bio.trim().take(300),
-                        "photoUrl" to photoUrl.trim().take(1000),
-                        "bannerUrl" to bannerUrl.trim().take(1000),
-                        "accentKey" to accentKey.take(24),
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                )
+                .update(updates)
                 .await()
             Result.success(Unit)
         } catch (e: CancellationException) {

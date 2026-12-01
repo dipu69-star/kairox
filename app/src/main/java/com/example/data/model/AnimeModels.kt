@@ -170,6 +170,14 @@ data class UserProfile(
     val bio: String = "",
     val bannerUrl: String = "",
     val accentKey: String = "",
+    // Gallery-picked profile images (1.4.4, rules v8): Base64 JPEG stored
+    // on the profile doc itself (no Firebase Storage in this project).
+    // photoData is capped at 160000 chars and bannerData at 400000 chars
+    // by the rules; the picker encodes well under those caps. Display
+    // priority is data > URL > initial/accent fallback. These must NEVER
+    // be copied into Community authorPhotoUrl (capped at 1000 chars).
+    val photoData: String = "",
+    val bannerData: String = "",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
