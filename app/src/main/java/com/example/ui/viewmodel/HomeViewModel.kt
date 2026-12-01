@@ -27,6 +27,8 @@ import kotlinx.coroutines.launch
 data class HomeData(
     val featuredAnime: List<Anime> = emptyList(),
     val trendingAnime: List<Anime> = emptyList(),
+    // Top 10 chart: published anime ranked by popularityScore (existing field).
+    val top10Anime: List<Anime> = emptyList(),
     val popularAnime: List<Anime> = emptyList(),
     val recentlyAddedAnime: List<Anime> = emptyList(),
     val latestEpisodes: List<Episode> = emptyList(),
@@ -102,6 +104,9 @@ class HomeViewModel(
                     .ifEmpty { animeList.sortedByDescending { it.popularityScore }.take(5) }
                 val trending = animeList.filter { it.trending }
                     .ifEmpty { animeList.sortedByDescending { it.popularityScore }.take(12) }
+                val top10 = animeList
+                    .sortedByDescending { it.popularityScore }
+                    .take(10)
                 val popular = animeList.filter { it.popular }
                     .ifEmpty { animeList.sortedByDescending { it.rating }.take(12) }
                 val recentlyAdded = animeList
@@ -143,6 +148,7 @@ class HomeViewModel(
                     HomeData(
                         featuredAnime = featured,
                         trendingAnime = trending,
+                        top10Anime = top10,
                         popularAnime = popular,
                         recentlyAddedAnime = recentlyAdded,
                         latestEpisodes = latestEpisodes,

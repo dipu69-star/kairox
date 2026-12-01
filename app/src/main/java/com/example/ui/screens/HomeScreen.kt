@@ -329,6 +329,16 @@ private fun HomeContent(
             }
         }
 
+        if (data.top10Anime.isNotEmpty()) {
+            item {
+                RankedPosterRail(
+                    title = "Top 10",
+                    animeList = data.top10Anime,
+                    onAnimeClick = onAnimeClick
+                )
+            }
+        }
+
         if (data.latestEpisodes.isNotEmpty()) {
             item {
                 LatestEpisodesRail(
