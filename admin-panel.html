@@ -368,6 +368,7 @@
           <button type="button" data-section="episodes"><span class="nav-name">Episodes</span><span class="count" data-count="episodes">0</span></button>
           <button type="button" data-section="subtitles"><span class="nav-name">Subtitles</span><span class="count" data-count="subtitles">0</span></button>
           <button type="button" data-section="assets"><span class="nav-name">Video Assets</span><span class="count" data-count="assets">0</span></button>
+          <button type="button" data-section="appupdate"><span class="nav-name">App Update</span></button>
         </nav>
         <div class="side-foot">
           <button id="btn-refresh" class="btn btn-ghost" type="button">Reload data</button>
@@ -980,6 +981,40 @@
           <div class="list" id="va-list"></div>
         </section>
 
+        <section id="section-appupdate" class="section hidden">
+          <div class="section-head">
+            <h2>App Update</h2>
+            <p>Announce a new app version. Users on an older version see the update message inside the app and download it there. Works from KaiRox 1.2 onwards.</p>
+          </div>
+          <div class="card">
+            <div class="form-grid">
+              <div class="field">
+                <label for="au-versionCode">Latest version code *</label>
+                <input id="au-versionCode" type="number" min="1" step="1" placeholder="e.g. 3" />
+              </div>
+              <div class="field">
+                <label for="au-versionName">Latest version name</label>
+                <input id="au-versionName" type="text" placeholder="e.g. 1.2" />
+              </div>
+              <div class="field full">
+                <label for="au-apkUrl">APK download URL *</label>
+                <input id="au-apkUrl" type="url" placeholder="https://github.com/.../KaiRox.apk" />
+              </div>
+              <div class="field full">
+                <label for="au-notes">Update notes (shown to users)</label>
+                <textarea id="au-notes" rows="3" placeholder="What's new in this version…"></textarea>
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" id="au-force" /> Force update (users cannot skip it)</label>
+            <div class="form-actions">
+              <button type="button" class="btn primary" id="au-save">Save announcement</button>
+              <button type="button" class="btn danger hidden" id="au-clear">Clear announcement</button>
+            </div>
+            <p class="muted" id="au-status">Loading current announcement…</p>
+            <p class="muted">Version codes: KaiRox 1.0 = 1, 1.1 = 2, 1.2 = 3. Announce a code HIGHER than the version users already have. To stop announcing, clear it.</p>
+          </div>
+        </section>
+
       </main>
     </div>
 
@@ -1350,7 +1385,70 @@
         renderEpisodes(); renderSubtitles(); renderAssets();
         updateCounts();
         if (typeof quOnData === "function") quOnData();
+        if (typeof loadAppUpdate === "function") loadAppUpdate();
       }
+
+      /* ---------------- app update announcement ---------------- */
+      let auDoc = null;
+      async function loadAppUpdate() {
+        const status = $("au-status");
+        try {
+          const snap = await db.collection("appSettings").doc("mobile").get();
+          auDoc = snap.exists ? (snap.data() || {}) : {};
+          setV("au-versionCode", auDoc.latestVersionCode || "");
+          setV("au-versionName", auDoc.latestVersionName || "");
+          setV("au-apkUrl", auDoc.updateApkUrl || "");
+          setV("au-notes", auDoc.updateNotes || "");
+          $("au-force").checked = auDoc.forceUpdate === true;
+          const has = !!auDoc.latestVersionCode;
+          $("au-clear").classList.toggle("hidden", !has);
+          status.textContent = has
+            ? `Announcing version ${auDoc.latestVersionName || ""} (code ${auDoc.latestVersionCode}) — users on older versions see the update inside the app.`
+            : "No update is being announced right now.";
+        } catch (err) {
+          status.textContent = "Could not load the current announcement: " + humanError(err);
+        }
+      }
+      $("au-save").addEventListener("click", async () => {
+        const vc = parseInt(val("au-versionCode"), 10);
+        const url = trimmed("au-apkUrl");
+        if (!Number.isInteger(vc) || vc < 1) { toast("Enter the latest version code (a number).", true); return; }
+        if (!/^https:\/\//i.test(url)) { toast("Enter the APK download URL (https://…).", true); return; }
+        const btn = $("au-save"); btn.disabled = true;
+        try {
+          const base = auDoc || {};
+          const payload = Object.assign({}, base, {
+            maintenanceMode: base.maintenanceMode === true,
+            latestVersionCode: vc,
+            latestVersionName: trimmed("au-versionName"),
+            updateApkUrl: url,
+            updateNotes: trimmed("au-notes"),
+            forceUpdate: $("au-force").checked,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+          await db.collection("appSettings").doc("mobile").set(payload);
+          auDoc = payload;
+          $("au-clear").classList.remove("hidden");
+          $("au-status").textContent = `Announcing version ${payload.latestVersionName || ""} (code ${vc}) — users on older versions see the update inside the app.`;
+          toast("Update announcement saved.");
+        } catch (err) { toast(humanError(err), true); }
+        btn.disabled = false;
+      });
+      $("au-clear").addEventListener("click", async () => {
+        if (!confirm("Stop announcing the update? Users will no longer see the update message.")) return;
+        try {
+          const base = auDoc || {};
+          const payload = Object.assign({}, base, { maintenanceMode: base.maintenanceMode === true, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+          delete payload.latestVersionCode; delete payload.latestVersionName; delete payload.updateApkUrl; delete payload.updateNotes; delete payload.forceUpdate;
+          await db.collection("appSettings").doc("mobile").set(payload);
+          auDoc = payload;
+          ["au-versionCode", "au-versionName", "au-apkUrl", "au-notes"].forEach((id) => { $(id).value = ""; });
+          $("au-force").checked = false;
+          $("au-clear").classList.add("hidden");
+          $("au-status").textContent = "No update is being announced right now.";
+          toast("Announcement cleared.");
+        } catch (err) { toast(humanError(err), true); }
+      });
 
       /* ---------------- navigation ---------------- */
       $("main-nav").addEventListener("click", (e) => {
