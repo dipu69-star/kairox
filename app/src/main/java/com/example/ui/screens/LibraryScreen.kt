@@ -27,7 +27,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,6 +49,9 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,12 +59,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.model.Episode
+import com.example.data.model.Genre
 import com.example.data.model.UiState
+import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.AnimePosterCard
@@ -263,6 +273,87 @@ fun AnimeLibraryScreen(
     }
 }
 
+/** Parses a panel-provided hex colour ("#RRGGBB" / "RRGGBB" / "#AARRGGBB"); null when unusable. */
+private fun parseGenreAccentColor(raw: String): Color? {
+    val hex = raw.trim().removePrefix("#")
+    if (hex.length != 6 && hex.length != 8) return null
+    val value = hex.toLongOrNull(16) ?: return null
+    return if (hex.length == 6) Color(0xFF000000L or value) else Color(value)
+}
+
+private val genreFallbackPalette = listOf(
+    Color(0xFF0E7490), Color(0xFF6D28D9), Color(0xFF9D2449), Color(0xFF166534),
+    Color(0xFF9A3412), Color(0xFF1D4ED8), Color(0xFF7C2D12), Color(0xFF155E75)
+)
+
+private fun genreFallbackColor(genre: Genre): Color =
+    parseGenreAccentColor(genre.accentColor)
+        ?: genreFallbackPalette[(genre.name.hashCode().mod(genreFallbackPalette.size) + genreFallbackPalette.size) % genreFallbackPalette.size]
+
+@Composable
+private fun GenreCard(
+    genre: Genre,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(110.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable { onClick() }
+            .testTag("genre_card_${genre.id}"),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (genre.imageUrl.isNotBlank()) {
+                AnifamAsyncImage(
+                    url = genre.imageUrl,
+                    contentDescription = "${genre.name} artwork",
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(genreFallbackColor(genre))
+                )
+                Text(
+                    text = genre.name.trim().firstOrNull()?.uppercase() ?: "",
+                    fontSize = 120.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White.copy(alpha = 0.16f),
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 4.dp)
+                )
+            }
+            // Bottom scrim so the name stays readable over artwork.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color(0xCC070B14))
+                        )
+                    )
+            )
+            Text(
+                text = genre.name,
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(14.dp)
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GenresScreen(
@@ -277,6 +368,13 @@ fun GenresScreen(
         WindowWidthSizeClass.Medium -> 3
         else -> 2
     }
+    var searchVisible by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    val visibleGenres = remember(state.genres, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isBlank()) state.genres
+        else state.genres.filter { it.name.contains(q, ignoreCase = true) }
+    }
 
     Scaffold(
         topBar = {
@@ -287,77 +385,80 @@ fun GenresScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            searchVisible = !searchVisible
+                            if (!searchVisible) searchQuery = ""
+                        },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("genres_search_toggle")
+                    ) {
+                        Icon(
+                            imageVector = if (searchVisible) Icons.Filled.Close else Icons.Filled.Search,
+                            contentDescription = if (searchVisible) "Close genre search" else "Search genres"
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { padding ->
-        if (state.genres.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center
-            ) {
-                AnifamEmptyState(
-                    title = "No Active Genres",
-                    subtitle = "Genres configured in the KaiRox Admin Dashboard will appear here.",
-                    actionLabel = "Refresh",
-                    onActionClick = viewModel::loadInitialPage
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            if (searchVisible) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Filter genres by name") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .testTag("genres_search_field")
                 )
             }
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
-                contentPadding = PaddingValues(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-            ) {
-                items(state.genres, key = { it.id }) { genre ->
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(110.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .clickable { onGenreClick(genre.id) }
-                            .testTag("genre_card_${genre.id}"),
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            when {
+                state.genres.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(
-                                            MaterialTheme.colorScheme.surfaceVariant,
-                                            MaterialTheme.colorScheme.surfaceContainerHigh
-                                        )
-                                    )
-                                )
-                                .padding(16.dp)
-                        ) {
-                            Column(modifier = Modifier.align(Alignment.BottomStart)) {
-                                Text(
-                                    text = genre.name,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = AnifamCyan,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (genre.description.isNotBlank()) {
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(
-                                        text = genre.description,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
+                        AnifamEmptyState(
+                            title = "No Active Genres",
+                            subtitle = "Genres configured in the KaiRox Admin Dashboard will appear here.",
+                            actionLabel = "Refresh",
+                            onActionClick = viewModel::loadInitialPage
+                        )
+                    }
+                }
+
+                visibleGenres.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AnifamEmptyState(
+                            title = "No Matching Genres",
+                            subtitle = "No genre name matches \"$searchQuery\"."
+                        )
+                    }
+                }
+
+                else -> {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(columns),
+                        contentPadding = PaddingValues(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(visibleGenres, key = { it.id }) { genre ->
+                            GenreCard(genre = genre, onClick = { onGenreClick(genre.id) })
                         }
                     }
                 }
