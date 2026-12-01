@@ -25,6 +25,10 @@
         --ok: #3fb97f;
         --danger: #ff6b6b;
         --radius: 10px;
+        --card-pad: 1.25rem;
+        --card-radius: 14px;
+        --item-radius: 12px;
+        --focus-ring: rgba(229,72,77,.55);
         --font: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
         --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
       }
@@ -163,7 +167,7 @@
         text-align: left; min-height: 2.75rem;
       }
       .nav button:hover { color: var(--text); background: #1a1f2b; }
-      .nav button.active { color: var(--text); background: #232939; border-color: var(--line); }
+      .nav button.active { color: var(--text); background: #232939; border-color: var(--line); box-shadow: inset 3px 0 0 var(--accent); }
       .nav button.active .nav-name::before {
         content: ""; display: inline-block; width: .45rem; height: .45rem; border-radius: 50%;
         background: var(--accent); margin-right: .55rem; vertical-align: middle;
@@ -182,7 +186,7 @@
 
       .card {
         background: var(--bg-card); border: 1px solid var(--line-soft);
-        border-radius: 14px; padding: 1.25rem; margin-bottom: 1.5rem;
+        border-radius: var(--card-radius); padding: var(--card-pad); margin-bottom: 1.5rem;
       }
       .card h3 { margin: 0 0 1rem; font-size: 1.02rem; font-weight: 700; }
       .card h3 .editing-tag { color: var(--gold); font-size: .82rem; font-weight: 600; }
@@ -199,7 +203,7 @@
       .item {
         display: flex; gap: 1rem; align-items: flex-start;
         background: var(--bg-raise); border: 1px solid var(--line-soft);
-        border-radius: 12px; padding: .9rem 1rem;
+        border-radius: var(--item-radius); padding: .9rem 1rem;
       }
       .item .thumb {
         width: 3.4rem; height: 4.6rem; object-fit: cover; border-radius: 8px; flex: none;
@@ -250,34 +254,67 @@
       .modal p { margin: 0 0 1.2rem; color: var(--text-dim); font-size: .92rem; overflow-wrap: anywhere; }
       .modal .row { display: flex; gap: .6rem; justify-content: flex-end; flex-wrap: wrap; }
 
+      /* ---------- UI polish: focus, tables, hamburger ---------- */
+      .btn:focus-visible, .chip:focus-visible, .nav button:focus-visible,
+      .seg button:focus-visible, .step-chip:focus-visible, .auth-tab:focus-visible,
+      .nav-toggle:focus-visible {
+        outline: 2px solid var(--focus-ring); outline-offset: 2px;
+      }
+      .item-actions input:focus, .item-actions select:focus {
+        outline: 2px solid rgba(229,72,77,.45); outline-offset: 0; border-color: var(--accent);
+      }
+      .period-table th, .preview-ep th {
+        position: sticky; top: 0; background: var(--bg-card); z-index: 1;
+      }
+      .period-table tr:hover td, .preview-ep tr:hover td { background: rgba(255,255,255,.03); }
+      .table-scroll { overflow: auto; max-width: 100%; max-height: 24rem; }
+      .nav-toggle {
+        display: none; align-items: center; justify-content: center;
+        width: 2.5rem; height: 2.5rem; border-radius: 8px; flex: none;
+        background: var(--bg-input); border: 1px solid var(--line); color: var(--text);
+      }
+      .nav-toggle svg { width: 1.25rem; height: 1.25rem; }
+
       /* ---------- responsive ---------- */
       @media (max-width: 56rem) {
         .panel { grid-template-columns: 1fr; }
         .sidebar {
           position: static; height: auto; border-right: none;
-          border-bottom: 1px solid var(--line-soft); padding: 1rem;
+          border-bottom: 1px solid var(--line-soft); padding: .8rem 1rem;
+          flex-direction: row; flex-wrap: wrap; align-items: center; gap: .6rem;
         }
-        .nav { flex-direction: row; flex-wrap: wrap; }
-        .nav button { flex: 1 1 8.5rem; }
-        .side-foot { margin-top: 0; flex-direction: row; align-items: center; }
+        .sidebar > div:first-child { flex: 1 1 auto; min-width: 0; }
+        .nav-toggle { display: inline-flex; }
+        .sidebar .nav, .sidebar .side-foot { display: none; flex-basis: 100%; }
+        .sidebar.nav-open .nav { display: flex; flex-direction: column; }
+        .sidebar.nav-open .side-foot { display: flex; flex-direction: row; align-items: center; margin-top: 0; }
         .side-foot .btn { flex: 1; }
+        .stat-grid { grid-template-columns: repeat(2, 1fr); }
         .form-grid { grid-template-columns: 1fr; }
         .form-grid .span-2 { grid-column: span 1; }
         .item { flex-wrap: wrap; }
         .item-actions { flex-direction: row; width: 100%; }
         .item-actions .btn { flex: 1; }
       }
+      @media (max-width: 22rem) {
+        .stat-grid { grid-template-columns: 1fr; }
+      }
+      @media (pointer: coarse) {
+        .btn-small, .chip { min-height: 2.5rem; }
+        .nav button { min-height: 2.75rem; }
+        .seg button, .step-chip { min-height: 2.5rem; }
+      }
     
       /* ---------- Panel 2.0: Quick Upload ---------- */
       .stepper { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 1rem; }
-      .step-chip { flex: 1 1 auto; min-width: 6rem; padding: .55rem .5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text-dim); font: inherit; font-size: .82rem; cursor: pointer; text-align: center; }
+      .step-chip { flex: 1 1 auto; min-width: 6rem; min-height: 2.5rem; padding: .55rem .5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text-dim); font: inherit; font-size: .82rem; cursor: pointer; text-align: center; }
       .step-chip b { color: var(--text); }
       .step-chip.active { border-color: var(--accent); color: var(--text); background: var(--bg-raise); }
       .step-chip.done { border-color: rgba(63,185,127,.45); }
       .qu-nav { display: flex; gap: .6rem; margin-top: 1rem; flex-wrap: wrap; }
       .qu-nav .btn { flex: 1 1 9rem; padding: .8rem; font-size: 1rem; }
       .seg { display: flex; gap: .5rem; margin-bottom: .9rem; }
-      .seg button { flex: 1; padding: .6rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-card); color: var(--text-dim); font: inherit; cursor: pointer; }
+      .seg button { flex: 1; min-height: 2.5rem; padding: .6rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-card); color: var(--text-dim); font: inherit; cursor: pointer; }
       .seg button.active { border-color: var(--accent); color: var(--text); background: var(--bg-raise); }
       .seg button:disabled { opacity: .45; cursor: not-allowed; }
       .ep-rows { display: flex; flex-direction: column; gap: .7rem; }
@@ -315,7 +352,7 @@
       .nav button .nav-left { display: flex; align-items: center; gap: .55rem; min-width: 0; }
       .nav button .nav-ico { width: 1.05rem; height: 1.05rem; flex: none; opacity: .85; }
       .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .8rem; margin-bottom: 1.5rem; }
-      .stat-card { background: var(--bg-card); border: 1px solid var(--line-soft); border-radius: 12px; padding: 1rem; }
+      .stat-card { background: var(--bg-card); border: 1px solid var(--line-soft); border-radius: var(--item-radius); padding: 1rem; }
       .stat-card .num { font-size: 1.65rem; font-weight: 800; line-height: 1.15; }
       .stat-card .lbl { color: var(--text-dim); font-size: .8rem; font-weight: 600; margin-top: .15rem; }
       .stat-card .sub { color: var(--text-faint); font-size: .75rem; margin-top: .1rem; }
@@ -381,7 +418,7 @@
       .list-item {
         display: flex; justify-content: space-between; align-items: center; gap: 1rem;
         background: var(--bg-raise); border: 1px solid var(--line-soft);
-        border-radius: 12px; padding: .8rem 1rem; flex-wrap: wrap;
+        border-radius: var(--item-radius); padding: .8rem 1rem; flex-wrap: wrap;
       }
       .item-actions input[type="number"], .item-actions input[type="text"], .item-actions select {
         background: var(--bg-input); border: 1px solid var(--line); color: var(--text);
@@ -441,6 +478,7 @@
           <div class="brand"><span class="mark">Kai<em>Rox</em></span><span class="tag">Admin 2.0</span></div>
           <p class="side-user"><strong id="user-email">—</strong><span id="user-uid"></span> <span id="user-role" class="badge hot hidden">Moderator</span></p>
         </div>
+        <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
                 <nav class="nav" id="main-nav" aria-label="Catalog sections">
           <button type="button" data-section="dashboard" class="active"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="nav-name">Dashboard</span></span></button>
           <button type="button" data-section="quick"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span class="nav-name">Quick Upload</span></span></button>
@@ -569,7 +607,7 @@
                     <label for="qu-posterUrl">Poster URL</label>
                     <input id="qu-posterUrl" type="url" maxlength="1000" placeholder="https://…" />
                     <div class="up-ctrl">
-                      <img id="qu-poster-prev" class="img-prev" alt="" />
+                      <img id="qu-poster-prev" class="img-prev" alt="" decoding="async" />
                       <input id="qu-poster-file" class="qu-file" type="file" accept="image/*" />
                     </div>
                     <div class="up-ctrl hidden" id="qu-poster-ctrl">
@@ -585,7 +623,7 @@
                     <label for="qu-bannerUrl">Banner URL</label>
                     <input id="qu-bannerUrl" type="url" maxlength="1000" placeholder="https://…" />
                     <div class="up-ctrl">
-                      <img id="qu-banner-prev" class="img-prev banner" alt="" />
+                      <img id="qu-banner-prev" class="img-prev banner" alt="" decoding="async" />
                       <input id="qu-banner-file" class="qu-file" type="file" accept="image/*" />
                     </div>
                     <div class="up-ctrl hidden" id="qu-banner-ctrl">
@@ -820,8 +858,8 @@
                 </div>
                 <div class="field span-2">
                   <span class="hint" style="display:block;margin-bottom:.4rem">Live preview — the poster (left) and banner (right) update as you type the URLs above.</span>
-                  <img id="an-poster-prev" class="img-prev hidden" alt="Poster preview" onerror="this.classList.add('hidden')" />
-                  <img id="an-banner-prev" class="img-prev banner hidden" alt="Banner preview" onerror="this.classList.add('hidden')" />
+                  <img id="an-poster-prev" class="img-prev hidden" alt="Poster preview" decoding="async" onerror="this.classList.add('hidden')" />
+                  <img id="an-banner-prev" class="img-prev banner hidden" alt="Banner preview" decoding="async" onerror="this.classList.add('hidden')" />
                 </div>
                 <div class="field">
                   <label for="an-releaseYear">Release year (1900–2100)</label>
@@ -952,7 +990,12 @@
           <button type="button" class="chip" data-anfilter="archived">Archived</button>
           <button type="button" class="chip" data-anfilter="featured">Featured</button>
         </div>
-          <div class="list" id="an-list"></div>
+          <div class="list" id="an-list"><div class="skel skel-line"></div><div class="skel skel-line"></div><div class="skel skel-line" style="width:75%"></div></div>
+          <div class="pager">
+            <button type="button" class="btn btn-small" id="an-prev">← Prev</button>
+            <span class="info" id="an-page-info"></span>
+            <button type="button" class="btn btn-small" id="an-next">Next →</button>
+          </div>
         </section>
 
         <!-- ============ GENRES ============ -->
@@ -1001,7 +1044,7 @@
               </div>
             </form>
           </div>
-          <div class="list" id="ge-list"></div>
+          <div class="list" id="ge-list"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
         </section>
 
         <!-- ============ SEASONS ============ -->
@@ -1044,7 +1087,7 @@
           <div class="toolbar">
             <select id="se-filter-anime" aria-label="Filter seasons by anime"></select>
           </div>
-          <div class="list" id="se-list"></div>
+          <div class="list" id="se-list"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
         </section>
 
         <!-- ============ EPISODES ============ -->
@@ -1091,7 +1134,7 @@
                   <input id="ep-thumbnailUrl" type="url" maxlength="1000" placeholder="https://…" />
                 </div>
                 <div class="field span-2">
-                  <img id="ep-thumb-prev" class="img-prev thumb16 hidden" alt="Episode thumbnail preview" onerror="this.classList.add('hidden')" />
+                  <img id="ep-thumb-prev" class="img-prev thumb16 hidden" alt="Episode thumbnail preview" decoding="async" onerror="this.classList.add('hidden')" />
                 </div>
                 <div class="field span-2">
                   <label for="ep-synopsis">Synopsis</label>
@@ -1129,7 +1172,12 @@
             <select id="ep-filter-anime" aria-label="Filter episodes by anime"></select>
             <input id="ep-search" class="search-input" type="search" placeholder="Search episodes by title or number…" aria-label="Search episodes" />
           </div>
-          <div class="list" id="ep-list"></div>
+          <div class="list" id="ep-list"><div class="skel skel-line"></div><div class="skel skel-line"></div><div class="skel skel-line" style="width:75%"></div></div>
+          <div class="pager">
+            <button type="button" class="btn btn-small" id="ep-prev">← Prev</button>
+            <span class="info" id="ep-page-info"></span>
+            <button type="button" class="btn btn-small" id="ep-next">Next →</button>
+          </div>
         </section>
 
         <!-- ============ SUBTITLES ============ -->
@@ -1176,7 +1224,7 @@
           <div class="toolbar">
             <select id="su-filter-episode" aria-label="Filter subtitles by episode"></select>
           </div>
-          <div class="list" id="su-list"></div>
+          <div class="list" id="su-list"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
         <div class="card">
           <h3>Missing subtitles</h3>
           <p class="hint" style="margin-top:0">Find episodes that have no active subtitle track, using the episodes and subtitles already loaded in this panel.</p>
@@ -1249,7 +1297,7 @@
             <option value="error">Error</option>
           </select>
         </div>
-          <div class="list" id="va-list"></div>
+          <div class="list" id="va-list"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
         </section>
 
         <section id="section-appupdate" class="section hidden">
@@ -1309,7 +1357,12 @@
             <h3 style="margin-top:0">Registered users</h3>
             <p class="muted" style="margin-top:0">Panel badges — not yet shown in the app. Badges are computed from real activity loaded by this panel.</p>
             <p class="muted" id="st-badges-status" style="margin-top:0"></p>
-            <div class="list" id="st-userlist"></div>
+            <div class="list" id="st-userlist"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
+            <div class="pager">
+              <button type="button" class="btn btn-small" id="st-prev">← Prev</button>
+              <span class="info" id="st-page-info"></span>
+              <button type="button" class="btn btn-small" id="st-next">Next →</button>
+            </div>
           </div>
         </section>
 
@@ -1390,16 +1443,16 @@
             <p class="hint" id="cm-lb-note" style="margin-top:0">Open this tab to compute the leaderboard from the loaded community data.</p>
             <div class="card">
               <h3 style="margin-top:0">Top posters</h3>
-              <div class="list" id="cm-lb-posters"></div>
+              <div class="list" id="cm-lb-posters"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
             </div>
             <div class="card">
               <h3 style="margin-top:0">Most upvoted authors</h3>
-              <div class="list" id="cm-lb-upvoted"></div>
+              <div class="list" id="cm-lb-upvoted"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
             </div>
             <div class="card">
               <h3 style="margin-top:0">Most active commenters</h3>
               <p class="hint" id="cm-lb-comments-note" style="margin-top:0"></p>
-              <div class="list" id="cm-lb-commenters"></div>
+              <div class="list" id="cm-lb-commenters"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
             </div>
             <div class="form-actions">
               <button type="button" class="btn" id="cm-lb-reload">Reload leaderboard</button>
@@ -1453,15 +1506,15 @@
           </div>
           <div class="card">
             <h3>Featured</h3>
-            <div class="list" id="dv-featured"></div>
+            <div class="list" id="dv-featured"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
           </div>
           <div class="card">
             <h3>Trending</h3>
-            <div class="list" id="dv-trending"></div>
+            <div class="list" id="dv-trending"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
           </div>
           <div class="card">
             <h3>Popular</h3>
-            <div class="list" id="dv-popular"></div>
+            <div class="list" id="dv-popular"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
           </div>
           <p class="hint">An anime with no flag set does not appear in these lists. To add one, tick its flag here (rows list every anime that has at least one flag) or use the Feature button / flags in the Anime section.</p>
         </section>
@@ -1556,6 +1609,11 @@
               </select>
             </div>
             <div class="list" id="sy-log"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
+            <div class="pager">
+              <button type="button" class="btn btn-small" id="sy-prev">← Prev</button>
+              <span class="info" id="sy-page-info"></span>
+              <button type="button" class="btn btn-small" id="sy-next">Next →</button>
+            </div>
             <div class="form-actions">
               <button type="button" class="btn" id="sy-log-reload">Reload log</button>
             </div>
@@ -1707,9 +1765,42 @@
         return t + " — Ep " + (e.episodeNumber ?? "?") + ": " + (e.title || "(untitled)");
       };
 
+      /* Lazy per-collection loading: a collection is fetched the first
+         time a section that needs it is opened (or the Dashboard needs
+         its counts), then cached until "Reload data" busts the flags. */
+      const collLoaded = { anime: false, genres: false, seasons: false, episodes: false, subtitles: false, assets: false };
+      const collLoading = {};
       async function loadCollection(key) {
-        const snap = await db.collection(collName[key]).get();
-        cache[key] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (collLoading[key]) return collLoading[key];
+        collLoading[key] = (async () => {
+          const snap = await db.collection(collName[key]).get();
+          cache[key] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          collLoaded[key] = true;
+        })();
+        try { await collLoading[key]; } finally { delete collLoading[key]; }
+      }
+      async function ensureCollections(keys) {
+        const missing = keys.filter((k) => !collLoaded[k]);
+        if (!missing.length) return;
+        await Promise.all(missing.map((k) =>
+          loadCollection(k).catch((e) => { errToast(e); })
+        ));
+        sortCache();
+        refreshAllUI();
+      }
+      /* Which cached collections each section needs before it can render. */
+      const SECTION_DEPS = {
+        quick: ["anime", "seasons", "episodes"],
+        anime: ["anime"],
+        genres: ["genres"],
+        seasons: ["anime", "seasons"],
+        episodes: ["anime", "seasons", "episodes"],
+        subtitles: ["anime", "episodes", "subtitles"],
+        assets: ["anime", "episodes", "assets"]
+      };
+      function ensureForSection(name) {
+        const deps = SECTION_DEPS[name];
+        if (deps) ensureCollections(deps);
       }
       async function loadAll() {
         await Promise.all(Object.keys(collName).map((k) =>
@@ -1787,8 +1878,26 @@
         </div>`;
       }
       function emptyBox(text) { return `<div class="empty">${esc(text)}</div>`; }
+      function skelHtml(n = 3) { return Array.from({ length: n }, () => '<div class="skel skel-line"></div>').join(""); }
+
+      /* ---------------- client-side pagination (25 rows per page) ---------------- */
+      const PAGE_SIZE = 25;
+      let anPage = 0, epPage = 0;
+      function paginate(rows, page) {
+        const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+        const p = Math.min(Math.max(0, page), pages - 1);
+        return { pages, page: p, slice: rows.slice(p * PAGE_SIZE, p * PAGE_SIZE + PAGE_SIZE) };
+      }
+      function renderPager(prefix, total, page, pages) {
+        const info = $(prefix + "-page-info");
+        if (info) info.textContent = total ? "Page " + (page + 1) + " of " + pages + " · " + total + " item(s)" : "No items";
+        const prev = $(prefix + "-prev"), next = $(prefix + "-next");
+        if (prev) prev.disabled = page <= 0;
+        if (next) next.disabled = page >= pages - 1;
+      }
 
       function renderAnime() {
+        if (!collLoaded.anime) { $("an-list").innerHTML = skelHtml(); renderPager("an", 0, 0, 1); return; }
         const q = trimmed("an-search").toLowerCase();
         const rows = cache.anime.filter((a) => {
           if (anFilter === "published" && !a.published) return false;
@@ -1800,8 +1909,10 @@
             String(a.japaneseTitle || "").toLowerCase().includes(q) ||
             String(a.slug || "").toLowerCase().includes(q);
         });
+        const pg = paginate(rows, anPage); anPage = pg.page;
+        renderPager("an", rows.length, pg.page, pg.pages);
         if (!rows.length) { $("an-list").innerHTML = emptyBox(cache.anime.length ? "No anime match your search or filter." : "No anime yet. Add the first one above."); return; }
-        $("an-list").innerHTML = rows.map((a) => {
+        $("an-list").innerHTML = pg.slice.map((a) => {
           const genres = Array.isArray(a.genreNames) ? a.genreNames.join(", ") : "";
           const meta = [
             a.releaseYear ? "Year " + a.releaseYear : "",
@@ -1814,7 +1925,7 @@
             fmtDate(a.createdAt) ? "Added " + fmtDate(a.createdAt) : ""
           ].filter(Boolean).join(" · ");
           return `<article class="item">
-            ${a.posterUrl ? `<img class="thumb" src="${esc(a.posterUrl)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+            ${a.posterUrl ? `<img class="thumb" src="${esc(a.posterUrl)}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />` : ""}
             <div class="item-body">
               <div class="item-title">${esc(a.title || "(untitled)")}</div>
               <div class="item-meta">${esc(meta)}</div>
@@ -1839,9 +1950,10 @@
       }
 
       function renderGenres() {
+        if (!collLoaded.genres) { $("ge-list").innerHTML = skelHtml(2); return; }
         if (!cache.genres.length) { $("ge-list").innerHTML = emptyBox("No genres yet. Add the first one above."); return; }
         $("ge-list").innerHTML = cache.genres.map((g) => `<article class="item">
-          ${g.imageUrl ? `<img class="thumb thumb-wide" src="${esc(g.imageUrl)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+          ${g.imageUrl ? `<img class="thumb thumb-wide" src="${esc(g.imageUrl)}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />` : ""}
           <div class="item-body">
             <div class="item-title">${esc(g.name || "(unnamed)")}</div>
             <div class="item-meta">${esc([g.slug ? "Slug: " + g.slug : "", g.sortOrder !== undefined && g.sortOrder !== null ? "Sort " + g.sortOrder : "", g.accentColor ? "Color " + g.accentColor : ""].filter(Boolean).join(" · "))}</div>
@@ -1853,6 +1965,7 @@
       }
 
       function renderSeasons() {
+        if (!collLoaded.seasons || !collLoaded.anime) { $("se-list").innerHTML = skelHtml(2); return; }
         const f = val("se-filter-anime");
         const rows = cache.seasons.filter((s) => !f || s.animeId === f);
         if (!rows.length) { $("se-list").innerHTML = emptyBox(cache.seasons.length ? "No seasons for this anime." : "No seasons yet. Add the first one above."); return; }
@@ -1867,6 +1980,7 @@
       }
 
       function renderEpisodes() {
+        if (!collLoaded.episodes || !collLoaded.anime) { $("ep-list").innerHTML = skelHtml(); renderPager("ep", 0, 0, 1); return; }
         const f = val("ep-filter-anime");
         const q = trimmed("ep-search").toLowerCase();
         const rows = cache.episodes.filter((e) => {
@@ -1876,9 +1990,11 @@
             String(e.episodeNumber ?? "").includes(q) ||
             String(e.animeTitle || "").toLowerCase().includes(q);
         });
+        const pg = paginate(rows, epPage); epPage = pg.page;
+        renderPager("ep", rows.length, pg.page, pg.pages);
         if (!rows.length) { $("ep-list").innerHTML = emptyBox(cache.episodes.length ? "No episodes match this filter." : "No episodes yet. Add the first one above."); return; }
-        $("ep-list").innerHTML = rows.map((e) => `<article class="item">
-          ${e.thumbnailUrl ? `<img class="thumb thumb-wide" src="${esc(e.thumbnailUrl)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+        $("ep-list").innerHTML = pg.slice.map((e) => `<article class="item">
+          ${e.thumbnailUrl ? `<img class="thumb thumb-wide" src="${esc(e.thumbnailUrl)}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />` : ""}
           <div class="item-body">
             <div class="item-title">Ep ${esc(e.episodeNumber ?? "?")} — ${esc(e.title || "(untitled)")}</div>
             <div class="item-meta">${esc(e.animeTitle || (animeById(e.animeId) || {}).title || "")}${e.seasonNumber !== undefined && e.seasonNumber !== null ? " · Season " + esc(e.seasonNumber) : ""}${e.durationSeconds ? " · " + Math.floor(e.durationSeconds / 60) + "m " + (e.durationSeconds % 60) + "s" : ""}</div>
@@ -1890,6 +2006,7 @@
       }
 
       function renderSubtitles() {
+        if (!collLoaded.subtitles || !collLoaded.episodes) { $("su-list").innerHTML = skelHtml(2); return; }
         const f = val("su-filter-episode");
         const rows = cache.subtitles.filter((s) => !f || s.episodeId === f);
         if (!rows.length) { $("su-list").innerHTML = emptyBox(cache.subtitles.length ? "No subtitle tracks for this episode." : "No subtitle tracks yet. Add the first one above."); return; }
@@ -1911,6 +2028,7 @@
       }
 
       function renderAssets() {
+        if (!collLoaded.assets || !collLoaded.episodes) { $("va-list").innerHTML = skelHtml(2); return; }
         const f = val("va-filter-episode");
         const statusF = $("va-filter-status") ? val("va-filter-status") : "";
         const rows = cache.assets.filter((a) => (!f || a.episodeId === f) && (!statusF || a.status === statusF));
@@ -2022,6 +2140,23 @@
 
       /* ---------------- audience stats ---------------- */
       let statsLoaded = false;
+      /* Audience rows are pre-rendered to HTML strings by loadStats, then
+         shown 25 at a time; Block/Unblock/Activity stay delegated on the
+         list container, so they work from any page. */
+      let stUserRowsHtml = null, stPage = 0;
+      function renderStUsers() {
+        if (!stUserRowsHtml) return;
+        if (!stUserRowsHtml.length) {
+          $("st-userlist").innerHTML = '<p class="muted">No registered users yet.</p>';
+          renderPager("st", 0, 0, 1);
+          return;
+        }
+        const pg = paginate(stUserRowsHtml, stPage); stPage = pg.page;
+        $("st-userlist").innerHTML = pg.slice.join("");
+        renderPager("st", stUserRowsHtml.length, pg.page, pg.pages);
+      }
+      $("st-prev").addEventListener("click", () => { if (stPage > 0) { stPage--; renderStUsers(); } });
+      $("st-next").addEventListener("click", () => { stPage++; renderStUsers(); });
       async function loadStats() {
         const status = $("st-status");
         status.textContent = "Loading…";
@@ -2076,11 +2211,11 @@
             else bStatus.textContent = "";
           }
           const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-          $("st-userlist").innerHTML = rows.length
-            ? rows.map((r) => `<div class="list-item"><div><strong>${esc(r.name)}</strong>${r.blocked ? ' <span style="color:#e5484d;font-weight:700">· BLOCKED</span>' : ""}<div class="muted">${esc(r.email)}${r.created ? " · joined " + r.created.toLocaleDateString() : ""}</div>${badgesFor(r)}<div class="muted" id="act-${esc(r.id)}"></div></div><div><button type="button" class="btn" data-activity="${esc(r.id)}">Activity</button>${currentRole === "moderator" ? "" : " " + (r.blocked
+          stUserRowsHtml = rows.map((r) => `<div class="list-item"><div><strong>${esc(r.name)}</strong>${r.blocked ? ' <span style="color:#e5484d;font-weight:700">· BLOCKED</span>' : ""}<div class="muted">${esc(r.email)}${r.created ? " · joined " + r.created.toLocaleDateString() : ""}</div>${badgesFor(r)}<div class="muted" id="act-${esc(r.id)}"></div></div><div><button type="button" class="btn" data-activity="${esc(r.id)}">Activity</button>${currentRole === "moderator" ? "" : " " + (r.blocked
               ? `<button type="button" class="btn" data-unblock="${esc(r.id)}" data-name="${esc(r.name)}">Unblock</button>`
-              : `<button type="button" class="btn" data-block="${esc(r.id)}" data-name="${esc(r.name)}" data-email="${esc(r.email)}">Block</button>`)}</div></div>`).join("")
-            : '<p class="muted">No registered users yet.</p>';
+              : `<button type="button" class="btn" data-block="${esc(r.id)}" data-name="${esc(r.name)}" data-email="${esc(r.email)}">Block</button>`)}</div></div>`);
+          stPage = 0;
+          renderStUsers();
           status.textContent = "Updated " + now.toLocaleTimeString() + ".";
           statsLoaded = true;
         } catch (err) {
@@ -2088,7 +2223,7 @@
         }
       }
       $("st-refresh").addEventListener("click", loadStats);
-      document.querySelector('button[data-section="stats"]').addEventListener("click", () => { if (!statsLoaded) loadStats(); });
+      document.querySelector('button[data-section="stats"]').addEventListener("click", () => { if (currentRole !== "moderator" && !statsLoaded) loadStats(); });
       $("st-userlist").addEventListener("click", async (e) => {
         const blockBtn = e.target.closest("button[data-block]");
         const unblockBtn = e.target.closest("button[data-unblock]");
@@ -2130,6 +2265,11 @@
       });
 
       /* ---------------- navigation ---------------- */
+      $("nav-toggle").addEventListener("click", () => {
+        const sb = document.querySelector(".sidebar");
+        const open = sb.classList.toggle("nav-open");
+        $("nav-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+      });
       $("main-nav").addEventListener("click", (e) => {
         const btn = e.target.closest("button[data-section]");
         if (!btn) return;
@@ -2137,6 +2277,12 @@
         document.querySelectorAll(".section").forEach((s) => s.classList.add("hidden"));
         $("section-" + btn.dataset.section).classList.remove("hidden");
         window.scrollTo({ top: 0 });
+        ensureForSection(btn.dataset.section);
+        const sb = document.querySelector(".sidebar");
+        if (sb.classList.contains("nav-open")) {
+          sb.classList.remove("nav-open");
+          $("nav-toggle").setAttribute("aria-expanded", "false");
+        }
       });
 
       /* ---------------- generic edit/delete delegation ---------------- */
@@ -2319,7 +2465,9 @@
         } catch (err) { errToast(err); }
         btn.disabled = false;
       });
-      $("an-search").addEventListener("input", renderAnime);
+      $("an-search").addEventListener("input", () => { anPage = 0; renderAnime(); });
+      $("an-prev").addEventListener("click", () => { if (anPage > 0) { anPage--; renderAnime(); } });
+      $("an-next").addEventListener("click", () => { anPage++; renderAnime(); });
 
       /* ================= GENRES ================= */
       function fillGenreForm(g) {
@@ -2457,8 +2605,10 @@
         } catch (err) { errToast(err); }
         btn.disabled = false;
       });
-      $("ep-filter-anime").addEventListener("change", renderEpisodes);
-      $("ep-search").addEventListener("input", renderEpisodes);
+      $("ep-filter-anime").addEventListener("change", () => { epPage = 0; renderEpisodes(); });
+      $("ep-search").addEventListener("input", () => { epPage = 0; renderEpisodes(); });
+      $("ep-prev").addEventListener("click", () => { if (epPage > 0) { epPage--; renderEpisodes(); } });
+      $("ep-next").addEventListener("click", () => { epPage++; renderEpisodes(); });
 
       /* ================= SUBTITLES ================= */
       function fillSubtitleForm(s) {
@@ -2886,7 +3036,7 @@
           ? "New: Season " + (val("qu-season-number") || "?") + " — " + (trimmed("qu-season-title") || "")
           : (val("qu-season-select") ? ($("qu-season-select").selectedOptions[0]?.textContent || "") : "No season");
         $("qu-preview").innerHTML =
-          '<div class="item">' + (poster ? '<img class="thumb" src="' + esc(poster) + '" alt="" onerror="this.remove()" />' : "") +
+          '<div class="item">' + (poster ? '<img class="thumb" src="' + esc(poster) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()" />' : "") +
           '<div class="item-body"><div class="item-title">' + esc(title) + "</div>" +
           '<div class="item-meta">' + esc(qu.animeMode === "new"
             ? [trimmed("qu-releaseYear"), val("qu-status"), trimmed("qu-genreNames")].filter(Boolean).join(" · ")
@@ -2894,10 +3044,10 @@
           '<div class="item-meta">Season: ' + esc(seasonTxt) + "</div>" +
           '<div class="badges">' + badge(rows.length + " episodes", "hot") + "</div>" +
           "</div></div>" +
-          '<table class="preview-ep"><tr><th>#</th><th>Title</th><th>Audio</th><th>Quality</th><th>Subtitle</th><th>Video URL</th></tr>' +
+          '<div class="table-scroll"><table class="preview-ep"><tr><th>#</th><th>Title</th><th>Audio</th><th>Quality</th><th>Subtitle</th><th>Video URL</th></tr>' +
           rows.map((r) => "<tr><td>" + (r.number ?? "?") + "</td><td>" + esc(r.title || "(missing)") + "</td><td>" + esc(r.audio) + "</td><td>" + esc(r.quality) + "</td><td>" +
             esc(subs[r.idx] && subs[r.idx].url ? (subs[r.idx].label || subs[r.idx].lang) : "—") + "</td><td>" + esc(r.url ? (r.url.length > 60 ? r.url.slice(0, 60) + "…" : r.url) : "(missing)") + "</td></tr>").join("") +
-          "</table>";
+          "</table></div>";
         quShowProblems($("qu-preview-problems"), problems);
         quShowProblems($("qu-preview-warnings"), warnings);
         quShowProblems($("qu-ep-problems"), quValidate(true).problems.filter((p) => p.includes("Episode row")));
@@ -3233,19 +3383,24 @@
       }
       async function loadDashboard() {
         dashLoaded = true;
-        // Catalog cards come from the fully-loaded panel cache (real Firestore reads in loadAll).
+        // Catalog cards read the panel cache; load just the collections
+        // the Dashboard needs, on demand (the rest load when their own
+        // section is first opened).
+        await ensureCollections(["anime", "seasons", "episodes", "assets"]);
         setStat("db-anime", cache.anime.length, cache.anime.filter((a) => a.published).length + " published · " + cache.anime.filter((a) => a.archived).length + " archived");
         setStat("db-seasons", cache.seasons.length, cache.seasons.filter((s) => s.published).length + " published");
         setStat("db-episodes", cache.episodes.length, cache.episodes.filter((e) => e.published).length + " published · " + cache.episodes.filter((e) => !e.videoUrl && !e.hlsUrl).length + " without a source");
         setStat("db-assets", cache.assets.length, cache.assets.filter((a) => a.status === "ready").length + " ready · " + cache.assets.filter((a) => a.status === "error").length + " error");
-        // Users
-        try {
+        // Users (admin-only in the rules — moderators skip this query
+        // entirely; their card is hidden and the period row says so)
+        if (currentRole === "moderator") { dashUsers = null; }
+        else try {
           const uSnap = await db.collection("users").get();
           dashUsers = uSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
           setStat("db-users", dashUsers.length, countToday(dashUsers) + " joined today");
         } catch (e) { setStatErr("db-users", e); dashUsers = null; }
-        // Devices / activity (same queries as the Users section)
-        try {
+        // Devices / activity (same queries as the Users section; also admin-only)
+        if (currentRole !== "moderator") try {
           const iSnap = await db.collection("installs").limit(5000).get();
           const now = new Date();
           const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
@@ -3274,9 +3429,9 @@
           const row = (label, docs) => docs
             ? "<tr><td>" + label + "</td><td>" + countToday(docs) + "</td><td>" + countSince(docs, 7) + "</td><td>" + countSince(docs, 30) + "</td></tr>"
             : "<tr><td>" + label + '</td><td colspan="3" style="color:var(--danger)">failed to load</td></tr>';
-          $("db-period").innerHTML = '<table class="period-table"><tr><th></th><th>Today</th><th>Last 7 days</th><th>Last 30 days</th></tr>' +
+          $("db-period").innerHTML = '<div class="table-scroll"><table class="period-table"><tr><th></th><th>Today</th><th>Last 7 days</th><th>Last 30 days</th></tr>' +
             (dashUsers === null && currentRole === "moderator" ? '<tr><td>New users</td><td colspan="3">Admin only</td></tr>' : row("New users", dashUsers)) + row("New posts", dashPosts) +
-            row("New anime", cache.anime) + row("New episodes", cache.episodes) + "</table>";
+            row("New anime", cache.anime) + row("New episodes", cache.episodes) + "</table></div>";
         } catch (e) { $("db-period").innerHTML = '<span class="err" style="color:var(--danger)">' + esc(humanError(e)) + "</span>"; }
         // Charts
         if (dashUsers) renderChart($("db-chart-users"), dashUsers, false); else $("db-chart-users").innerHTML = '<span style="color:var(--danger);font-size:.85rem">Failed to load user data.</span>';
@@ -3284,7 +3439,7 @@
         // Recent lists
         const recentAnime = [...cache.anime].sort((a, b) => (tsDate(b.createdAt) || 0) - (tsDate(a.createdAt) || 0)).slice(0, 5);
         $("db-recent-anime").innerHTML = recentAnime.length ? recentAnime.map((a) =>
-          '<div class="mini-item">' + (a.posterUrl ? '<img src="' + esc(a.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+          '<div class="mini-item">' + (a.posterUrl ? '<img src="' + esc(a.posterUrl) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()" />' : "") +
           '<div><div class="mt">' + esc(a.title || "(untitled)") + '</div><div class="mm">' + esc(fmtDT(a.createdAt) || "") + (a.published ? " · Published" : " · Draft") + "</div></div></div>"
         ).join("") : emptyBox("No anime yet.");
         const recentEps = [...cache.episodes].sort((a, b) => (tsDate(b.updatedAt) || tsDate(b.createdAt) || 0) - (tsDate(a.updatedAt) || tsDate(a.createdAt) || 0)).slice(0, 5);
@@ -3342,6 +3497,7 @@
       document.querySelectorAll("[data-anfilter]").forEach((chip) => {
         chip.addEventListener("click", () => {
           anFilter = chip.dataset.anfilter;
+          anPage = 0;
           document.querySelectorAll("[data-anfilter]").forEach((c) => c.classList.toggle("active", c === chip));
           renderAnime();
         });
@@ -3588,7 +3744,7 @@
             (p.authorRole === "admin" ? ' <span class="badge hot">Admin author</span>' : "") +
             (spam.isDup(p) ? ' <span class="badge err">Possible duplicate</span>' : "") +
             (spam.isHighFreq(p) ? ' <span class="badge hot">High frequency</span>' : "");
-          return '<article class="item" id="cm-post-' + esc(p.id) + '">' + (p.posterUrl ? '<img class="thumb" src="' + esc(p.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+          return '<article class="item" id="cm-post-' + esc(p.id) + '">' + (p.posterUrl ? '<img class="thumb" src="' + esc(p.posterUrl) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()" />' : "") +
             '<div class="item-body"><div class="item-title">' + esc(p.title || "(untitled)") + '</div>' +
             '<div class="item-meta">' + esc(p.authorName || "Unknown") + " · " + esc(fmtDT(p.createdAt) || "") + " · ▲ " + (p.upCount || 0) + " · ▼ " + (p.downCount || 0) + " · 💬 " + (p.commentCount || 0) + "</div>" +
             '<div class="item-meta">' + esc(String(p.body || "").slice(0, 220)) + (String(p.body || "").length > 220 ? "…" : "") + "</div>" +
@@ -3899,6 +4055,7 @@
         return u ? ntUserLabel(u) : uid;
       }
       document.querySelector('button[data-section="notify"]').addEventListener("click", async () => {
+        if (currentRole === "moderator") return; // section is hidden for moderators; never run its admin-only loaders for them
         if (!ntUsers) { try { await loadNtUsers(); } catch (e) { errToast(e); } }
         loadNtHistory();
       });
@@ -3977,7 +4134,7 @@
       /* ---------------- discovery ---------------- */
       function dvRow(a) {
         const chk = (flag) => '<label class="check"><input type="checkbox" data-dvflag="' + flag + '"' + (a[flag] ? " checked" : "") + " /> " + flag[0].toUpperCase() + flag.slice(1) + "</label>";
-        return '<article class="item">' + (a.posterUrl ? '<img class="thumb" src="' + esc(a.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+        return '<article class="item">' + (a.posterUrl ? '<img class="thumb" src="' + esc(a.posterUrl) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()" />' : "") +
           '<div class="item-body"><div class="item-title">' + esc(a.title || "(untitled)") + '</div>' +
           '<div class="item-meta">' + (a.published ? "Published" : "Draft") + " · " + esc(a.status || "") + "</div>" +
           '<div class="checks-row" style="margin-top:.4rem">' + chk("featured") + chk("trending") + chk("popular") + "</div></div>" +
@@ -3994,7 +4151,7 @@
         fill("dv-trending", "trending");
         fill("dv-popular", "popular");
       }
-      document.querySelector('button[data-section="discovery"]').addEventListener("click", renderDiscovery);
+      document.querySelector('button[data-section="discovery"]').addEventListener("click", async () => { await ensureCollections(["anime"]); renderDiscovery(); });
       for (const id of ["dv-featured", "dv-trending", "dv-popular"]) {
         $(id).addEventListener("click", async (e) => {
           const btn = e.target.closest("[data-dvsave]");
@@ -4026,13 +4183,13 @@
         $("sc-grid").innerHTML = DAY_NAMES.map((name, day) => {
           const items = ongoing.filter((a) => a.airDay === day);
           return '<div class="sched-day"><h4>' + name + "</h4>" + (items.length ? items.map((a) =>
-            '<div class="sched-item">' + (a.posterUrl ? '<img src="' + esc(a.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+            '<div class="sched-item">' + (a.posterUrl ? '<img src="' + esc(a.posterUrl) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()" />' : "") +
             '<span class="t">' + esc(a.title || "(untitled)") + (a.airTime ? '<span class="tm">' + esc(a.airTime) + "</span>" : "") + "</span></div>"
           ).join("") : '<div class="hint">Nothing scheduled.</div>') + "</div>";
         }).join("");
         const uns = ongoing.filter((a) => !(Number.isInteger(a.airDay) && a.airDay >= 0 && a.airDay <= 6));
         $("sc-unscheduled").innerHTML = uns.length ? uns.map((a) =>
-          '<article class="item">' + (a.posterUrl ? '<img class="thumb" src="' + esc(a.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+          '<article class="item">' + (a.posterUrl ? '<img class="thumb" src="' + esc(a.posterUrl) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()" />' : "") +
           '<div class="item-body"><div class="item-title">' + esc(a.title || "(untitled)") + '</div><div class="item-meta">Ongoing · no air day set</div></div>' +
           '<div class="item-actions"><select data-scday="' + esc(a.id) + '" aria-label="Air day for ' + esc(a.title || a.id) + '">' +
           DAY_NAMES.map((n, i) => '<option value="' + i + '">' + n + "</option>").join("") + "</select>" +
@@ -4040,7 +4197,7 @@
           '<button type="button" class="btn btn-small btn-primary" data-scsave="' + esc(a.id) + '">Save</button></div></article>'
         ).join("") : emptyBox("Every ongoing anime has an air day.");
       }
-      document.querySelector('button[data-section="schedule"]').addEventListener("click", renderSchedule);
+      document.querySelector('button[data-section="schedule"]').addEventListener("click", async () => { await ensureCollections(["anime"]); renderSchedule(); });
       $("sc-unscheduled").addEventListener("click", async (e) => {
         const btn = e.target.closest("[data-scsave]");
         if (!btn) return;
@@ -4207,7 +4364,7 @@
               (arr.length > 25 ? " · …and " + (arr.length - 25) + " more" : "") + "</p>";
           };
           $("ie-summary").innerHTML =
-            '<table class="period-table"><tr><th>Valid</th><th>Duplicates (skipped)</th><th>Invalid (skipped)</th></tr><tr><td>' + valid.length + "</td><td>" + duplicates.length + "</td><td>" + invalid.length + "</td></tr></table>" +
+            '<div class="table-scroll"><table class="period-table"><tr><th>Valid</th><th>Duplicates (skipped)</th><th>Invalid (skipped)</th></tr><tr><td>' + valid.length + "</td><td>" + duplicates.length + "</td><td>" + invalid.length + "</td></tr></table></div>" +
             rowHtml("Duplicates", duplicates, "var(--gold)") + rowHtml("Invalid", invalid, "var(--danger)");
           $("ie-import").disabled = !valid.length;
           $("ie-status").textContent = valid.length ? "Ready: " + valid.length + " record(s) can be imported into " + name + "." : "Nothing importable in this file.";
@@ -4286,13 +4443,16 @@
         loadAdminLog();
       }
       let syLogDocs = [];
+      let syLogPage = 0;
       function renderAdminLog() {
         const q = trimmed("sy-log-q").toLowerCase();
         const actor = val("sy-log-actor");
         const list = syLogDocs.filter((l) =>
           (!actor || (l.actorUid || l.actorName || "") === actor) &&
           (!q || String(l.action || "").toLowerCase().includes(q) || String(l.target || "").toLowerCase().includes(q) || String(l.actorName || "").toLowerCase().includes(q) || String(l.detail || "").toLowerCase().includes(q)));
-        $("sy-log").innerHTML = list.length ? list.map((l) =>
+        const pg = paginate(list, syLogPage); syLogPage = pg.page;
+        renderPager("sy", list.length, pg.page, pg.pages);
+        $("sy-log").innerHTML = list.length ? pg.slice.map((l) =>
           '<article class="item"><div class="item-body"><div class="item-title" style="font-size:.93rem">' + esc(l.action || "") + ' <span style="color:var(--text-faint);font-weight:500">' + esc(l.target || "") + "</span></div>" +
           '<div class="item-meta">' + esc(l.actorName || l.actorUid || "") + " · " + esc(fmtDT(l.createdAt) || "") + "</div>" +
           (l.detail ? '<div class="item-meta">' + esc(l.detail) + "</div>" : "") + "</div></article>"
@@ -4314,9 +4474,11 @@
           $("sy-log").innerHTML = '<div class="empty"><p>Admin log is not available yet (collection not enabled).</p><p class="hint">' + esc(humanError(e)) + "</p></div>";
         }
       }
-      $("sy-log-q").addEventListener("input", renderAdminLog);
-      $("sy-log-actor").addEventListener("change", renderAdminLog);
-      document.querySelector('button[data-section="system"]').addEventListener("click", () => { if (!sysLoaded) loadSystem(); });
+      $("sy-log-q").addEventListener("input", () => { syLogPage = 0; renderAdminLog(); });
+      $("sy-log-actor").addEventListener("change", () => { syLogPage = 0; renderAdminLog(); });
+      $("sy-prev").addEventListener("click", () => { if (syLogPage > 0) { syLogPage--; renderAdminLog(); } });
+      $("sy-next").addEventListener("click", () => { syLogPage++; renderAdminLog(); });
+      document.querySelector('button[data-section="system"]').addEventListener("click", async () => { if (!sysLoaded) { await ensureCollections(["anime", "genres", "seasons", "episodes", "subtitles", "assets"]); loadSystem(); } });
       $("sy-refresh").addEventListener("click", loadSystem);
       $("sy-log-reload").addEventListener("click", loadAdminLog);
       $("sy-backup").addEventListener("click", async () => {
@@ -4422,9 +4584,26 @@
       const doSignOut = async () => { try { await auth.signOut(); } catch (err) { errToast(err); } };
       $("btn-signout").addEventListener("click", doSignOut);
       $("btn-denied-signout").addEventListener("click", doSignOut);
-      $("btn-refresh").addEventListener("click", async () => {
+      /* Bust every lazy-load flag so the next section open (or the
+         reload below) fetches fresh data. */
+      function resetLoadedState() {
+        for (const k of Object.keys(collLoaded)) collLoaded[k] = false;
+        dashLoaded = false;
+        statsLoaded = false;
+        cmLoaded = false;
+        cmReportsLoaded = false;
+        cmLbLoaded = false;
+        sysLoaded = false;
+        ntUsers = null;
+        syLogDocs = [];
+      }
+      $("btn-refresh").addEventListener("click", () => {
         toast("Reloading data…");
-        await loadAll();
+        resetLoadedState();
+        const activeBtn = document.querySelector("#main-nav button.active");
+        const current = activeBtn ? activeBtn.dataset.section : "dashboard";
+        if (current !== "dashboard") loadDashboard();
+        if (activeBtn) activeBtn.click();
         toast("Data reloaded.");
       });
 
@@ -4432,6 +4611,7 @@
       auth.onAuthStateChanged(async (user) => {
         if (!user) {
           panelLoaded = false;
+          resetLoadedState();
           showView("view-login");
           return;
         }
@@ -4457,7 +4637,6 @@
         await applyRole();
         if (!panelLoaded) {
           panelLoaded = true;
-          await loadAll();
           loadDashboard();
         }
       });
