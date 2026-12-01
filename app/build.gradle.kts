@@ -106,8 +106,8 @@ dependencies {
   implementation(libs.androidx.media3.ui)
   implementation(libs.androidx.media3.common)
 
-  // Media3 offline downloads (DownloadManager, DownloadService, SimpleCache)
-  implementation(libs.androidx.media3.exoplayer.offline)
+  // Media3 offline downloads (DownloadManager/DownloadService ship inside
+  // media3-exoplayer in 1.11; datasource + database made explicit for SimpleCache)
   implementation(libs.androidx.media3.datasource)
   implementation(libs.androidx.media3.database)
 

@@ -39,7 +39,8 @@ class KairoxDownloadService : DownloadService(
                 R.drawable.ic_notification,
                 null,
                 getString(R.string.download_channel_name),
-                downloads
+                downloads,
+                notMetRequirements
             )
     }
 
