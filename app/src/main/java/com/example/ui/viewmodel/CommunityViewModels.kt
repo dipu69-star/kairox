@@ -3,6 +3,7 @@ package com.example.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.Anime
+import com.example.data.model.COMMUNITY_BUILDER_TYPES
 import com.example.data.model.CommunityPost
 import com.example.data.model.PostComment
 import com.example.data.model.TierRow
@@ -44,8 +45,11 @@ class CommunityViewModel(
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
+    private val rawPosts: StateFlow<List<CommunityPost>> = repository.observePosts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val posts: StateFlow<List<CommunityPost>> = combine(
-        repository.observePosts(),
+        rawPosts,
         _selectedType,
         _sort
     ) { all, type, sort ->
@@ -59,12 +63,26 @@ class CommunityViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** postId -> the signed-in user's vote (1 / -1); empty for guests. */
-    val userVotes: StateFlow<Map<String, Long>> = repository.observeUserVotes(currentUserId)
+    /**
+     * postId -> the signed-in user's vote (1 / -1); empty for guests.
+     * Follows the feed's post ids because the rules only allow reading
+     * each own vote doc directly (collection list is denied).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val userVotes: StateFlow<Map<String, Long>> = rawPosts
+        .map { list -> list.map { it.id } }
+        .distinctUntilChanged()
+        .flatMapLatest { ids -> repository.observeUserVotes(currentUserId, ids) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** postId -> the signed-in user's poll/matchup choice; empty for guests. */
-    val userPollVotes: StateFlow<Map<String, String>> = repository.observeUserPollVotes(currentUserId)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val userPollVotes: StateFlow<Map<String, String>> = rawPosts
+        .map { list ->
+            list.filter { it.type in COMMUNITY_BUILDER_TYPES }.map { it.id }
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { ids -> repository.observeUserPollVotes(currentUserId, ids) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private val _isAdmin = MutableStateFlow(false)
@@ -135,15 +153,11 @@ class PostDetailViewModel(
     val comments: StateFlow<List<PostComment>> = repository.observeComments(postId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val ownVote: StateFlow<Long> = combine(
-        repository.observeUserVotes(currentUserId),
-        post
-    ) { votes, _ -> votes[postId] ?: 0L }
+    val ownVote: StateFlow<Long> = repository.observeUserVote(postId, currentUserId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     /** The signed-in user's poll/matchup choice on this post, if any. */
-    val ownPollChoice: StateFlow<String?> = repository.observeUserPollVotes(currentUserId)
-        .map { votes -> votes[postId] }
+    val ownPollChoice: StateFlow<String?> = repository.observeUserPollVote(postId, currentUserId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _isAdmin = MutableStateFlow(false)

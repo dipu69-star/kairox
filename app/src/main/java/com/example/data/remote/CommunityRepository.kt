@@ -32,6 +32,30 @@ data class AuthorIdentity(
     val photoUrl: String
 )
 
+/** What a post-vote tap actually did (drives the notification rules). */
+enum class PostVoteChange {
+    /** No vote before, upvote now — the vote doc was newly created. */
+    ADDED_UP,
+
+    /** Downvote switched to upvote — the vote doc was updated. */
+    SWITCHED_TO_UP,
+
+    /** Anything else: downvote added/switched, or a vote removed. */
+    OTHER
+}
+
+/** What a poll/matchup vote tap actually did. */
+enum class BuilderVoteChange {
+    /** The vote doc was newly created by this tap. */
+    CREATED,
+
+    /** An existing vote moved to another choice. */
+    CHANGED,
+
+    /** The vote was removed (tapped the current choice again). */
+    REMOVED
+}
+
 /**
  * Community data layer: posts, comments and votes.
  *
@@ -108,23 +132,52 @@ class CommunityRepository(
         )
     }
 
-    /** All of the user's votes as postId -> value (1 / -1), for feed badges. */
-    fun observeUserVotes(uid: String): Flow<Map<String, Long>> = flow {
+    /**
+     * The user's post votes over [postIds] as postId -> value (1 / -1).
+     *
+     * AUDIT FIX (1.4.4): this used to run a whereEqualTo("userId", uid)
+     * QUERY over postVotes — but the rules have `allow list: if false` on
+     * postVotes in every published version, so the query was always
+     * PERMISSION_DENIED, the flow died, and the UI never showed the user's
+     * own votes (arrows never highlighted, votes looked uncounted). The
+     * rules only allow GET of the user's own vote doc, so — exactly like
+     * commentVotes below — this keeps one snapshot listener per vote doc.
+     */
+    fun observeUserVotes(uid: String, postIds: List<String>): Flow<Map<String, Long>> =
+        callbackFlow {
+            if (uid.isBlank() || postIds.isEmpty()) {
+                trySend(emptyMap())
+                close()
+                return@callbackFlow
+            }
+            val votes = mutableMapOf<String, Long>()
+            val registrations = postIds.map { postId ->
+                db.collection("postVotes").document("${postId}_$uid")
+                    .addSnapshotListener { snap, _ ->
+                        if (snap != null && snap.exists()) {
+                            votes[postId] = snap.getLong("value") ?: 0L
+                        } else {
+                            votes.remove(postId)
+                        }
+                        trySend(votes.toMap())
+                    }
+            }
+            awaitClose { registrations.forEach { it.remove() } }
+        }
+
+    /** The user's own vote on one post (1 / -1 / 0), via the vote doc itself. */
+    fun observeUserVote(postId: String, uid: String): Flow<Long> = flow {
         if (uid.isBlank()) {
-            emit(emptyMap())
+            emit(0L)
             return@flow
         }
         emitAll(
-            db.collection("postVotes")
-                .whereEqualTo("userId", uid)
+            db.collection("postVotes").document("${postId}_$uid")
                 .snapshots()
-                .map { snapshot ->
-                    snapshot.toObjects(
-                        PostVote::class.java,
-                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                    ).associate { it.postId to it.value }
+                .map { snap ->
+                    if (snap.exists()) snap.getLong("value") ?: 0L else 0L
                 }
-                .reportErrors("postVotes", OperationType.LIST)
+                .reportErrors("postVotes/${postId}_$uid", OperationType.GET)
         )
     }
 
@@ -163,23 +216,52 @@ class CommunityRepository(
         return AuthorIdentity(name, photo)
     }
 
-    /** All of the user's poll/matchup votes as postId -> choice ("0".."3" / "a" / "b"). */
-    fun observeUserPollVotes(uid: String): Flow<Map<String, String>> = flow {
+    /**
+     * The user's poll/matchup votes over [postIds] as postId -> choice.
+     * Same audit fix as [observeUserVotes]: pollVotes list is denied by
+     * the rules (`allow list: if false`), so this listens to each own
+     * vote doc directly instead of querying the collection.
+     */
+    fun observeUserPollVotes(uid: String, postIds: List<String>): Flow<Map<String, String>> =
+        callbackFlow {
+            if (uid.isBlank() || postIds.isEmpty()) {
+                trySend(emptyMap())
+                close()
+                return@callbackFlow
+            }
+            val votes = mutableMapOf<String, String>()
+            val registrations = postIds.map { postId ->
+                db.collection("pollVotes").document("${postId}_$uid")
+                    .addSnapshotListener { snap, _ ->
+                        val choice = if (snap != null && snap.exists()) {
+                            snap.getString("choice")?.takeIf { it.isNotBlank() }
+                        } else {
+                            null
+                        }
+                        if (choice != null) votes[postId] = choice else votes.remove(postId)
+                        trySend(votes.toMap())
+                    }
+            }
+            awaitClose { registrations.forEach { it.remove() } }
+        }
+
+    /** The user's own poll/matchup choice on one post, or null. */
+    fun observeUserPollVote(postId: String, uid: String): Flow<String?> = flow {
         if (uid.isBlank()) {
-            emit(emptyMap())
+            emit(null)
             return@flow
         }
         emitAll(
-            db.collection("pollVotes")
-                .whereEqualTo("userId", uid)
+            db.collection("pollVotes").document("${postId}_$uid")
                 .snapshots()
-                .map { snapshot ->
-                    snapshot.toObjects(
-                        PollVote::class.java,
-                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                    ).associate { it.postId to it.choice }
+                .map { snap ->
+                    if (snap.exists()) {
+                        snap.getString("choice")?.takeIf { it.isNotBlank() }
+                    } else {
+                        null
+                    }
                 }
-                .reportErrors("pollVotes", OperationType.LIST)
+                .reportErrors("pollVotes/${postId}_$uid", OperationType.GET)
         )
     }
 
@@ -352,11 +434,11 @@ class CommunityRepository(
         uid: String,
         choice: String,
         fieldForChoice: Map<String, String>
-    ): Result<Unit> {
+    ): Result<BuilderVoteChange> {
         return try {
             val voteRef = db.collection("pollVotes").document("${postId}_$uid")
             val postRef = db.collection("posts").document(postId)
-            db.runTransaction { txn ->
+            val change = db.runTransaction { txn ->
                 val current = txn.get(voteRef)
                     .takeIf { it.exists() }
                     ?.getString("choice")
@@ -371,15 +453,35 @@ class CommunityRepository(
                     val field = fieldForChoice[target]
                         ?: throw IllegalArgumentException("Unknown builder vote choice: $target")
                     txn.update(postRef, field, FieldValue.increment(1L))
-                    txn.set(
-                        voteRef,
-                        PollVote(postId = postId, userId = uid, choice = target)
-                    )
+                    if (current == null) {
+                        txn.set(
+                            voteRef,
+                            PollVote(postId = postId, userId = uid, choice = target)
+                        )
+                        BuilderVoteChange.CREATED
+                    } else {
+                        // AUDIT FIX (1.4.4): switching a choice used to
+                        // txn.set() a fresh PollVote whose @ServerTimestamp
+                        // createdAt resolved to NOW — the rules' update
+                        // branch requires createdAt == existing and
+                        // affectedKeys ⊆ {choice, updatedAt}, so every
+                        // choice switch was denied and the counters rolled
+                        // back with it. Update only the allowed fields.
+                        txn.update(
+                            voteRef,
+                            mapOf(
+                                "choice" to target,
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                        )
+                        BuilderVoteChange.CHANGED
+                    }
                 } else {
                     txn.delete(voteRef)
+                    BuilderVoteChange.REMOVED
                 }
             }.await()
-            Result.success(Unit)
+            Result.success(change)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -392,11 +494,11 @@ class CommunityRepository(
      * Tapping an arrow: same direction again removes the vote, the opposite
      * direction switches it. Counts move in the same transaction.
      */
-    suspend fun castVote(postId: String, uid: String, direction: Int): Result<Unit> {
+    suspend fun castVote(postId: String, uid: String, direction: Int): Result<PostVoteChange> {
         return try {
             val voteRef = db.collection("postVotes").document("${postId}_$uid")
             val postRef = db.collection("posts").document(postId)
-            db.runTransaction { txn ->
+            val change = db.runTransaction { txn ->
                 val current = txn.get(voteRef)
                     .takeIf { it.exists() }
                     ?.getLong("value")
@@ -416,14 +518,34 @@ class CommunityRepository(
                 }
                 if (target == 0) {
                     txn.delete(voteRef)
-                } else {
+                } else if (current == 0) {
                     txn.set(
                         voteRef,
                         PostVote(postId = postId, userId = uid, value = target.toLong())
                     )
+                } else {
+                    // AUDIT FIX (1.4.4): switching sides used to txn.set()
+                    // a fresh PostVote whose @ServerTimestamp createdAt
+                    // resolved to NOW — the rules' update branch requires
+                    // createdAt == existing and affectedKeys ⊆
+                    // {value, updatedAt}, so every up<->down switch was
+                    // denied (and the counter moves rolled back with it).
+                    // Update only the allowed fields instead.
+                    txn.update(
+                        voteRef,
+                        mapOf(
+                            "value" to target.toLong(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                }
+                when {
+                    target == 1 && current == 0 -> PostVoteChange.ADDED_UP
+                    target == 1 && current == -1 -> PostVoteChange.SWITCHED_TO_UP
+                    else -> PostVoteChange.OTHER
                 }
             }.await()
-            Result.success(Unit)
+            Result.success(change)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -476,8 +598,17 @@ class CommunityRepository(
     /**
      * Deletes a comment. Deleting a TOP-LEVEL comment also deletes its
      * replies (they would otherwise be orphaned — replies are one level,
-     * so a single parentId query finds them all) and commentCount drops by
-     * the total number of comments removed, keeping the counter exact.
+     * so a single parentId query finds them all).
+     *
+     * AUDIT FIX (1.4.4): this batch used to also decrement the post's
+     * commentCount — but the rules' counter-update branch only allows a
+     * commentCount delta of 0..+1 (decreases are denied) and the author
+     * branch freezes counters, so the whole atomic batch was denied for
+     * non-admins and the comment was never deleted at all. The batch now
+     * only deletes; the post's commentCount can drift high after deletes
+     * until the rules allow a negative delta (rules-side constraint,
+     * flagged to the project owner). The detail screen counts the real
+     * comments list, so its header stays exact.
      */
     suspend fun deleteComment(postId: String, commentId: String): Result<Unit> {
         return try {
@@ -494,11 +625,6 @@ class CommunityRepository(
             val batch = db.batch()
             batch.delete(commentsRef.document(commentId))
             replies.forEach { batch.delete(it.reference) }
-            batch.update(
-                postRef,
-                "commentCount",
-                FieldValue.increment(-(1L + replies.size))
-            )
             batch.commit().await()
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -516,17 +642,19 @@ class CommunityRepository(
      * the doc and decrements. The counter-only ±1 comment update branch is
      * exactly what this transaction performs.
      */
-    suspend fun toggleCommentLike(postId: String, commentId: String, uid: String): Result<Unit> {
+    /** Returns true when the comment is now liked, false when unliked. */
+    suspend fun toggleCommentLike(postId: String, commentId: String, uid: String): Result<Boolean> {
         return try {
             val voteRef = db.collection("commentVotes")
                 .document("${postId}_${commentId}_$uid")
             val commentRef = db.collection("posts").document(postId)
                 .collection("comments").document(commentId)
-            db.runTransaction { txn ->
+            val nowLiked = db.runTransaction { txn ->
                 val existing = txn.get(voteRef)
                 if (existing.exists()) {
                     txn.delete(voteRef)
                     txn.update(commentRef, "likeCount", FieldValue.increment(-1L))
+                    false
                 } else {
                     txn.set(
                         voteRef,
@@ -538,9 +666,10 @@ class CommunityRepository(
                         )
                     )
                     txn.update(commentRef, "likeCount", FieldValue.increment(1L))
+                    true
                 }
             }.await()
-            Result.success(Unit)
+            Result.success(nowLiked)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

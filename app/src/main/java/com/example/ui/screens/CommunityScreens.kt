@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -1071,19 +1072,52 @@ fun PostDetailScreen(
                             },
                             onDelete = { viewModel.deleteComment(comment) }
                         )
-                        repliesByParent[comment.id].orEmpty().forEach { reply ->
-                            CommentRow(
-                                comment = reply,
-                                isReply = true,
-                                liked = reply.id in likedCommentIds,
-                                canDelete = isAdmin || reply.authorId == viewModel.currentUserId,
-                                onLike = {
-                                    if (viewModel.isSignedIn) viewModel.toggleCommentLike(reply)
-                                    else onSignInRequired()
-                                },
-                                onReply = null,
-                                onDelete = { viewModel.deleteComment(reply) }
-                            )
+                        val replies = repliesByParent[comment.id].orEmpty()
+                        if (replies.isNotEmpty()) {
+                            // YouTube-style thread: a vertical connector
+                            // line under the parent's avatar, with the
+                            // replies indented beside it.
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min)
+                                    .padding(start = 15.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(2.dp)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(1.dp))
+                                        .background(
+                                            MaterialTheme.colorScheme.outlineVariant
+                                        )
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    replies.forEach { reply ->
+                                        CommentRow(
+                                            comment = reply,
+                                            isReply = true,
+                                            replyingToName = comment.authorName,
+                                            liked = reply.id in likedCommentIds,
+                                            canDelete = isAdmin ||
+                                                reply.authorId == viewModel.currentUserId,
+                                            onLike = {
+                                                if (viewModel.isSignedIn) {
+                                                    viewModel.toggleCommentLike(reply)
+                                                } else {
+                                                    onSignInRequired()
+                                                }
+                                            },
+                                            onReply = null,
+                                            onDelete = { viewModel.deleteComment(reply) }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1189,12 +1223,11 @@ private fun CommentRow(
     canDelete: Boolean,
     onLike: () -> Unit,
     onReply: (() -> Unit)?,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    replyingToName: String? = null
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (isReply) Modifier.padding(start = 42.dp) else Modifier),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         AuthorAvatar(
@@ -1218,6 +1251,15 @@ private fun CommentRow(
                     text = formatRelativeTime(comment.createdAt),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (isReply && !replyingToName.isNullOrBlank()) {
+                Text(
+                    text = "Replying to $replyingToName",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AnifamCyan,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Text(
