@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.R
 import com.example.data.model.Anime
 import com.example.data.model.AppSettings
+import com.example.data.model.AppUpdateInfo
 import com.example.data.model.Episode
 import com.example.data.model.Genre
 import com.example.data.model.Season
@@ -301,6 +302,46 @@ class CatalogRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.LIST, "subtitles")
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Reads appSettings/mobile for the in-app update check. The doc is
+     * guest-readable per the Firestore rules. Returns null when the doc does
+     * not exist or ANY of the five update fields is missing — callers must
+     * treat null as "no update info" and show nothing.
+     */
+    suspend fun getAppUpdateInfo(): Result<AppUpdateInfo?> {
+        return try {
+            val snap = db.collection("appSettings").document("mobile").get().await()
+            val info = if (snap.exists()) {
+                val versionCode = snap.getLong("latestVersionCode")
+                val versionName = snap.getString("latestVersionName")
+                val apkUrl = snap.getString("updateApkUrl")
+                val notes = snap.getString("updateNotes")
+                val force = snap.getBoolean("forceUpdate")
+                if (versionCode != null && !versionName.isNullOrBlank() &&
+                    !apkUrl.isNullOrBlank() && notes != null && force != null
+                ) {
+                    AppUpdateInfo(
+                        latestVersionCode = versionCode,
+                        latestVersionName = versionName,
+                        updateApkUrl = apkUrl,
+                        updateNotes = notes,
+                        forceUpdate = force
+                    )
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+            Result.success(info)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, "appSettings/mobile")
             Result.failure(e)
         }
     }

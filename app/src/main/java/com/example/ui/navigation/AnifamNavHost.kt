@@ -13,10 +13,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
@@ -78,8 +80,16 @@ import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.TrendingScreen
 import com.example.ui.screens.WatchHistoryScreen
 import com.example.ui.screens.WatchlistScreen
+import com.example.data.remote.CommunityRepository
+import com.example.ui.components.AppUpdateGate
+import com.example.ui.screens.CommunityScreen
+import com.example.ui.screens.PostComposerScreen
+import com.example.ui.screens.PostDetailScreen
 import com.example.ui.theme.AnifamCyan
 import com.example.ui.viewmodel.AnimeDetailViewModel
+import com.example.ui.viewmodel.CommunityViewModel
+import com.example.ui.viewmodel.PostComposerViewModel
+import com.example.ui.viewmodel.PostDetailViewModel
 import com.example.ui.viewmodel.HomeViewModel
 import com.example.ui.viewmodel.LibraryViewModel
 import com.example.ui.viewmodel.MyListViewModel
@@ -176,6 +186,7 @@ private fun AppShell(
         listOf(
             TopLevelTab(HomeRoute, "Home", Icons.Filled.Home, Icons.Outlined.Home),
             TopLevelTab(GenresRoute, "Genres", Icons.Filled.Category, Icons.Outlined.Category),
+            TopLevelTab(CommunityRoute, "Community", Icons.Filled.Forum, Icons.Outlined.Forum),
             TopLevelTab(MyListRoute(), "My List", Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks),
             TopLevelTab(ProfileRoute, "Profile", Icons.Filled.Person, Icons.Outlined.Person)
         )
@@ -186,6 +197,7 @@ private fun AppShell(
     val showNavigationChrome = currentDest?.let { dest ->
         dest.hasRoute<HomeRoute>() ||
             dest.hasRoute<GenresRoute>() ||
+            dest.hasRoute<CommunityRoute>() ||
             dest.hasRoute<LibraryRoute>() ||
             dest.hasRoute<SearchRoute>() ||
             dest.hasRoute<MyListRoute>() ||
@@ -560,6 +572,68 @@ private fun AppShell(
                 )
             }
 
+            composable<CommunityRoute> {
+                val communityVm: CommunityViewModel = viewModel(
+                    key = "community_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            CommunityViewModel(CommunityRepository(db), currentUserId)
+                        }
+                    }
+                )
+                CommunityScreen(
+                    viewModel = communityVm,
+                    onOpenPost = { postId -> navController.navigate(PostDetailRoute(postId)) },
+                    onCompose = { navController.navigate(PostComposerRoute) },
+                    onSignInRequired = { navController.navigate(AuthRoute) },
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) }
+                )
+            }
+
+            composable<PostDetailRoute> { entry ->
+                val args = entry.toRoute<PostDetailRoute>()
+                val postDetailVm: PostDetailViewModel = viewModel(
+                    key = "post_detail_${args.postId}_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            PostDetailViewModel(CommunityRepository(db), args.postId, currentUserId)
+                        }
+                    }
+                )
+                PostDetailScreen(
+                    viewModel = postDetailVm,
+                    onBack = { navController.popBackStack() },
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onSignInRequired = { navController.navigate(AuthRoute) }
+                )
+            }
+
+            composable<PostComposerRoute> {
+                val composerVm: PostComposerViewModel = viewModel(
+                    key = "post_composer_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            PostComposerViewModel(
+                                CommunityRepository(db),
+                                CatalogRepository(db),
+                                currentUserId
+                            )
+                        }
+                    }
+                )
+                PostComposerScreen(
+                    viewModel = composerVm,
+                    onBack = { navController.popBackStack() },
+                    onPublished = { navController.popBackStack() }
+                )
+            }
+
             composable<SettingsRoute> {
                 val profileVm: ProfileSettingsViewModel = viewModel(
                     key = "settings_$userKey",
@@ -684,4 +758,8 @@ private fun AppShell(
             navContent(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding()))
         }
     }
+
+    // In-app update prompt (driven by appSettings/mobile). Renders nothing
+    // when the installed build is current, so it never blocks browsing.
+    AppUpdateGate()
 }

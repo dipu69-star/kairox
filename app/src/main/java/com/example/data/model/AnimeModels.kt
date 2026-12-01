@@ -208,6 +208,20 @@ data class FavoriteEntry(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+/**
+ * In-app update info, read manually from the Firestore doc
+ * appSettings/mobile. All five fields must be present in the doc; if any is
+ * missing the app treats it as "no update info" and shows nothing.
+ */
+@Keep
+data class AppUpdateInfo(
+    val latestVersionCode: Long,
+    val latestVersionName: String,
+    val updateApkUrl: String,
+    val updateNotes: String,
+    val forceUpdate: Boolean
+)
+
 @Keep
 @IgnoreExtraProperties
 data class AppSettings(

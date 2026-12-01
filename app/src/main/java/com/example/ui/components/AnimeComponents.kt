@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -141,11 +142,19 @@ fun AnifamAsyncImage(
             )
         }
     } else {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
+        // Remember the request so recompositions don't rebuild it. Coil sizes
+        // the decode to this composable's layout constraints (posters in small
+        // cards are not loaded at full resolution) and serves repeats from its
+        // memory + disk caches.
+        val context = LocalContext.current
+        val request = remember(url) {
+            ImageRequest.Builder(context)
                 .data(url)
                 .crossfade(true)
-                .build(),
+                .build()
+        }
+        AsyncImage(
+            model = request,
             contentDescription = contentDescription,
             contentScale = contentScale,
             modifier = modifier
