@@ -306,6 +306,75 @@
       .big-actions { display: flex; gap: .7rem; flex-wrap: wrap; }
       .big-actions .btn { flex: 1 1 12rem; padding: 1rem; font-size: 1.05rem; }
 
+
+      /* ---------- Panel 3.0 upgrade: dashboard / community / system ---------- */
+      .field input[type="date"] {
+        background: var(--bg-input); border: 1px solid var(--line); color: var(--text);
+        border-radius: 8px; padding: .55rem .7rem; font-size: .95rem; width: 100%;
+      }
+      .nav button .nav-left { display: flex; align-items: center; gap: .55rem; min-width: 0; }
+      .nav button .nav-ico { width: 1.05rem; height: 1.05rem; flex: none; opacity: .85; }
+      .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: .8rem; margin-bottom: 1.5rem; }
+      .stat-card { background: var(--bg-card); border: 1px solid var(--line-soft); border-radius: 12px; padding: 1rem; }
+      .stat-card .num { font-size: 1.65rem; font-weight: 800; line-height: 1.15; }
+      .stat-card .lbl { color: var(--text-dim); font-size: .8rem; font-weight: 600; margin-top: .15rem; }
+      .stat-card .sub { color: var(--text-faint); font-size: .75rem; margin-top: .1rem; }
+      .stat-card .err { color: var(--danger); font-size: .78rem; overflow-wrap: anywhere; }
+      .skel { position: relative; overflow: hidden; background: var(--bg-input); border-radius: 8px; min-height: 1.1rem; }
+      .skel::after {
+        content: ""; position: absolute; inset: 0;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent);
+        animation: shimmer 1.3s infinite; transform: translateX(-100%);
+      }
+      @keyframes shimmer { to { transform: translateX(100%); } }
+      @media (prefers-reduced-motion: reduce) { .skel::after { animation: none; } }
+      .skel-line { height: .95rem; margin-bottom: .55rem; }
+      .skel-line:last-child { margin-bottom: 0; }
+      .chart { display: flex; align-items: flex-end; gap: 3px; height: 7.5rem; padding-top: .5rem; }
+      .chart .bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .3rem; height: 100%; justify-content: flex-end; min-width: 0; }
+      .chart .bar { width: 100%; max-width: 1.6rem; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; }
+      .chart .bar.gold { background: var(--gold); }
+      .chart .dlbl { font-size: .6rem; color: var(--text-faint); white-space: nowrap; }
+      .chart .bval { font-size: .62rem; color: var(--text-dim); }
+      .legend { display: flex; gap: 1rem; font-size: .78rem; color: var(--text-dim); margin-top: .4rem; }
+      .legend .dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 2px; margin-right: .35rem; vertical-align: middle; }
+      .chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: 1rem; }
+      .chip {
+        border: 1px solid var(--line); background: var(--bg-raise); color: var(--text-dim);
+        border-radius: 999px; padding: .35rem .85rem; font-weight: 600; font-size: .85rem;
+        cursor: pointer; min-height: 2.25rem; font-family: inherit;
+      }
+      .chip:hover { color: var(--text); }
+      .chip.active { color: var(--text); border-color: var(--accent); background: rgba(229,72,77,.12); }
+      .pager { display: flex; gap: .6rem; align-items: center; margin-top: 1rem; flex-wrap: wrap; }
+      .pager .info { color: var(--text-faint); font-size: .85rem; }
+      .sched-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .6rem; }
+      .sched-day { background: var(--bg-raise); border: 1px solid var(--line-soft); border-radius: 10px; padding: .65rem; }
+      .sched-day h4 { margin: 0 0 .55rem; font-size: .85rem; font-weight: 700; }
+      .sched-item { display: flex; gap: .45rem; align-items: center; margin-bottom: .45rem; font-size: .8rem; min-width: 0; }
+      .sched-item img { width: 1.8rem; height: 2.5rem; object-fit: cover; border-radius: 4px; flex: none; background: var(--bg-input); }
+      .sched-item .t { overflow-wrap: anywhere; }
+      .sched-item .tm { color: var(--gold); font-size: .72rem; display: block; }
+      .img-prev.thumb16 { width: 120px; height: 68px; }
+      .period-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+      .period-table td, .period-table th { border-bottom: 1px solid var(--line-soft); padding: .4rem .45rem; text-align: left; }
+      .period-table th { color: var(--text-dim); font-size: .78rem; }
+      .mini-list { display: flex; flex-direction: column; gap: .5rem; }
+      .mini-item { display: flex; gap: .7rem; align-items: center; font-size: .88rem; min-width: 0; }
+      .mini-item img { width: 2rem; height: 2.8rem; object-fit: cover; border-radius: 5px; flex: none; background: var(--bg-input); }
+      .mini-item .mt { font-weight: 600; overflow-wrap: anywhere; }
+      .mini-item .mm { color: var(--text-faint); font-size: .76rem; overflow-wrap: anywhere; }
+
+      .muted { color: var(--text-faint); font-size: .82rem; }
+      .list-item {
+        display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+        background: var(--bg-raise); border: 1px solid var(--line-soft);
+        border-radius: 12px; padding: .8rem 1rem; flex-wrap: wrap;
+      }
+      .item-actions input[type="number"], .item-actions input[type="text"], .item-actions select {
+        background: var(--bg-input); border: 1px solid var(--line); color: var(--text);
+        border-radius: 8px; padding: .4rem .55rem; font-size: .9rem;
+      }
     </style>
   </head>
   <body>
@@ -360,16 +429,23 @@
           <div class="brand"><span class="mark">Kai<em>Rox</em></span><span class="tag">Admin 2.0</span></div>
           <p class="side-user"><strong id="user-email">—</strong><span id="user-uid"></span></p>
         </div>
-        <nav class="nav" id="main-nav" aria-label="Catalog sections">
-          <button type="button" data-section="quick" class="active"><span class="nav-name">Quick Upload</span></button>
-          <button type="button" data-section="anime"><span class="nav-name">Anime</span><span class="count" data-count="anime">0</span></button>
-          <button type="button" data-section="genres"><span class="nav-name">Genres</span><span class="count" data-count="genres">0</span></button>
-          <button type="button" data-section="seasons"><span class="nav-name">Seasons</span><span class="count" data-count="seasons">0</span></button>
-          <button type="button" data-section="episodes"><span class="nav-name">Episodes</span><span class="count" data-count="episodes">0</span></button>
-          <button type="button" data-section="subtitles"><span class="nav-name">Subtitles</span><span class="count" data-count="subtitles">0</span></button>
-          <button type="button" data-section="assets"><span class="nav-name">Video Assets</span><span class="count" data-count="assets">0</span></button>
-          <button type="button" data-section="appupdate"><span class="nav-name">App Update</span></button>
-          <button type="button" data-section="stats"><span class="nav-name">Audience</span></button>
+                <nav class="nav" id="main-nav" aria-label="Catalog sections">
+          <button type="button" data-section="dashboard" class="active"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="nav-name">Dashboard</span></span></button>
+          <button type="button" data-section="quick"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span class="nav-name">Quick Upload</span></span></button>
+          <button type="button" data-section="anime"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span class="nav-name">Anime</span></span><span class="count" data-count="anime">0</span></button>
+          <button type="button" data-section="genres"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg><span class="nav-name">Genres</span></span><span class="count" data-count="genres">0</span></button>
+          <button type="button" data-section="seasons"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span class="nav-name">Seasons</span></span><span class="count" data-count="seasons">0</span></button>
+          <button type="button" data-section="episodes"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span class="nav-name">Episodes</span></span><span class="count" data-count="episodes">0</span></button>
+          <button type="button" data-section="subtitles"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="nav-name">Subtitles</span></span><span class="count" data-count="subtitles">0</span></button>
+          <button type="button" data-section="assets"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span class="nav-name">Video Assets</span></span><span class="count" data-count="assets">0</span></button>
+          <button type="button" data-section="community"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span class="nav-name">Community</span></span></button>
+          <button type="button" data-section="stats"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="nav-name">Users</span></span></button>
+          <button type="button" data-section="notify"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="nav-name">Notifications</span></span></button>
+          <button type="button" data-section="discovery"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span class="nav-name">Discovery</span></span></button>
+          <button type="button" data-section="schedule"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="nav-name">Schedule</span></span></button>
+          <button type="button" data-section="import"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="nav-name">Import / Export</span></span></button>
+          <button type="button" data-section="appupdate"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><span class="nav-name">App Update</span></span></button>
+          <button type="button" data-section="system"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span class="nav-name">System</span></span></button>
         </nav>
         <div class="side-foot">
           <button id="btn-refresh" class="btn btn-ghost" type="button">Reload data</button>
@@ -379,8 +455,67 @@
 
       <main class="main">
 
+        <!-- ============ DASHBOARD ============ -->
+        <section id="section-dashboard" class="section">
+          <div class="section-head">
+            <h2>Dashboard</h2>
+            <p>A live overview of the whole platform. Every number below comes from a real Firestore query — if a query fails, the card shows the error instead of a made-up number.</p>
+          </div>
+          <div class="stat-grid" id="db-stats">
+            <div class="stat-card"><div class="num" id="db-anime"><div class="skel" style="width:55%">&nbsp;</div></div><div class="lbl">Total Anime</div><div class="sub" id="db-anime-sub"></div></div>
+            <div class="stat-card"><div class="num" id="db-seasons"><div class="skel" style="width:55%">&nbsp;</div></div><div class="lbl">Total Seasons</div><div class="sub" id="db-seasons-sub"></div></div>
+            <div class="stat-card"><div class="num" id="db-episodes"><div class="skel" style="width:55%">&nbsp;</div></div><div class="lbl">Total Episodes</div><div class="sub" id="db-episodes-sub"></div></div>
+            <div class="stat-card"><div class="num" id="db-users"><div class="skel" style="width:55%">&nbsp;</div></div><div class="lbl">Registered Users</div><div class="sub" id="db-users-sub"></div></div>
+            <div class="stat-card"><div class="num" id="db-devices"><div class="skel" style="width:55%">&nbsp;</div></div><div class="lbl">Devices (installs)</div><div class="sub" id="db-devices-sub"></div></div>
+            <div class="stat-card"><div class="num" id="db-posts"><div class="skel" style="width:55%">&nbsp;</div></div><div class="lbl">Community Posts</div><div class="sub" id="db-posts-sub"></div></div>
+            <div class="stat-card"><div class="num" id="db-assets"><div class="skel" style="width:55%">&nbsp;</div></div><div class="lbl">Video Assets</div><div class="sub" id="db-assets-sub"></div></div>
+            <div class="stat-card"><div class="num" id="db-reports"><div class="skel" style="width:55%">&nbsp;</div></div><div class="lbl">Pending Reports</div><div class="sub" id="db-reports-sub"></div></div>
+          </div>
+
+          <div class="card">
+            <h3>New content &amp; signups</h3>
+            <div id="db-period"><div class="skel skel-line"></div><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:1.5rem">
+            <div class="card" style="margin-bottom:0">
+              <h3>Signups — last 14 days</h3>
+              <div id="db-chart-users"><div class="skel" style="height:7rem">&nbsp;</div></div>
+            </div>
+            <div class="card" style="margin-bottom:0">
+              <h3>Community posts — last 14 days</h3>
+              <div id="db-chart-posts"><div class="skel" style="height:7rem">&nbsp;</div></div>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:1.5rem">
+            <div class="card" style="margin-bottom:0">
+              <h3>Recently added anime</h3>
+              <div class="mini-list" id="db-recent-anime"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>
+            </div>
+            <div class="card" style="margin-bottom:0">
+              <h3>Recently updated episodes</h3>
+              <div class="mini-list" id="db-recent-episodes"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Recent community posts</h3>
+            <div class="mini-list" id="db-recent-posts"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>
+          </div>
+
+          <div class="card">
+            <h3>System status</h3>
+            <div id="db-sys"><div class="skel skel-line" style="width:60%"></div></div>
+            <div class="form-actions">
+              <button type="button" class="btn" id="db-refresh">Refresh dashboard</button>
+            </div>
+          </div>
+        </section>
+
+
         <!-- ============ QUICK UPLOAD (Panel 2.0) ============ -->
-        <section id="section-quick" class="section">
+        <section id="section-quick" class="section hidden">
           <div class="section-head">
             <h2>Quick Upload Center</h2>
             <p>Add a whole anime season in six simple steps. Videos stay as external URLs (for example Internet Archive) — only links and details are saved here. Nothing is published until you choose Publish in the last step.</p>
@@ -646,6 +781,19 @@
                   <label for="an-alternateTitle">Alternate title</label>
                   <input id="an-alternateTitle" type="text" maxlength="200" />
                 </div>
+                <div class="field">
+                  <label for="an-japaneseTitle">Japanese title</label>
+                  <input id="an-japaneseTitle" type="text" maxlength="200" placeholder="進撃の巨人" />
+                </div>
+                <div class="field">
+                  <label for="an-alternateTitles">Alternative titles (comma-separated)</label>
+                  <input id="an-alternateTitles" type="text" placeholder="AoT, Shingeki no Kyojin" />
+                </div>
+                <div class="field">
+                  <label for="an-slug">Slug</label>
+                  <input id="an-slug" type="text" maxlength="120" placeholder="attack-on-titan" />
+                  <span class="hint" id="an-slug-warn" style="color:var(--gold)"></span>
+                </div>
                 <div class="field span-2">
                   <label for="an-synopsis">Synopsis</label>
                   <textarea id="an-synopsis" maxlength="4000"></textarea>
@@ -657,6 +805,11 @@
                 <div class="field">
                   <label for="an-bannerUrl">Banner URL</label>
                   <input id="an-bannerUrl" type="url" maxlength="1000" placeholder="https://…" />
+                </div>
+                <div class="field span-2">
+                  <span class="hint" style="display:block;margin-bottom:.4rem">Live preview — the poster (left) and banner (right) update as you type the URLs above.</span>
+                  <img id="an-poster-prev" class="img-prev hidden" alt="Poster preview" onerror="this.classList.add('hidden')" />
+                  <img id="an-banner-prev" class="img-prev banner hidden" alt="Banner preview" onerror="this.classList.add('hidden')" />
                 </div>
                 <div class="field">
                   <label for="an-releaseYear">Release year (1900–2100)</label>
@@ -723,6 +876,38 @@
                   <label for="an-episodeCount">Episode count (integer ≥ 0)</label>
                   <input id="an-episodeCount" type="number" min="0" step="1" />
                 </div>
+                <div class="field">
+                  <label for="an-studio">Studio</label>
+                  <input id="an-studio" type="text" maxlength="120" placeholder="Wit Studio" />
+                </div>
+                <div class="field">
+                  <label for="an-director">Director</label>
+                  <input id="an-director" type="text" maxlength="120" />
+                </div>
+                <div class="field span-2">
+                  <label for="an-tags">Tags (comma-separated)</label>
+                  <input id="an-tags" type="text" placeholder="dark, military, post-apocalyptic" />
+                </div>
+                <div class="field">
+                  <label for="an-trailerUrl">Trailer URL</label>
+                  <input id="an-trailerUrl" type="url" maxlength="1000" placeholder="https://…" />
+                </div>
+                <div class="field">
+                  <label for="an-releaseDate">Release date</label>
+                  <input id="an-releaseDate" type="date" />
+                </div>
+                <div class="field">
+                  <label for="an-episodeDuration">Episode duration (minutes)</label>
+                  <input id="an-episodeDuration" type="number" min="0" max="1000" step="1" placeholder="24" />
+                </div>
+                <div class="field">
+                  <label for="an-extAnilist">AniList ID / URL</label>
+                  <input id="an-extAnilist" type="text" maxlength="300" placeholder="16498 or https://anilist.co/anime/16498" />
+                </div>
+                <div class="field">
+                  <label for="an-extMal">MyAnimeList ID / URL</label>
+                  <input id="an-extMal" type="text" maxlength="300" placeholder="16498 or https://myanimelist.net/anime/16498" />
+                </div>
                 <div class="field span-2">
                   <label for="an-genreNames">Genres (comma-separated names)</label>
                   <input id="an-genreNames" type="text" placeholder="Action, Romance, Fantasy" />
@@ -748,6 +933,13 @@
           <div class="toolbar">
             <input id="an-search" class="search-input" type="search" placeholder="Search anime by title…" aria-label="Search anime" />
           </div>
+        <div class="chips" role="group" aria-label="Filter anime by status">
+          <button type="button" class="chip active" data-anfilter="all">All</button>
+          <button type="button" class="chip" data-anfilter="published">Published</button>
+          <button type="button" class="chip" data-anfilter="draft">Draft</button>
+          <button type="button" class="chip" data-anfilter="archived">Archived</button>
+          <button type="button" class="chip" data-anfilter="featured">Featured</button>
+        </div>
           <div class="list" id="an-list"></div>
         </section>
 
@@ -887,6 +1079,9 @@
                   <input id="ep-thumbnailUrl" type="url" maxlength="1000" placeholder="https://…" />
                 </div>
                 <div class="field span-2">
+                  <img id="ep-thumb-prev" class="img-prev thumb16 hidden" alt="Episode thumbnail preview" onerror="this.classList.add('hidden')" />
+                </div>
+                <div class="field span-2">
                   <label for="ep-synopsis">Synopsis</label>
                   <textarea id="ep-synopsis" maxlength="3000" style="min-height:4.5rem"></textarea>
                 </div>
@@ -970,6 +1165,15 @@
             <select id="su-filter-episode" aria-label="Filter subtitles by episode"></select>
           </div>
           <div class="list" id="su-list"></div>
+        <div class="card">
+          <h3>Missing subtitles</h3>
+          <p class="hint" style="margin-top:0">Find episodes that have no active subtitle track, using the episodes and subtitles already loaded in this panel.</p>
+          <div class="form-actions" style="margin-top:0">
+            <button type="button" class="btn" id="su-missing-btn">Find episodes without subtitles</button>
+          </div>
+          <div id="su-missing-list" style="margin-top:1rem"></div>
+        </div>
+
         </section>
 
         <!-- ============ VIDEO ASSETS ============ -->
@@ -1025,6 +1229,14 @@
           <div class="toolbar">
             <select id="va-filter-episode" aria-label="Filter video assets by episode"></select>
           </div>
+        <div class="toolbar">
+          <select id="va-filter-status" aria-label="Filter assets by status">
+            <option value="">All statuses</option>
+            <option value="ready">Ready</option>
+            <option value="processing">Processing</option>
+            <option value="error">Error</option>
+          </select>
+        </div>
           <div class="list" id="va-list"></div>
         </section>
 
@@ -1064,7 +1276,7 @@
 
         <section id="section-stats" class="section hidden">
           <div class="section-head">
-            <h2>Audience</h2>
+            <h2>Users</h2>
             <p>Who is using KaiRox: registered accounts, and — from app version 1.4.2 onwards — how many devices open the app and stay active. You can block a misbehaving user from the list below: they lose posting, commenting, voting and rating, and see a blocked message in the app (takes full effect in app 1.4.3+).</p>
           </div>
           <div class="card">
@@ -1084,6 +1296,225 @@
           <div class="card">
             <h3 style="margin-top:0">Registered users</h3>
             <div class="list" id="st-userlist"></div>
+          </div>
+        </section>
+
+
+        <!-- ============ COMMUNITY ============ -->
+        <section id="section-community" class="section hidden">
+          <div class="section-head">
+            <h2>Community</h2>
+            <p>Moderate community posts, comments and user reports. Deleting a post also deletes its comments. Every moderation action is written to the admin activity log.</p>
+          </div>
+          <div class="seg" role="tablist" aria-label="Community tools">
+            <button type="button" id="cm-tab-posts" class="active">Posts</button>
+            <button type="button" id="cm-tab-comments">Comments</button>
+            <button type="button" id="cm-tab-reports">Reports</button>
+          </div>
+
+          <div id="cm-panel-posts">
+            <div class="toolbar">
+              <input id="cm-search" class="search-input" type="search" placeholder="Search title, body or author…" aria-label="Search posts" />
+              <select id="cm-type" aria-label="Filter posts by type">
+                <option value="">All types</option>
+                <option value="general">General</option>
+                <option value="question">Question</option>
+                <option value="discussion">Discussion</option>
+                <option value="suggestion">Suggestion</option>
+                <option value="feedback">Feedback</option>
+                <option value="seasonal">Seasonal</option>
+                <option value="recommend">Recommend</option>
+                <option value="poll">Poll</option>
+                <option value="matchup">Matchup</option>
+                <option value="tier_list">Tier list</option>
+              </select>
+              <button type="button" class="btn" id="cm-reload">Reload posts</button>
+            </div>
+            <p class="hint" id="cm-cap" style="margin-top:0"></p>
+            <div class="list" id="cm-post-list"><div class="skel skel-line"></div><div class="skel skel-line"></div><div class="skel skel-line" style="width:75%"></div></div>
+            <div class="pager">
+              <button type="button" class="btn btn-small" id="cm-prev">← Prev</button>
+              <span class="info" id="cm-page-info"></span>
+              <button type="button" class="btn btn-small" id="cm-next">Next →</button>
+            </div>
+          </div>
+
+          <div id="cm-panel-comments" class="hidden">
+            <div class="card">
+              <div class="form-grid">
+                <div class="field span-2">
+                  <label for="cm-post-id">Post ID</label>
+                  <input id="cm-post-id" type="text" placeholder="Paste a post ID, or use the Comments button on a post" />
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn btn-primary" id="cm-load-comments">Load comments</button>
+              </div>
+              <p class="hint" id="cm-comments-status" style="margin-bottom:0">No post loaded yet.</p>
+            </div>
+            <div class="list" id="cm-comment-list"></div>
+          </div>
+
+          <div id="cm-panel-reports" class="hidden">
+            <div class="toolbar">
+              <select id="cm-rep-filter" aria-label="Filter reports by status">
+                <option value="">All statuses</option>
+                <option value="pending">Pending</option>
+                <option value="resolved">Resolved</option>
+                <option value="dismissed">Dismissed</option>
+              </select>
+              <button type="button" class="btn" id="cm-rep-reload">Reload reports</button>
+            </div>
+            <div class="list" id="cm-report-list"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
+          </div>
+        </section>
+
+        <!-- ============ NOTIFICATIONS ============ -->
+        <section id="section-notify" class="section hidden">
+          <div class="section-head">
+            <h2>Notifications</h2>
+            <p>Send an in-app announcement to all registered users or to one user. Announcements appear in the app's notification inbox (bell). Messages are limited to 120 characters, like every notification preview.</p>
+          </div>
+          <div class="card">
+            <h3>Send announcement</h3>
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="nt-message">Message <span class="req">*</span></label>
+                <textarea id="nt-message" maxlength="120" style="min-height:4rem" placeholder="e.g. Attack on Titan Season 2 is now live!"></textarea>
+                <span class="hint"><span id="nt-count">0</span> / 120 characters</span>
+              </div>
+              <div class="field span-2">
+                <label for="nt-target">Send to</label>
+                <select id="nt-target">
+                  <option value="">All registered users</option>
+                </select>
+                <span class="hint" id="nt-target-hint">The user list loads when this section opens.</span>
+              </div>
+            </div>
+            <div class="progress-wrap hidden" id="nt-progress-wrap"><div class="progress-bar" id="nt-progress-bar"></div></div>
+            <p class="hint" id="nt-status"></p>
+            <div class="form-actions">
+              <button type="button" class="btn btn-primary" id="nt-send">Send announcement</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Announcement history</h3>
+            <p class="hint" style="margin-top:0">The real delivery record: one row per announcement document actually written to a user's inbox.</p>
+            <div class="list" id="nt-history"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
+            <div class="form-actions">
+              <button type="button" class="btn" id="nt-reload">Reload history</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ DISCOVERY ============ -->
+        <section id="section-discovery" class="section hidden">
+          <div class="section-head">
+            <h2>Discovery</h2>
+            <p>Control what the app highlights. The Home screen's Featured, Trending and Popular rails are filled from these flags, and rails sort by popularity score (higher first). Edit a row and press its Save button to write the changes.</p>
+          </div>
+          <div class="card">
+            <h3>Featured</h3>
+            <div class="list" id="dv-featured"></div>
+          </div>
+          <div class="card">
+            <h3>Trending</h3>
+            <div class="list" id="dv-trending"></div>
+          </div>
+          <div class="card">
+            <h3>Popular</h3>
+            <div class="list" id="dv-popular"></div>
+          </div>
+          <p class="hint">An anime with no flag set does not appear in these lists. To add one, tick its flag here (rows list every anime that has at least one flag) or use the Feature button / flags in the Anime section.</p>
+        </section>
+
+        <!-- ============ SCHEDULE ============ -->
+        <section id="section-schedule" class="section hidden">
+          <div class="section-head">
+            <h2>Schedule</h2>
+            <p>The weekly airing schedule the app shows, built from ongoing anime with an air day set. Times are the free-text air time stored on each anime (for example 23:30).</p>
+          </div>
+          <div class="card">
+            <h3>This week</h3>
+            <div class="sched-grid" id="sc-grid"><div class="skel skel-line"></div></div>
+          </div>
+          <div class="card">
+            <h3>Not scheduled</h3>
+            <p class="hint" style="margin-top:0">Ongoing anime with no air day yet. Pick a day (and optionally a time) and save to put them on the schedule.</p>
+            <div class="list" id="sc-unscheduled"></div>
+          </div>
+        </section>
+
+        <!-- ============ IMPORT / EXPORT ============ -->
+        <section id="section-import" class="section hidden">
+          <div class="section-head">
+            <h2>Import / Export</h2>
+            <p>Download any collection as JSON, or import records from a KaiRox export file. Imports are validated and checked for duplicates before anything is written, and imported records get fresh server timestamps.</p>
+          </div>
+          <div class="card">
+            <h3>Export</h3>
+            <div class="form-actions" style="margin-top:0">
+              <button type="button" class="btn" data-export="anime">Anime</button>
+              <button type="button" class="btn" data-export="seasons">Seasons</button>
+              <button type="button" class="btn" data-export="episodes">Episodes</button>
+              <button type="button" class="btn" data-export="subtitles">Subtitles</button>
+              <button type="button" class="btn" data-export="videoAssets">Video Assets</button>
+              <button type="button" class="btn" data-export="genres">Genres</button>
+              <button type="button" class="btn btn-primary" data-export="all">Export everything</button>
+            </div>
+            <p class="hint" id="ie-export-status" style="margin-bottom:0">Exports read the live collections and download as JSON files.</p>
+          </div>
+          <div class="card">
+            <h3>Import</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="ie-collection">Collection</label>
+                <select id="ie-collection">
+                  <option value="anime">Anime</option>
+                  <option value="seasons">Seasons</option>
+                  <option value="episodes">Episodes</option>
+                  <option value="subtitles">Subtitles</option>
+                  <option value="videoAssets">Video Assets</option>
+                  <option value="genres">Genres</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ie-file">Export JSON file</label>
+                <input id="ie-file" type="file" accept="application/json,.json" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn" id="ie-validate">Validate file</button>
+              <button type="button" class="btn btn-primary" id="ie-import" disabled>Import valid records</button>
+            </div>
+            <div id="ie-summary" style="margin-top:1rem"></div>
+            <div class="progress-wrap hidden" id="ie-progress-wrap"><div class="progress-bar" id="ie-progress-bar"></div></div>
+            <p class="hint" id="ie-status"></p>
+          </div>
+        </section>
+
+        <!-- ============ SYSTEM ============ -->
+        <section id="section-system" class="section hidden">
+          <div class="section-head">
+            <h2>System</h2>
+            <p>Platform status, a full backup, and the admin activity log. Database credentials and private keys are never shown here.</p>
+          </div>
+          <div class="card">
+            <h3>Status</h3>
+            <div id="sy-status"><div class="skel skel-line" style="width:60%"></div></div>
+            <div class="form-actions">
+              <button type="button" class="btn" id="sy-refresh">Refresh status</button>
+              <button type="button" class="btn btn-primary" id="sy-backup">Download full backup</button>
+            </div>
+            <p class="hint" id="sy-backup-status"></p>
+          </div>
+          <div class="card">
+            <h3>Admin activity log</h3>
+            <p class="hint" style="margin-top:0">The latest moderation and management actions recorded by this panel (newest first).</p>
+            <div class="list" id="sy-log"><div class="skel skel-line"></div><div class="skel skel-line" style="width:70%"></div></div>
+            <div class="form-actions">
+              <button type="button" class="btn" id="sy-log-reload">Reload log</button>
+            </div>
           </div>
         </section>
 
@@ -1315,10 +1746,17 @@
 
       function renderAnime() {
         const q = trimmed("an-search").toLowerCase();
-        const rows = cache.anime.filter((a) =>
-          !q || String(a.title || "").toLowerCase().includes(q) ||
-          String(a.alternateTitle || "").toLowerCase().includes(q));
-        if (!rows.length) { $("an-list").innerHTML = emptyBox(cache.anime.length ? "No anime match your search." : "No anime yet. Add the first one above."); return; }
+        const rows = cache.anime.filter((a) => {
+          if (anFilter === "published" && !a.published) return false;
+          if (anFilter === "draft" && a.published) return false;
+          if (anFilter === "archived" && !a.archived) return false;
+          if (anFilter === "featured" && !a.featured) return false;
+          return !q || String(a.title || "").toLowerCase().includes(q) ||
+            String(a.alternateTitle || "").toLowerCase().includes(q) ||
+            String(a.japaneseTitle || "").toLowerCase().includes(q) ||
+            String(a.slug || "").toLowerCase().includes(q);
+        });
+        if (!rows.length) { $("an-list").innerHTML = emptyBox(cache.anime.length ? "No anime match your search or filter." : "No anime yet. Add the first one above."); return; }
         $("an-list").innerHTML = rows.map((a) => {
           const genres = Array.isArray(a.genreNames) ? a.genreNames.join(", ") : "";
           const meta = [
@@ -1326,6 +1764,8 @@
             a.status ? "Status: " + a.status : "",
             a.rating !== undefined && a.rating !== null ? "Rating " + a.rating : "",
             a.episodeCount !== undefined && a.episodeCount !== null ? a.episodeCount + " episodes" : "",
+            a.studio ? "Studio: " + a.studio : "",
+            a.slug ? "Slug: " + a.slug : "",
             genres ? "Genres: " + genres : "",
             fmtDate(a.createdAt) ? "Added " + fmtDate(a.createdAt) : ""
           ].filter(Boolean).join(" · ");
@@ -1337,12 +1777,19 @@
               <div class="item-meta"><code>${esc(a.id)}</code></div>
               <div class="badges">
                 ${badge(a.published ? "Published" : "Draft", a.published ? "on" : "off")}
+                ${a.archived ? badge("Archived", "err") : ""}
                 ${a.featured ? badge("Featured", "hot") : ""}
                 ${a.trending ? badge("Trending", "hot") : ""}
                 ${a.popular ? badge("Popular", "hot") : ""}
               </div>
             </div>
-            ${itemActions("anime", a.id)}
+            <div class="item-actions">
+              <button class="btn btn-small" type="button" data-edit="anime:${esc(a.id)}">Edit</button>
+              <button class="btn btn-small" type="button" data-anpub="${esc(a.id)}">${a.published ? "Unpublish" : "Publish"}</button>
+              <button class="btn btn-small" type="button" data-anfeat="${esc(a.id)}">${a.featured ? "Unfeature" : "Feature"}</button>
+              <button class="btn btn-small" type="button" data-anarch="${esc(a.id)}">${a.archived ? "Restore" : "Archive"}</button>
+              <button class="btn btn-small btn-danger" type="button" data-del="anime:${esc(a.id)}">Delete</button>
+            </div>
           </article>`;
         }).join("");
       }
@@ -1392,7 +1839,7 @@
             <div class="item-title">Ep ${esc(e.episodeNumber ?? "?")} — ${esc(e.title || "(untitled)")}</div>
             <div class="item-meta">${esc(e.animeTitle || (animeById(e.animeId) || {}).title || "")}${e.seasonNumber !== undefined && e.seasonNumber !== null ? " · Season " + esc(e.seasonNumber) : ""}${e.durationSeconds ? " · " + Math.floor(e.durationSeconds / 60) + "m " + (e.durationSeconds % 60) + "s" : ""}</div>
             <div class="item-meta">${e.hlsUrl ? "HLS set" : "No HLS"} · ${e.videoUrl ? "Video file set" : "No video file"}</div>
-            <div class="badges">${badge(e.published ? "Published" : "Draft", e.published ? "on" : "off")}</div>
+            <div class="badges">${badge(e.published ? "Published" : "Draft", e.published ? "on" : "off")}${!e.videoUrl && !e.hlsUrl ? badge("No source", "err") : ""}</div>
           </div>
           ${itemActions("episodes", e.id)}
         </article>`).join("");
@@ -1421,8 +1868,9 @@
 
       function renderAssets() {
         const f = val("va-filter-episode");
-        const rows = cache.assets.filter((a) => !f || a.episodeId === f);
-        if (!rows.length) { $("va-list").innerHTML = emptyBox(cache.assets.length ? "No video assets for this episode." : "No video assets yet. Add the first one above."); return; }
+        const statusF = $("va-filter-status") ? val("va-filter-status") : "";
+        const rows = cache.assets.filter((a) => (!f || a.episodeId === f) && (!statusF || a.status === statusF));
+        if (!rows.length) { $("va-list").innerHTML = emptyBox(cache.assets.length ? "No video assets match this filter." : "No video assets yet. Add the first one above."); return; }
         $("va-list").innerHTML = rows.map((a) => {
           const ep = episodeById(a.episodeId);
           const statusCls = a.status === "ready" ? "on" : a.status === "error" ? "err" : "hot";
@@ -1432,8 +1880,13 @@
               <div class="item-meta">${esc(ep ? episodeLabel(ep) : "Episode " + a.episodeId)}</div>
               <div class="item-meta">${esc([a.hlsUrl ? "HLS set" : "", a.streamUrl ? "Stream set" : "", a.bitrateKbps ? a.bitrateKbps + " kbps" : ""].filter(Boolean).join(" · "))}</div>
               <div class="badges">${badge(a.status || "ready", statusCls)}</div>
+              <div class="item-meta" id="va-check-${esc(a.id)}"></div>
             </div>
-            ${itemActions("assets", a.id)}
+            <div class="item-actions">
+              <button class="btn btn-small" type="button" data-edit="assets:${esc(a.id)}">Edit</button>
+              <button class="btn btn-small" type="button" data-checkasset="${esc(a.id)}">Check</button>
+              <button class="btn btn-small btn-danger" type="button" data-del="assets:${esc(a.id)}">Delete</button>
+            </div>
           </article>`;
         }).join("");
       }
@@ -1503,6 +1956,7 @@
           $("au-clear").classList.remove("hidden");
           $("au-status").textContent = `Announcing version ${payload.latestVersionName || ""} (code ${vc}) — users on older versions see the update inside the app.`;
           toast("Update announcement saved.");
+          logAdmin("app_update_announce", "appSettings/mobile", "code " + vc);
         } catch (err) { toast(humanError(err), true); }
         btn.disabled = false;
       });
@@ -1560,7 +2014,7 @@
           $("st-week").textContent = week;
           const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
           $("st-userlist").innerHTML = rows.length
-            ? rows.map((r) => `<div class="list-item"><div><strong>${esc(r.name)}</strong>${r.blocked ? ' <span style="color:#e5484d;font-weight:700">· BLOCKED</span>' : ""}<div class="muted">${esc(r.email)}${r.created ? " · joined " + r.created.toLocaleDateString() : ""}</div></div><div>${r.blocked
+            ? rows.map((r) => `<div class="list-item"><div><strong>${esc(r.name)}</strong>${r.blocked ? ' <span style="color:#e5484d;font-weight:700">· BLOCKED</span>' : ""}<div class="muted">${esc(r.email)}${r.created ? " · joined " + r.created.toLocaleDateString() : ""}</div><div class="muted" id="act-${esc(r.id)}"></div></div><div><button type="button" class="btn" data-activity="${esc(r.id)}">Activity</button> ${r.blocked
               ? `<button type="button" class="btn" data-unblock="${esc(r.id)}" data-name="${esc(r.name)}">Unblock</button>`
               : `<button type="button" class="btn" data-block="${esc(r.id)}" data-name="${esc(r.name)}" data-email="${esc(r.email)}">Block</button>`}</div></div>`).join("")
             : '<p class="muted">No registered users yet.</p>';
@@ -1589,6 +2043,7 @@
             if (!ok) return;
             await db.collection("blockedUsers").doc(uid).set({ email: email, displayName: name, blockedAt: serverTimestamp() });
             toast("Blocked " + name + ".");
+            logAdmin("block_user", "users/" + uid, name);
           } else {
             const uid = unblockBtn.getAttribute("data-unblock");
             const name = unblockBtn.getAttribute("data-name") || "this user";
@@ -1598,6 +2053,7 @@
             if (!ok) return;
             await db.collection("blockedUsers").doc(uid).delete();
             toast("Unblocked " + name + ".");
+            logAdmin("unblock_user", "users/" + uid, name);
           }
           statsLoaded = false;
           loadStats();
@@ -1639,6 +2095,7 @@
         if (!ok) return;
         try {
           await db.collection(collName[section]).doc(id).delete();
+          logAdmin("delete_" + section.replace(/s$/, ""), collName[section] + "/" + id, name);
           if (editing[section] && editing[section].id === id) cancelEdit(section);
           toast("Deleted.");
           await reload(section);
@@ -1671,6 +2128,7 @@
         if (section === "episodes") { $("ep-animeId").disabled = false; fillSeasonSelectForAnime($("ep-seasonId"), val("ep-animeId")); }
         if (section === "subtitles") $("su-episodeId").disabled = false;
         if (section === "assets") $("va-episodeId").disabled = false;
+        if (section === "anime") { anSlugManual = false; anSlugWarn(); anUpdatePreviews(); }
         if (section === "genres") $("ge-active").checked = true;
         if (section === "subtitles") $("su-active").checked = true;
       }
@@ -1699,20 +2157,47 @@
       function fillAnimeForm(a) {
         setV("an-title", a.title); setC("an-published", a.published);
         setV("an-alternateTitle", a.alternateTitle); setV("an-synopsis", a.synopsis);
+        setV("an-japaneseTitle", a.japaneseTitle);
+        setV("an-alternateTitles", Array.isArray(a.alternateTitles) ? a.alternateTitles.join(", ") : "");
+        setV("an-slug", a.slug); anSlugManual = !!a.slug; anSlugWarn();
         setV("an-posterUrl", a.posterUrl); setV("an-bannerUrl", a.bannerUrl);
         setV("an-releaseYear", a.releaseYear); setV("an-status", a.status || "");
         setV("an-type", a.type || ""); setV("an-ageRating", a.ageRating || "");
         setV("an-airDay", (a.airDay === undefined || a.airDay === null) ? "" : a.airDay); setV("an-airTime", a.airTime || "");
         setV("an-rating", a.rating); setV("an-popularityScore", a.popularityScore);
         setV("an-episodeCount", a.episodeCount);
+        setV("an-studio", a.studio); setV("an-director", a.director);
+        setV("an-tags", Array.isArray(a.tags) ? a.tags.join(", ") : "");
+        setV("an-trailerUrl", a.trailerUrl); setV("an-releaseDate", a.releaseDate || "");
+        setV("an-episodeDuration", a.episodeDuration);
+        setV("an-extAnilist", a.externalIds ? a.externalIds.anilist : "");
+        setV("an-extMal", a.externalIds ? a.externalIds.myanimelist : "");
         setC("an-featured", a.featured); setC("an-trending", a.trending); setC("an-popular", a.popular);
         setV("an-genreNames", Array.isArray(a.genreNames) ? a.genreNames.join(", ") : "");
+        anUpdatePreviews();
       }
+
       $("form-anime").addEventListener("submit", async (e) => {
         e.preventDefault();
         const btn = $("an-submit"); btn.disabled = true;
         try {
           const isEdit = !!editing.anime;
+          {
+            const tNow = trimmed("an-title").toLowerCase();
+            const dupTitle = tNow && cache.anime.find((x) => String(x.title || "").toLowerCase() === tNow && (!isEdit || x.id !== editing.anime.id));
+            if (dupTitle) {
+              const go = await askConfirm('Another anime already uses the title "' + (dupTitle.title || "") + '" (ID ' + dupTitle.id + "). Save anyway?");
+              if (!go) throw new Error("Save cancelled — duplicate title.");
+            }
+            const slugNow = trimmed("an-slug").toLowerCase();
+            if (slugNow) {
+              const dupSlug = cache.anime.find((x) => String(x.slug || "").toLowerCase() === slugNow && (!isEdit || x.id !== editing.anime.id));
+              if (dupSlug) {
+                const go2 = await askConfirm('The slug "' + slugNow + '" is already used by "' + (dupSlug.title || dupSlug.id) + '". Save anyway?');
+                if (!go2) throw new Error("Save cancelled — duplicate slug.");
+              }
+            }
+          }
           const payload = {
             title: reqString("an-title", "Title", 200),
             published: checked("an-published"),
@@ -1734,17 +2219,36 @@
           putOpt(payload, "rating", optFloat("an-rating", "Rating", 0, 10), isEdit);
           putOpt(payload, "popularityScore", optInt("an-popularityScore", "Popularity score", 0), isEdit);
           putOpt(payload, "episodeCount", optInt("an-episodeCount", "Episode count", 0), isEdit);
+          putOpt(payload, "japaneseTitle", checkLen(optString("an-japaneseTitle"), "Japanese title", 200), isEdit);
+          putOpt(payload, "alternateTitles", (() => { const arr = trimmed("an-alternateTitles").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 20); return arr.length ? arr : null; })(), isEdit);
+          putOpt(payload, "slug", (() => { const v = optString("an-slug"); return v ? checkLen(v.toLowerCase(), "Slug", 120) : null; })(), isEdit);
+          putOpt(payload, "studio", checkLen(optString("an-studio"), "Studio", 120), isEdit);
+          putOpt(payload, "director", checkLen(optString("an-director"), "Director", 120), isEdit);
+          putOpt(payload, "tags", (() => { const arr = trimmed("an-tags").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 30); return arr.length ? arr : null; })(), isEdit);
+          putOpt(payload, "trailerUrl", checkLen(optString("an-trailerUrl"), "Trailer URL", 1000), isEdit);
+          putOpt(payload, "releaseDate", optString("an-releaseDate"), isEdit);
+          putOpt(payload, "episodeDuration", optInt("an-episodeDuration", "Episode duration", 0, 1000), isEdit);
+          {
+            const ext = {};
+            const alId = optString("an-extAnilist"), malId = optString("an-extMal");
+            if (alId) ext.anilist = alId.slice(0, 300);
+            if (malId) ext.myanimelist = malId.slice(0, 300);
+            if (Object.keys(ext).length) payload.externalIds = ext;
+            else if (isEdit) payload.externalIds = deleteField();
+          }
           if (isEdit) {
             payload.updatedAt = serverTimestamp();
             // genreIds and createdAt are intentionally untouched: genreIds are preserved, createdAt never changes.
             await db.collection("anime").doc(editing.anime.id).update(payload);
             toast("Anime updated.");
+            logAdmin("update_anime", "anime/" + editing.anime.id, payload.title);
           } else {
             payload.genreIds = [];
             payload.createdAt = serverTimestamp();
             payload.updatedAt = serverTimestamp();
             await db.collection("anime").add(payload);
             toast("Anime added.");
+            logAdmin("create_anime", "anime", payload.title);
           }
           cancelEdit("anime");
           await reload("anime");
@@ -2593,6 +3097,964 @@
       quHistoryRender();
       quShowStep(1);
 
+
+      /* ================= PANEL 3.0 UPGRADE ================= */
+      /* humanError is referenced by the App Update / Audience code above but was
+         never defined — defining it here (hoisted) fixes those error paths. */
+      function humanError(e) { return (e && e.message) ? e.message : String(e); }
+      const tsDate = (v) => {
+        if (!v) return null;
+        try { return typeof v.toDate === "function" ? v.toDate() : new Date(v); } catch { return null; }
+      };
+      const fmtDT = (v) => {
+        const d = tsDate(v);
+        if (!d || Number.isNaN(d.getTime())) return "";
+        return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) +
+          " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      };
+
+      /* ---------------- admin activity log ---------------- */
+      function logAdmin(action, target, detail) {
+        try {
+          const u = auth.currentUser;
+          if (!u) return;
+          db.collection("adminLogs").add({
+            actorUid: u.uid,
+            actorName: displayName(u),
+            action: String(action || ""),
+            target: String(target || ""),
+            detail: String(detail || "").slice(0, 300),
+            createdAt: serverTimestamp()
+          }).catch((e) => console.warn("adminLogs write failed:", e));
+        } catch (e) { console.warn("adminLogs write failed:", e); }
+      }
+
+      /* ---------------- dashboard ---------------- */
+      let dashLoaded = false;
+      let dashUsers = null, dashPosts = null;
+      function setStat(id, num, sub) {
+        $(id).textContent = num;
+        if (sub !== undefined) $(id + "-sub").textContent = sub || "";
+      }
+      function setStatErr(id, err) {
+        $(id).innerHTML = "";
+        const sub = $(id + "-sub");
+        if (sub) { sub.innerHTML = ""; const s = document.createElement("span"); s.className = "err"; s.textContent = "Failed to load: " + humanError(err); sub.appendChild(s); }
+      }
+      function countSince(docs, days) {
+        const cut = Date.now() - days * 24 * 3600 * 1000;
+        return docs.filter((d) => { const t = tsDate(d.createdAt); return t && t.getTime() >= cut; }).length;
+      }
+      function countToday(docs) {
+        const n = new Date(); const start = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+        return docs.filter((d) => { const t = tsDate(d.createdAt); return t && t.getTime() >= start; }).length;
+      }
+      function renderChart(el, docs, gold) {
+        const days = [];
+        const now = new Date();
+        for (let i = 13; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+          days.push({ start: d.getTime(), end: d.getTime() + 24 * 3600 * 1000, label: d.toLocaleDateString(undefined, { day: "numeric", month: "short" }), count: 0 });
+        }
+        for (const doc of docs) {
+          const t = tsDate(doc.createdAt);
+          if (!t) continue;
+          const b = days.find((x) => t.getTime() >= x.start && t.getTime() < x.end);
+          if (b) b.count++;
+        }
+        const max = Math.max(1, ...days.map((d) => d.count));
+        el.innerHTML = '<div class="chart">' + days.map((d) =>
+          '<div class="bar-wrap"><span class="bval">' + (d.count || "") + '</span><div class="bar' + (gold ? " gold" : "") + '" style="height:' + Math.max(4, Math.round((d.count / max) * 100)) + '%" title="' + esc(d.label) + ": " + d.count + '"></div><span class="dlbl">' + esc(d.label.split(" ")[0]) + "</span></div>"
+        ).join("") + "</div>";
+      }
+      async function loadDashboard() {
+        dashLoaded = true;
+        // Catalog cards come from the fully-loaded panel cache (real Firestore reads in loadAll).
+        setStat("db-anime", cache.anime.length, cache.anime.filter((a) => a.published).length + " published · " + cache.anime.filter((a) => a.archived).length + " archived");
+        setStat("db-seasons", cache.seasons.length, cache.seasons.filter((s) => s.published).length + " published");
+        setStat("db-episodes", cache.episodes.length, cache.episodes.filter((e) => e.published).length + " published · " + cache.episodes.filter((e) => !e.videoUrl && !e.hlsUrl).length + " without a source");
+        setStat("db-assets", cache.assets.length, cache.assets.filter((a) => a.status === "ready").length + " ready · " + cache.assets.filter((a) => a.status === "error").length + " error");
+        // Users
+        try {
+          const uSnap = await db.collection("users").get();
+          dashUsers = uSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          setStat("db-users", dashUsers.length, countToday(dashUsers) + " joined today");
+        } catch (e) { setStatErr("db-users", e); dashUsers = null; }
+        // Devices / activity (same queries as the Users section)
+        try {
+          const iSnap = await db.collection("installs").limit(5000).get();
+          const now = new Date();
+          const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+          const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+          let today = 0, week = 0;
+          iSnap.forEach((d) => {
+            const seen = tsDate((d.data() || {}).lastSeen);
+            if (seen && seen.getTime() >= startToday) today++;
+            if (seen && seen.getTime() >= weekAgo) week++;
+          });
+          setStat("db-devices", iSnap.size, today + " active today · " + week + " active last 7 days (app 1.4.2+)");
+        } catch (e) { setStatErr("db-devices", e); }
+        // Community posts
+        try {
+          const pSnap = await db.collection("posts").orderBy("createdAt", "desc").limit(500).get();
+          dashPosts = pSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          setStat("db-posts", dashPosts.length, dashPosts.length >= 500 ? "newest 500 loaded" : countToday(dashPosts) + " posted today");
+        } catch (e) { setStatErr("db-posts", e); dashPosts = null; }
+        // Pending reports
+        try {
+          const rSnap = await db.collection("reports").where("status", "==", "pending").get();
+          setStat("db-reports", rSnap.size, "see Community → Reports");
+        } catch (e) { setStatErr("db-reports", e); }
+        // Period table
+        try {
+          const row = (label, docs) => docs
+            ? "<tr><td>" + label + "</td><td>" + countToday(docs) + "</td><td>" + countSince(docs, 7) + "</td><td>" + countSince(docs, 30) + "</td></tr>"
+            : "<tr><td>" + label + '</td><td colspan="3" style="color:var(--danger)">failed to load</td></tr>';
+          $("db-period").innerHTML = '<table class="period-table"><tr><th></th><th>Today</th><th>Last 7 days</th><th>Last 30 days</th></tr>' +
+            row("New users", dashUsers) + row("New posts", dashPosts) +
+            row("New anime", cache.anime) + row("New episodes", cache.episodes) + "</table>";
+        } catch (e) { $("db-period").innerHTML = '<span class="err" style="color:var(--danger)">' + esc(humanError(e)) + "</span>"; }
+        // Charts
+        if (dashUsers) renderChart($("db-chart-users"), dashUsers, false); else $("db-chart-users").innerHTML = '<span style="color:var(--danger);font-size:.85rem">Failed to load user data.</span>';
+        if (dashPosts) renderChart($("db-chart-posts"), dashPosts, true); else $("db-chart-posts").innerHTML = '<span style="color:var(--danger);font-size:.85rem">Failed to load post data.</span>';
+        // Recent lists
+        const recentAnime = [...cache.anime].sort((a, b) => (tsDate(b.createdAt) || 0) - (tsDate(a.createdAt) || 0)).slice(0, 5);
+        $("db-recent-anime").innerHTML = recentAnime.length ? recentAnime.map((a) =>
+          '<div class="mini-item">' + (a.posterUrl ? '<img src="' + esc(a.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+          '<div><div class="mt">' + esc(a.title || "(untitled)") + '</div><div class="mm">' + esc(fmtDT(a.createdAt) || "") + (a.published ? " · Published" : " · Draft") + "</div></div></div>"
+        ).join("") : emptyBox("No anime yet.");
+        const recentEps = [...cache.episodes].sort((a, b) => (tsDate(b.updatedAt) || tsDate(b.createdAt) || 0) - (tsDate(a.updatedAt) || tsDate(a.createdAt) || 0)).slice(0, 5);
+        $("db-recent-episodes").innerHTML = recentEps.length ? recentEps.map((e) =>
+          '<div class="mini-item"><div><div class="mt">Ep ' + esc(e.episodeNumber ?? "?") + " — " + esc(e.title || "(untitled)") + '</div><div class="mm">' + esc(e.animeTitle || (animeById(e.animeId) || {}).title || "") + " · " + esc(fmtDT(e.updatedAt) || fmtDT(e.createdAt) || "") + "</div></div></div>"
+        ).join("") : emptyBox("No episodes yet.");
+        if (dashPosts) {
+          $("db-recent-posts").innerHTML = dashPosts.length ? dashPosts.slice(0, 5).map((p) =>
+            '<div class="mini-item"><div><div class="mt">' + esc(p.title || "(untitled)") + '</div><div class="mm">' + esc(p.authorName || "") + " · " + esc(p.type || "") + " · " + esc(fmtDT(p.createdAt) || "") + "</div></div></div>"
+          ).join("") : emptyBox("No community posts yet.");
+        } else {
+          $("db-recent-posts").innerHTML = '<span style="color:var(--danger);font-size:.85rem">Failed to load posts.</span>';
+        }
+        // System status
+        try {
+          const snap = await db.collection("appSettings").doc("mobile").get();
+          const d = snap.exists ? (snap.data() || {}) : {};
+          const u = auth.currentUser;
+          $("db-sys").innerHTML =
+            '<div class="item-meta" style="font-size:.92rem">Firestore: <strong style="color:var(--ok)">Connected</strong> — appSettings/mobile read OK' +
+            (snap.exists ? "" : " (document does not exist yet)") + "</div>" +
+            '<div class="item-meta" style="font-size:.92rem">Maintenance mode: ' + (d.maintenanceMode === true ? "ON" : "off") +
+            (d.latestVersionCode ? " · Announced app version: " + esc(d.latestVersionName || "") + " (code " + esc(d.latestVersionCode) + ")" : " · No update announced") + "</div>" +
+            '<div class="item-meta" style="font-size:.92rem">Signed in as: ' + esc(u ? displayName(u) : "—") + (u ? " (" + esc(u.email || "") + ")" : "") + "</div>" +
+            '<div class="item-meta" style="font-size:.92rem">Media mode: External URLs (Firebase Storage not configured) — posters, banners and videos are links, nothing is uploaded to Firebase Storage.</div>';
+        } catch (e) {
+          $("db-sys").innerHTML = '<span style="color:var(--danger);font-size:.88rem">Firestore check failed: ' + esc(humanError(e)) + "</span>";
+        }
+      }
+      $("db-refresh").addEventListener("click", () => { loadDashboard(); toast("Dashboard refreshed."); });
+      document.querySelector('button[data-section="dashboard"]').addEventListener("click", () => { if (!dashLoaded) loadDashboard(); });
+
+      /* ---------------- anime extras: slug, previews, filters, row actions ---------------- */
+      let anFilter = "all";
+      let anSlugManual = false;
+      const slugify = (s) => String(s || "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
+      function anUpdatePreviews() {
+        const p = $("an-poster-prev"), b = $("an-banner-prev");
+        if (p) { const u = trimmed("an-posterUrl"); if (u) { p.src = u; p.classList.remove("hidden"); } else p.classList.add("hidden"); }
+        if (b) { const u = trimmed("an-bannerUrl"); if (u) { b.src = u; b.classList.remove("hidden"); } else b.classList.add("hidden"); }
+      }
+      function anSlugWarn() {
+        const w = $("an-slug-warn");
+        if (!w) return;
+        const s = trimmed("an-slug").toLowerCase();
+        const dup = s && cache.anime.find((x) => String(x.slug || "").toLowerCase() === s && (!editing.anime || x.id !== editing.anime.id));
+        w.textContent = dup ? 'This slug is already used by "' + (dup.title || dup.id) + '".' : "";
+      }
+      $("an-title").addEventListener("input", () => {
+        if (!anSlugManual && !editing.anime) { $("an-slug").value = slugify(val("an-title")); anSlugWarn(); }
+      });
+      $("an-slug").addEventListener("input", () => { anSlugManual = true; anSlugWarn(); });
+      $("an-posterUrl").addEventListener("input", anUpdatePreviews);
+      $("an-bannerUrl").addEventListener("input", anUpdatePreviews);
+      document.querySelectorAll("[data-anfilter]").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          anFilter = chip.dataset.anfilter;
+          document.querySelectorAll("[data-anfilter]").forEach((c) => c.classList.toggle("active", c === chip));
+          renderAnime();
+        });
+      });
+      $("an-list").addEventListener("click", async (e) => {
+        const pub = e.target.closest("[data-anpub]");
+        const feat = e.target.closest("[data-anfeat]");
+        const arch = e.target.closest("[data-anarch]");
+        const btn = pub || feat || arch;
+        if (!btn) return;
+        const id = btn.dataset.anpub || btn.dataset.anfeat || btn.dataset.anarch;
+        const a = animeById(id);
+        if (!a) return;
+        btn.disabled = true;
+        try {
+          if (pub) {
+            await db.collection("anime").doc(id).update({ published: !a.published, updatedAt: serverTimestamp() });
+            logAdmin(a.published ? "unpublish_anime" : "publish_anime", "anime/" + id, a.title || "");
+            toast(a.published ? "Unpublished (draft)." : "Published.");
+          } else if (feat) {
+            await db.collection("anime").doc(id).update({ featured: !a.featured, updatedAt: serverTimestamp() });
+            logAdmin(a.featured ? "unfeature_anime" : "feature_anime", "anime/" + id, a.title || "");
+            toast(a.featured ? "Removed from Featured." : "Featured.");
+          } else {
+            if (a.archived) {
+              await db.collection("anime").doc(id).update({ archived: false, updatedAt: serverTimestamp() });
+              logAdmin("restore_anime", "anime/" + id, a.title || "");
+              toast("Restored from archive.");
+            } else {
+              await db.collection("anime").doc(id).update({ archived: true, published: false, updatedAt: serverTimestamp() });
+              logAdmin("archive_anime", "anime/" + id, a.title || "");
+              toast("Archived and unpublished.");
+            }
+          }
+          await reload("anime");
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+
+      /* ---------------- episode thumbnail preview ---------------- */
+      function epUpdateThumb() {
+        const img = $("ep-thumb-prev");
+        if (!img) return;
+        const u = trimmed("ep-thumbnailUrl");
+        if (u) { img.src = u; img.classList.remove("hidden"); } else img.classList.add("hidden");
+      }
+      $("ep-thumbnailUrl").addEventListener("input", epUpdateThumb);
+      document.querySelector(".main").addEventListener("click", (e) => {
+        const eb = e.target.closest("[data-edit]");
+        if (eb && eb.dataset.edit.indexOf("episodes:") === 0) setTimeout(epUpdateThumb, 0);
+      });
+
+      /* ---------------- video asset source check ---------------- */
+      async function checkAssetUrl(url) {
+        try {
+          const r = await fetch(url, { method: "HEAD" });
+          return { reachable: true, status: r.status };
+        } catch (e1) {
+          try {
+            const r2 = await fetch(url, { method: "GET", headers: { Range: "bytes=0-0" } });
+            return { reachable: true, status: r2.status };
+          } catch (e2) {
+            if (e2 instanceof TypeError) return { reachable: false, cors: true };
+            return { reachable: false, error: humanError(e2) };
+          }
+        }
+      }
+      $("va-list").addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-checkasset]");
+        if (!btn) return;
+        const a = cache.assets.find((x) => x.id === btn.dataset.checkasset);
+        const out = $("va-check-" + (a ? a.id : ""));
+        if (!a || !out) return;
+        const url = a.hlsUrl || a.streamUrl || "";
+        if (!url) { out.textContent = "No URL stored on this asset — nothing to check."; return; }
+        btn.disabled = true;
+        out.textContent = "Checking " + url + " …";
+        const res = await checkAssetUrl(url);
+        if (res.reachable) out.innerHTML = '<span style="color:var(--ok)">Reachable · HTTP ' + res.status + "</span> — " + esc(url);
+        else if (res.cors) out.innerHTML = '<span style="color:var(--gold)">Couldn\'t verify (blocked by CORS)</span> — the browser could not read the response; this does not mean the source is broken.';
+        else out.innerHTML = '<span style="color:var(--danger)">Unreachable</span> — ' + esc(res.error || "network error");
+        btn.disabled = false;
+      });
+      $("va-filter-status").addEventListener("change", renderAssets);
+
+      /* ---------------- subtitles: missing-subtitle finder ---------------- */
+      $("su-missing-btn").addEventListener("click", () => {
+        const withActive = new Set(cache.subtitles.filter((s) => s.active !== false).map((s) => s.episodeId));
+        const missing = cache.episodes.filter((e) => !withActive.has(e.id));
+        if (!cache.episodes.length) { $("su-missing-list").innerHTML = emptyBox("No episodes loaded yet."); return; }
+        if (!missing.length) { $("su-missing-list").innerHTML = emptyBox("Every episode has at least one active subtitle track."); return; }
+        const shown = missing.slice(0, 200);
+        $("su-missing-list").innerHTML =
+          '<p class="hint">' + missing.length + " episode(s) have no active subtitle" + (missing.length > shown.length ? " — showing the first " + shown.length : "") + ":</p>" +
+          shown.map((e) => '<article class="item"><div class="item-body"><div class="item-title">Ep ' + esc(e.episodeNumber ?? "?") + " — " + esc(e.title || "(untitled)") + '</div><div class="item-meta">' + esc(e.animeTitle || (animeById(e.animeId) || {}).title || "") + "</div></div></article>").join("");
+      });
+
+      /* ---------------- users: per-user activity ---------------- */
+      $("st-userlist").addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-activity]");
+        if (!btn) return;
+        const uid = btn.dataset.activity;
+        const out = $("act-" + uid);
+        if (!out) return;
+        btn.disabled = true;
+        out.textContent = "Loading activity…";
+        try {
+          const [pSnap, wSnap, fSnap] = await Promise.all([
+            db.collection("posts").where("authorId", "==", uid).get(),
+            db.collection("watchlists").where("userId", "==", uid).get(),
+            db.collection("favorites").where("userId", "==", uid).get()
+          ]);
+          out.textContent = "Community posts: " + pSnap.size + " · Watchlist entries: " + wSnap.size + " · Favorites: " + fSnap.size;
+        } catch (err) {
+          out.textContent = "Could not load activity: " + humanError(err);
+        }
+        btn.disabled = false;
+      });
+
+      /* ---------------- community ---------------- */
+      const CM_PAGE_SIZE = 25;
+      let cmPosts = [], cmPage = 0, cmLoaded = false;
+      let cmComments = [], cmPostId = "";
+      let cmReports = [], cmReportsLoaded = false;
+      function cmShowTab(name) {
+        for (const t of ["posts", "comments", "reports"]) {
+          $("cm-tab-" + t).classList.toggle("active", t === name);
+          $("cm-panel-" + t).classList.toggle("hidden", t !== name);
+        }
+        if (name === "reports" && !cmReportsLoaded) loadReports();
+      }
+      $("cm-tab-posts").addEventListener("click", () => cmShowTab("posts"));
+      $("cm-tab-comments").addEventListener("click", () => cmShowTab("comments"));
+      $("cm-tab-reports").addEventListener("click", () => cmShowTab("reports"));
+      document.querySelector('button[data-section="community"]').addEventListener("click", () => { if (!cmLoaded) loadCmPosts(); });
+
+      async function loadCmPosts() {
+        try {
+          const snap = await db.collection("posts").orderBy("createdAt", "desc").limit(500).get();
+          cmPosts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          cmLoaded = true;
+          cmPage = 0;
+          $("cm-cap").textContent = cmPosts.length >= 500
+            ? "Showing the newest 500 posts (the cap was hit — older posts are not loaded)."
+            : cmPosts.length + " post(s) loaded.";
+          renderCmPosts();
+        } catch (e) {
+          $("cm-post-list").innerHTML = "";
+          errToast(e);
+        }
+      }
+      function cmFiltered() {
+        const q = trimmed("cm-search").toLowerCase();
+        const type = val("cm-type");
+        return cmPosts.filter((p) =>
+          (!type || p.type === type) &&
+          (!q || String(p.title || "").toLowerCase().includes(q) || String(p.body || "").toLowerCase().includes(q) || String(p.authorName || "").toLowerCase().includes(q)));
+      }
+      function renderCmPosts() {
+        const list = cmFiltered();
+        const pages = Math.max(1, Math.ceil(list.length / CM_PAGE_SIZE));
+        if (cmPage >= pages) cmPage = pages - 1;
+        const slice = list.slice(cmPage * CM_PAGE_SIZE, cmPage * CM_PAGE_SIZE + CM_PAGE_SIZE);
+        $("cm-page-info").textContent = list.length ? "Page " + (cmPage + 1) + " of " + pages + " · " + list.length + " post(s)" : "No posts";
+        $("cm-prev").disabled = cmPage <= 0;
+        $("cm-next").disabled = cmPage >= pages - 1;
+        $("cm-post-list").innerHTML = slice.length ? slice.map((p) => {
+          const badgesHtml = '<span class="badge on">' + esc(p.type || "general") + "</span>" +
+            (p.pinned ? ' <span class="badge hot">Pinned</span>' : "") +
+            (p.authorRole === "admin" ? ' <span class="badge hot">Admin author</span>' : "");
+          return '<article class="item">' + (p.posterUrl ? '<img class="thumb" src="' + esc(p.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+            '<div class="item-body"><div class="item-title">' + esc(p.title || "(untitled)") + '</div>' +
+            '<div class="item-meta">' + esc(p.authorName || "Unknown") + " · " + esc(fmtDT(p.createdAt) || "") + " · ▲ " + (p.upCount || 0) + " · ▼ " + (p.downCount || 0) + " · 💬 " + (p.commentCount || 0) + "</div>" +
+            '<div class="item-meta">' + esc(String(p.body || "").slice(0, 220)) + (String(p.body || "").length > 220 ? "…" : "") + "</div>" +
+            '<div class="badges">' + badgesHtml + '</div><div class="item-meta">ID: ' + esc(p.id) + "</div></div>" +
+            '<div class="item-actions"><button type="button" class="btn btn-small" data-cmpin="' + esc(p.id) + '">' + (p.pinned ? "Unpin" : "Pin") + "</button>" +
+            '<button type="button" class="btn btn-small" data-cmcomments="' + esc(p.id) + '">Comments</button>' +
+            '<button type="button" class="btn btn-small btn-danger" data-cmdel="' + esc(p.id) + '">Delete</button></div></article>';
+        }).join("") : emptyBox("No posts match.");
+      }
+      $("cm-search").addEventListener("input", () => { cmPage = 0; renderCmPosts(); });
+      $("cm-type").addEventListener("change", () => { cmPage = 0; renderCmPosts(); });
+      $("cm-prev").addEventListener("click", () => { if (cmPage > 0) { cmPage--; renderCmPosts(); } });
+      $("cm-next").addEventListener("click", () => { cmPage++; renderCmPosts(); });
+      $("cm-reload").addEventListener("click", loadCmPosts);
+      async function deletePostWithComments(post) {
+        const snap = await db.collection("posts").doc(post.id).collection("comments").get();
+        const refs = snap.docs.map((d) => d.ref);
+        refs.push(db.collection("posts").doc(post.id));
+        for (let i = 0; i < refs.length; i += 400) {
+          const batch = db.batch();
+          refs.slice(i, i + 400).forEach((r) => batch.delete(r));
+          await batch.commit();
+        }
+      }
+      $("cm-post-list").addEventListener("click", async (e) => {
+        const pin = e.target.closest("[data-cmpin]");
+        const com = e.target.closest("[data-cmcomments]");
+        const del = e.target.closest("[data-cmdel]");
+        if (pin) {
+          const p = cmPosts.find((x) => x.id === pin.dataset.cmpin);
+          if (!p) return;
+          pin.disabled = true;
+          try {
+            await db.collection("posts").doc(p.id).update({ pinned: !p.pinned, updatedAt: serverTimestamp() });
+            p.pinned = !p.pinned;
+            logAdmin(p.pinned ? "pin_post" : "unpin_post", "posts/" + p.id, p.title || "");
+            toast(p.pinned ? "Post pinned." : "Post unpinned.");
+            renderCmPosts();
+          } catch (err) { errToast(err); }
+          pin.disabled = false;
+        } else if (com) {
+          cmPostId = com.dataset.cmcomments;
+          $("cm-post-id").value = cmPostId;
+          cmShowTab("comments");
+          loadCmComments();
+        } else if (del) {
+          const p = cmPosts.find((x) => x.id === del.dataset.cmdel);
+          if (!p) return;
+          const ok = await askConfirm('Delete the post "' + (p.title || p.id) + '" and ALL of its comments? This cannot be undone.');
+          if (!ok) return;
+          del.disabled = true;
+          try {
+            await deletePostWithComments(p);
+            cmPosts = cmPosts.filter((x) => x.id !== p.id);
+            if (dashPosts) dashPosts = dashPosts.filter((x) => x.id !== p.id);
+            logAdmin("delete_post", "posts/" + p.id, p.title || "");
+            toast("Post and its comments deleted.");
+            renderCmPosts();
+          } catch (err) { errToast(err); }
+          del.disabled = false;
+        }
+      });
+
+      async function loadCmComments() {
+        const pid = trimmed("cm-post-id");
+        if (!pid) { errToast(new Error("Enter a post ID first.")); return; }
+        cmPostId = pid;
+        $("cm-comments-status").textContent = "Loading comments for post " + pid + " …";
+        $("cm-comment-list").innerHTML = '<div class="skel skel-line"></div>';
+        try {
+          const snap = await db.collection("posts").doc(pid).collection("comments").orderBy("createdAt", "asc").get();
+          cmComments = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          $("cm-comments-status").textContent = cmComments.length + " comment(s) on post " + pid + ".";
+          renderCmComments();
+        } catch (e) {
+          $("cm-comments-status").textContent = "Failed to load comments.";
+          $("cm-comment-list").innerHTML = "";
+          errToast(e);
+        }
+      }
+      function renderCmComments() {
+        const byId = {};
+        cmComments.forEach((c) => { byId[c.id] = c; });
+        $("cm-comment-list").innerHTML = cmComments.length ? cmComments.map((c) => {
+          const parent = c.parentId ? byId[c.parentId] : null;
+          const replyNote = c.parentId
+            ? ' · reply to ' + esc(parent ? (parent.authorName || parent.id) : c.parentId)
+            : "";
+          return '<article class="item"><div class="item-body"><div class="item-title" style="font-size:.95rem">' + esc(c.authorName || "Unknown") + '</div>' +
+            '<div class="item-meta">' + esc(fmtDT(c.createdAt) || "") + " · ♥ " + (c.likeCount || 0) + replyNote + "</div>" +
+            '<div class="item-meta">' + esc(String(c.body || "").slice(0, 400)) + "</div>" +
+            '<div class="item-meta">ID: ' + esc(c.id) + "</div></div>" +
+            '<div class="item-actions"><button type="button" class="btn btn-small btn-danger" data-cmdelcomment="' + esc(c.id) + '">Delete</button></div></article>';
+        }).join("") : emptyBox("No comments on this post.");
+      }
+      $("cm-load-comments").addEventListener("click", loadCmComments);
+      $("cm-comment-list").addEventListener("click", async (e) => {
+        const del = e.target.closest("[data-cmdelcomment]");
+        if (!del || !cmPostId) return;
+        const c = cmComments.find((x) => x.id === del.dataset.cmdelcomment);
+        if (!c) return;
+        const replies = cmComments.filter((x) => x.parentId === c.id);
+        const ok = await askConfirm("Delete this comment" + (replies.length ? " and its " + replies.length + " repl" + (replies.length === 1 ? "y" : "ies") : "") + "? This cannot be undone.");
+        if (!ok) return;
+        del.disabled = true;
+        try {
+          const batch = db.batch();
+          batch.delete(db.collection("posts").doc(cmPostId).collection("comments").doc(c.id));
+          replies.forEach((r) => batch.delete(db.collection("posts").doc(cmPostId).collection("comments").doc(r.id)));
+          await batch.commit();
+          const gone = new Set([c.id, ...replies.map((r) => r.id)]);
+          cmComments = cmComments.filter((x) => !gone.has(x.id));
+          $("cm-comments-status").textContent = cmComments.length + " comment(s) on post " + cmPostId + ".";
+          logAdmin("delete_comment", "posts/" + cmPostId + "/comments/" + c.id, String(c.body || "").slice(0, 120));
+          toast("Comment deleted.");
+          renderCmComments();
+        } catch (err) { errToast(err); }
+        del.disabled = false;
+      });
+
+      async function loadReports() {
+        try {
+          const snap = await db.collection("reports").limit(200).get();
+          cmReports = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          cmReports.sort((a, b) => (tsDate(b.createdAt) || 0) - (tsDate(a.createdAt) || 0));
+          cmReportsLoaded = true;
+          renderReports();
+        } catch (e) {
+          $("cm-report-list").innerHTML =
+            '<div class="empty"><p>No reports yet. Reports appear here when users report posts or comments from the app.</p><p class="hint">Could not read the reports collection: ' + esc(humanError(e)) + "</p></div>";
+        }
+      }
+      function renderReports() {
+        const f = val("cm-rep-filter");
+        const list = cmReports.filter((r) => !f || (r.status || "pending") === f);
+        if (!cmReports.length) {
+          $("cm-report-list").innerHTML = '<div class="empty"><p>No reports yet. Reports appear here when users report posts or comments from the app.</p></div>';
+          return;
+        }
+        $("cm-report-list").innerHTML = list.length ? list.map((r) => {
+          const status = r.status || "pending";
+          return '<article class="item"><div class="item-body"><div class="item-title" style="font-size:.95rem">' + esc(r.reason || "(no reason given)") + "</div>" +
+            '<div class="item-meta">Target: ' + esc(r.targetType || "?") + " · " + esc(r.targetId || "?") + "</div>" +
+            '<div class="item-meta">Reported by: ' + esc(r.reporterName || r.reporterId || r.userId || "unknown") + " · " + esc(fmtDT(r.createdAt) || "") + "</div>" +
+            (r.details ? '<div class="item-meta">' + esc(String(r.details).slice(0, 300)) + "</div>" : "") +
+            '<div class="badges"><span class="badge ' + (status === "pending" ? "hot" : "on") + '">' + esc(status) + "</span></div></div>" +
+            '<div class="item-actions">' + (status === "pending"
+              ? '<button type="button" class="btn btn-small" data-represolve="' + esc(r.id) + '">Resolve</button><button type="button" class="btn btn-small btn-danger" data-repdismiss="' + esc(r.id) + '">Dismiss</button>'
+              : "") + "</div></article>";
+        }).join("") : emptyBox("No reports with this status.");
+      }
+      $("cm-rep-filter").addEventListener("change", renderReports);
+      $("cm-rep-reload").addEventListener("click", loadReports);
+      $("cm-report-list").addEventListener("click", async (e) => {
+        const res = e.target.closest("[data-represolve]");
+        const dis = e.target.closest("[data-repdismiss]");
+        const btn = res || dis;
+        if (!btn) return;
+        const r = cmReports.find((x) => x.id === (res ? res.dataset.represolve : dis.dataset.repdismiss));
+        if (!r) return;
+        const status = res ? "resolved" : "dismissed";
+        btn.disabled = true;
+        try {
+          const u = auth.currentUser;
+          await db.collection("reports").doc(r.id).update({ status, handledBy: u ? u.uid : "", handledAt: serverTimestamp() });
+          r.status = status;
+          logAdmin(status === "resolved" ? "resolve_report" : "dismiss_report", "reports/" + r.id, (r.targetType || "") + " " + (r.targetId || ""));
+          toast("Report " + status + ".");
+          renderReports();
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+
+      /* ---------------- notifications (announcements) ---------------- */
+      let ntUsers = null, ntSending = false;
+      const ntUserLabel = (u) => (u.displayName || u.email || u.id) + (u.email && u.displayName ? " · " + u.email : "");
+      async function loadNtUsers() {
+        const snap = await db.collection("users").orderBy("createdAt", "desc").limit(500).get();
+        ntUsers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const sel = $("nt-target");
+        sel.innerHTML = '<option value="">All registered users (' + ntUsers.length + ")</option>" +
+          ntUsers.map((u) => '<option value="' + esc(u.id) + '">' + esc(ntUserLabel(u)) + "</option>").join("");
+        $("nt-target-hint").textContent = ntUsers.length + " registered user(s) loaded.";
+      }
+      function ntUserName(uid) {
+        if (!ntUsers) return uid;
+        const u = ntUsers.find((x) => x.id === uid);
+        return u ? ntUserLabel(u) : uid;
+      }
+      document.querySelector('button[data-section="notify"]').addEventListener("click", async () => {
+        if (!ntUsers) { try { await loadNtUsers(); } catch (e) { errToast(e); } }
+        loadNtHistory();
+      });
+      $("nt-message").addEventListener("input", () => { $("nt-count").textContent = val("nt-message").length; });
+      $("nt-send").addEventListener("click", async () => {
+        if (ntSending) return;
+        const msg = trimmed("nt-message").slice(0, 120);
+        if (!msg) { errToast(new Error("Write a message first.")); return; }
+        const target = val("nt-target");
+        ntSending = true;
+        $("nt-send").disabled = true;
+        try {
+          if (!ntUsers) await loadNtUsers();
+          const recipients = target ? ntUsers.filter((u) => u.id === target) : ntUsers;
+          if (target && !recipients.length) throw new Error("That user is no longer in the loaded user list.");
+          if (!recipients.length) throw new Error("No registered users to send to.");
+          const u = auth.currentUser;
+          const wrap = $("nt-progress-wrap"), bar = $("nt-progress-bar");
+          wrap.classList.remove("hidden");
+          bar.style.width = "0%";
+          let sent = 0;
+          const failures = [];
+          for (let i = 0; i < recipients.length; i += 400) {
+            const chunk = recipients.slice(i, i + 400);
+            const batch = db.batch();
+            chunk.forEach((r) => {
+              batch.set(db.collection("notifications").doc(), {
+                userId: r.id,
+                actorId: u ? u.uid : "",
+                actorName: "KaiRox",
+                type: "announcement",
+                preview: msg,
+                read: false,
+                createdAt: serverTimestamp()
+              });
+            });
+            try {
+              await batch.commit();
+              sent += chunk.length;
+            } catch (err) {
+              failures.push("Batch " + (Math.floor(i / 400) + 1) + " (" + chunk.length + " users): " + humanError(err));
+            }
+            bar.style.width = Math.round(((i + chunk.length) / recipients.length) * 100) + "%";
+            $("nt-status").textContent = "Sent to " + sent + " of " + recipients.length + " user(s)…";
+          }
+          $("nt-status").textContent = failures.length
+            ? "Finished: " + sent + " sent, " + (recipients.length - sent) + " failed. " + failures.join(" ")
+            : "Announcement sent to all " + sent + " recipient(s).";
+          if (failures.length) toast("Announcement finished with errors — see the status line.", "err");
+          else toast("Announcement sent to " + sent + " user(s).");
+          logAdmin("send_announcement", "notifications", msg.slice(0, 120) + " · recipients: " + sent + (failures.length ? " · failed: " + (recipients.length - sent) : ""));
+          $("nt-message").value = "";
+          $("nt-count").textContent = "0";
+          loadNtHistory();
+        } catch (e) { errToast(e); }
+        ntSending = false;
+        $("nt-send").disabled = false;
+      });
+      async function loadNtHistory() {
+        try {
+          const snap = await db.collection("notifications").where("type", "==", "announcement").limit(100).get();
+          const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          docs.sort((a, b) => (tsDate(b.createdAt) || 0) - (tsDate(a.createdAt) || 0));
+          $("nt-history").innerHTML = docs.length ? docs.map((n) =>
+            '<article class="item"><div class="item-body"><div class="item-title" style="font-size:.95rem">' + esc(n.preview || "") + "</div>" +
+            '<div class="item-meta">To: ' + esc(ntUserName(n.userId || "")) + " · " + esc(fmtDT(n.createdAt) || "") + "</div></div>" +
+            '<div class="badges"><span class="badge ' + (n.read ? "on" : "hot") + '">' + (n.read ? "Read" : "Unread") + "</span></div></article>"
+          ).join("") : emptyBox("No announcements sent yet.");
+        } catch (e) {
+          $("nt-history").innerHTML = "";
+          errToast(e);
+        }
+      }
+      $("nt-reload").addEventListener("click", loadNtHistory);
+
+      /* ---------------- discovery ---------------- */
+      function dvRow(a) {
+        const chk = (flag) => '<label class="check"><input type="checkbox" data-dvflag="' + flag + '"' + (a[flag] ? " checked" : "") + " /> " + flag[0].toUpperCase() + flag.slice(1) + "</label>";
+        return '<article class="item">' + (a.posterUrl ? '<img class="thumb" src="' + esc(a.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+          '<div class="item-body"><div class="item-title">' + esc(a.title || "(untitled)") + '</div>' +
+          '<div class="item-meta">' + (a.published ? "Published" : "Draft") + " · " + esc(a.status || "") + "</div>" +
+          '<div class="checks-row" style="margin-top:.4rem">' + chk("featured") + chk("trending") + chk("popular") + "</div></div>" +
+          '<div class="item-actions"><label style="font-size:.78rem;color:var(--text-dim)">Score<br /><input type="number" min="0" step="1" value="' + (Number.isFinite(a.popularityScore) ? a.popularityScore : 0) + '" data-dvscore style="width:5.5rem" /></label>' +
+          '<button type="button" class="btn btn-small btn-primary" data-dvsave="' + esc(a.id) + '">Save</button></div></article>';
+      }
+      function renderDiscovery() {
+        const byScore = (x, y) => (y.popularityScore || 0) - (x.popularityScore || 0);
+        const fill = (id, flag) => {
+          const list = cache.anime.filter((a) => a[flag]).sort(byScore);
+          $(id).innerHTML = list.length ? list.map(dvRow).join("") : emptyBox("No anime flagged " + flag + " yet.");
+        };
+        fill("dv-featured", "featured");
+        fill("dv-trending", "trending");
+        fill("dv-popular", "popular");
+      }
+      document.querySelector('button[data-section="discovery"]').addEventListener("click", renderDiscovery);
+      for (const id of ["dv-featured", "dv-trending", "dv-popular"]) {
+        $(id).addEventListener("click", async (e) => {
+          const btn = e.target.closest("[data-dvsave]");
+          if (!btn) return;
+          const row = btn.closest(".item");
+          const a = animeById(btn.dataset.dvsave);
+          if (!a || !row) return;
+          const scoreEl = row.querySelector("[data-dvscore]");
+          const score = parseInt(scoreEl.value, 10);
+          if (!Number.isFinite(score) || score < 0) { errToast(new Error("Popularity score must be a number of 0 or more.")); return; }
+          const flags = {};
+          row.querySelectorAll("[data-dvflag]").forEach((c) => { flags[c.dataset.dvflag] = c.checked; });
+          btn.disabled = true;
+          try {
+            await db.collection("anime").doc(a.id).update({ popularityScore: score, ...flags, updatedAt: serverTimestamp() });
+            logAdmin("discovery_update", "anime/" + a.id, (a.title || "") + " · score " + score);
+            toast("Discovery settings saved for " + (a.title || a.id) + ".");
+            await reload("anime");
+            renderDiscovery();
+          } catch (err) { errToast(err); }
+          btn.disabled = false;
+        });
+      }
+
+      /* ---------------- schedule ---------------- */
+      const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      function renderSchedule() {
+        const ongoing = cache.anime.filter((a) => a.status === "ongoing");
+        $("sc-grid").innerHTML = DAY_NAMES.map((name, day) => {
+          const items = ongoing.filter((a) => a.airDay === day);
+          return '<div class="sched-day"><h4>' + name + "</h4>" + (items.length ? items.map((a) =>
+            '<div class="sched-item">' + (a.posterUrl ? '<img src="' + esc(a.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+            '<span class="t">' + esc(a.title || "(untitled)") + (a.airTime ? '<span class="tm">' + esc(a.airTime) + "</span>" : "") + "</span></div>"
+          ).join("") : '<div class="hint">Nothing scheduled.</div>') + "</div>";
+        }).join("");
+        const uns = ongoing.filter((a) => !(Number.isInteger(a.airDay) && a.airDay >= 0 && a.airDay <= 6));
+        $("sc-unscheduled").innerHTML = uns.length ? uns.map((a) =>
+          '<article class="item">' + (a.posterUrl ? '<img class="thumb" src="' + esc(a.posterUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' : "") +
+          '<div class="item-body"><div class="item-title">' + esc(a.title || "(untitled)") + '</div><div class="item-meta">Ongoing · no air day set</div></div>' +
+          '<div class="item-actions"><select data-scday="' + esc(a.id) + '" aria-label="Air day for ' + esc(a.title || a.id) + '">' +
+          DAY_NAMES.map((n, i) => '<option value="' + i + '">' + n + "</option>").join("") + "</select>" +
+          '<input type="text" maxlength="8" placeholder="23:30" data-sctime="' + esc(a.id) + '" style="width:5.5rem" aria-label="Air time" />' +
+          '<button type="button" class="btn btn-small btn-primary" data-scsave="' + esc(a.id) + '">Save</button></div></article>'
+        ).join("") : emptyBox("Every ongoing anime has an air day.");
+      }
+      document.querySelector('button[data-section="schedule"]').addEventListener("click", renderSchedule);
+      $("sc-unscheduled").addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-scsave]");
+        if (!btn) return;
+        const id = btn.dataset.scsave;
+        const a = animeById(id);
+        const dayEl = document.querySelector('[data-scday="' + id + '"]');
+        const timeEl = document.querySelector('[data-sctime="' + id + '"]');
+        if (!a || !dayEl) return;
+        const day = parseInt(dayEl.value, 10);
+        const time = (timeEl ? timeEl.value : "").trim();
+        btn.disabled = true;
+        try {
+          await db.collection("anime").doc(id).update({ airDay: day, airTime: time ? time : deleteField(), updatedAt: serverTimestamp() });
+          logAdmin("schedule_anime", "anime/" + id, (a.title || "") + " → " + DAY_NAMES[day] + (time ? " " + time : ""));
+          toast("Schedule saved for " + (a.title || id) + ".");
+          await reload("anime");
+          renderSchedule();
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+
+      /* ---------------- import / export ---------------- */
+      const EXPORT_COLLECTIONS = ["anime", "seasons", "episodes", "subtitles", "videoAssets", "genres"];
+      function convertTs(v) {
+        if (v && typeof v.toDate === "function") { try { return v.toDate().toISOString(); } catch { return null; } }
+        if (Array.isArray(v)) return v.map(convertTs);
+        if (v && typeof v === "object") { const o = {}; for (const k of Object.keys(v)) o[k] = convertTs(v[k]); return o; }
+        return v;
+      }
+      async function exportCollectionData(name) {
+        const snap = await db.collection(name).get();
+        return { count: snap.size, docs: snap.docs.map((d) => ({ id: d.id, ...convertTs(d.data() || {}) })) };
+      }
+      function downloadJson(obj, filename) {
+        const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      }
+      async function exportOne(name) {
+        const data = await exportCollectionData(name);
+        downloadJson({ collection: name, exportedAt: new Date().toISOString(), count: data.count, docs: data.docs }, "kairox-" + name + "-export.json");
+        return data.count;
+      }
+      async function exportAll() {
+        const collections = {};
+        let total = 0;
+        for (const name of EXPORT_COLLECTIONS) {
+          const data = await exportCollectionData(name);
+          collections[name] = data;
+          total += data.count;
+        }
+        downloadJson({ exportedAt: new Date().toISOString(), collections }, "kairox-full-backup.json");
+        return total;
+      }
+      document.querySelectorAll("[data-export]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const name = btn.dataset.export;
+          btn.disabled = true;
+          $("ie-export-status").textContent = "Reading " + (name === "all" ? "all collections" : name) + " …";
+          try {
+            if (name === "all") {
+              const total = await exportAll();
+              $("ie-export-status").textContent = "Full backup downloaded: " + total + " document(s) across " + EXPORT_COLLECTIONS.length + " collections.";
+              toast("Full backup downloaded (" + total + " docs).");
+            } else {
+              const n = await exportOne(name);
+              $("ie-export-status").textContent = name + ": " + n + " document(s) exported.";
+              toast(name + " exported (" + n + " docs).");
+            }
+          } catch (e) {
+            $("ie-export-status").textContent = "Export failed.";
+            errToast(e);
+          }
+          btn.disabled = false;
+        });
+      });
+
+      const isStr = (v, min, max) => typeof v === "string" && v.length >= min && v.length <= max;
+      const isIntR = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+      const IE_VALIDATORS = {
+        anime: (r) => !isStr(r.title, 1, 200) ? "title must be a string of 1–200 chars"
+          : typeof r.published !== "boolean" ? "published must be a boolean"
+          : (r.status !== undefined && !["ongoing", "completed", "upcoming"].includes(r.status)) ? "status must be ongoing/completed/upcoming"
+          : (r.rating !== undefined && !(typeof r.rating === "number" && r.rating >= 0 && r.rating <= 10)) ? "rating must be 0–10"
+          : null,
+        seasons: (r) => !isStr(r.animeId, 1, 200) ? "animeId is required"
+          : !isIntR(r.seasonNumber, 0, 1000) ? "seasonNumber must be an integer 0–1000"
+          : !isStr(r.title, 1, 160) ? "title must be a string of 1–160 chars"
+          : typeof r.published !== "boolean" ? "published must be a boolean" : null,
+        episodes: (r) => !isStr(r.animeId, 1, 200) ? "animeId is required"
+          : !isIntR(r.episodeNumber, 0, 10000) ? "episodeNumber must be an integer 0–10000"
+          : !isStr(r.title, 1, 200) ? "title must be a string of 1–200 chars"
+          : typeof r.published !== "boolean" ? "published must be a boolean" : null,
+        subtitles: (r) => !isStr(r.episodeId, 1, 200) ? "episodeId is required"
+          : !isStr(r.languageCode, 1, 20) ? "languageCode must be 1–20 chars"
+          : !isStr(r.label, 1, 80) ? "label must be 1–80 chars"
+          : !isStr(r.url, 1, 1500) ? "url must be 1–1500 chars"
+          : typeof r.active !== "boolean" ? "active must be a boolean" : null,
+        videoAssets: (r) => !isStr(r.episodeId, 1, 200) ? "episodeId is required"
+          : !["ready", "processing", "error"].includes(r.status) ? "status must be ready/processing/error" : null,
+        genres: (r) => !isStr(r.name, 1, 80) ? "name must be 1–80 chars"
+          : typeof r.active !== "boolean" ? "active must be a boolean" : null
+      };
+      let iePlan = null;
+      function ieReset() {
+        iePlan = null;
+        $("ie-import").disabled = true;
+      }
+      $("ie-collection").addEventListener("change", ieReset);
+      $("ie-file").addEventListener("change", ieReset);
+      $("ie-validate").addEventListener("click", async () => {
+        const name = val("ie-collection");
+        const file = $("ie-file").files && $("ie-file").files[0];
+        if (!file) { errToast(new Error("Choose a JSON export file first.")); return; }
+        $("ie-validate").disabled = true;
+        $("ie-status").textContent = "Reading file…";
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          let records = null;
+          if (Array.isArray(parsed.docs)) records = parsed.docs;
+          else if (parsed.collections && parsed.collections[name] && Array.isArray(parsed.collections[name].docs)) records = parsed.collections[name].docs;
+          if (!records) throw new Error("This file does not contain records for the " + name + " collection (expected an export with a docs array).");
+          $("ie-status").textContent = "Checking " + records.length + " record(s) against the live " + name + " collection…";
+          const snap = await db.collection(name).get();
+          const existingIds = new Set(snap.docs.map((d) => d.id));
+          const titles = new Set(), epKeys = new Set();
+          snap.docs.forEach((d) => {
+            const x = d.data() || {};
+            if (name === "anime" && x.title) titles.add(String(x.title).toLowerCase());
+            if (name === "episodes") epKeys.add(String(x.animeId) + "|" + (x.seasonNumber ?? "") + "|" + x.episodeNumber);
+          });
+          const validate = IE_VALIDATORS[name];
+          const valid = [], duplicates = [], invalid = [];
+          const seenIds = new Set(), seenTitles = new Set(), seenEps = new Set();
+          for (const rec of records) {
+            if (!rec || typeof rec !== "object" || Array.isArray(rec)) { invalid.push({ rec, reason: "record is not an object" }); continue; }
+            const reason = validate(rec);
+            if (reason) { invalid.push({ rec, reason }); continue; }
+            let dup = null;
+            if (rec.id && (existingIds.has(rec.id) || seenIds.has(rec.id))) dup = "a document with this id already exists";
+            if (!dup && name === "anime" && titles.has(String(rec.title).toLowerCase())) dup = "an anime with this title already exists";
+            if (!dup && name === "anime" && seenTitles.has(String(rec.title).toLowerCase())) dup = "duplicate title inside the file";
+            if (!dup && name === "episodes") {
+              const k = String(rec.animeId) + "|" + (rec.seasonNumber ?? "") + "|" + rec.episodeNumber;
+              if (epKeys.has(k) || seenEps.has(k)) dup = "an episode with this anime/season/number already exists";
+            }
+            if (dup) { duplicates.push({ rec, reason: dup }); continue; }
+            if (rec.id) seenIds.add(rec.id);
+            if (name === "anime") seenTitles.add(String(rec.title).toLowerCase());
+            if (name === "episodes") seenEps.add(String(rec.animeId) + "|" + (rec.seasonNumber ?? "") + "|" + rec.episodeNumber);
+            valid.push(rec);
+          }
+          iePlan = { collection: name, valid };
+          const rowHtml = (label, arr, color) => {
+            if (!arr.length) return "";
+            return '<p class="hint" style="margin:.4rem 0 0"><strong style="color:' + color + '">' + label + " (" + arr.length + "):</strong> " +
+              arr.slice(0, 25).map((x) => esc((x.rec && (x.rec.title || x.rec.name || x.rec.id)) || "record") + " — " + esc(x.reason)).join(" · ") +
+              (arr.length > 25 ? " · …and " + (arr.length - 25) + " more" : "") + "</p>";
+          };
+          $("ie-summary").innerHTML =
+            '<table class="period-table"><tr><th>Valid</th><th>Duplicates (skipped)</th><th>Invalid (skipped)</th></tr><tr><td>' + valid.length + "</td><td>" + duplicates.length + "</td><td>" + invalid.length + "</td></tr></table>" +
+            rowHtml("Duplicates", duplicates, "var(--gold)") + rowHtml("Invalid", invalid, "var(--danger)");
+          $("ie-import").disabled = !valid.length;
+          $("ie-status").textContent = valid.length ? "Ready: " + valid.length + " record(s) can be imported into " + name + "." : "Nothing importable in this file.";
+        } catch (e) {
+          ieReset();
+          $("ie-summary").innerHTML = "";
+          $("ie-status").textContent = "Validation failed.";
+          errToast(e);
+        }
+        $("ie-validate").disabled = false;
+      });
+      let ieImporting = false;
+      $("ie-import").addEventListener("click", async () => {
+        if (ieImporting || !iePlan || !iePlan.valid.length) return;
+        ieImporting = true;
+        $("ie-import").disabled = true;
+        $("ie-validate").disabled = true;
+        const { collection: name, valid } = iePlan;
+        const wrap = $("ie-progress-wrap"), bar = $("ie-progress-bar");
+        wrap.classList.remove("hidden");
+        bar.style.width = "0%";
+        let created = 0;
+        const failures = [];
+        try {
+          for (let i = 0; i < valid.length; i += 400) {
+            const chunk = valid.slice(i, i + 400);
+            const batch = db.batch();
+            chunk.forEach((rec) => {
+              const payload = { ...rec };
+              const id = typeof payload.id === "string" && payload.id ? payload.id : null;
+              delete payload.id;
+              delete payload.createdAt;
+              delete payload.updatedAt;
+              payload.createdAt = serverTimestamp();
+              payload.updatedAt = serverTimestamp();
+              const ref = id ? db.collection(name).doc(id) : db.collection(name).doc();
+              batch.set(ref, payload);
+            });
+            try {
+              await batch.commit();
+              created += chunk.length;
+            } catch (err) {
+              failures.push("Batch " + (Math.floor(i / 400) + 1) + ": " + humanError(err));
+            }
+            bar.style.width = Math.round(((i + chunk.length) / valid.length) * 100) + "%";
+            $("ie-status").textContent = "Imported " + created + " of " + valid.length + "…";
+          }
+          $("ie-status").textContent = "Import finished: " + created + " created, " + (valid.length - created) + " failed." + (failures.length ? " " + failures.join(" ") : "");
+          logAdmin("import", name, created + " record(s) imported" + (failures.length ? " · " + failures.length + " batch failure(s)" : ""));
+          toast("Import finished: " + created + " created.");
+          ieReset();
+          await loadAll();
+        } catch (e) { errToast(e); }
+        ieImporting = false;
+        $("ie-validate").disabled = false;
+      });
+
+      /* ---------------- system ---------------- */
+      let sysLoaded = false;
+      async function loadSystem() {
+        sysLoaded = true;
+        try {
+          const snap = await db.collection("appSettings").doc("mobile").get();
+          const d = snap.exists ? (snap.data() || {}) : {};
+          const u = auth.currentUser;
+          $("sy-status").innerHTML =
+            '<div class="item-meta" style="font-size:.92rem">Firestore: <strong style="color:var(--ok)">Connected</strong> — appSettings/mobile read OK' + (snap.exists ? "" : " (document does not exist yet)") + "</div>" +
+            '<div class="item-meta" style="font-size:.92rem">Maintenance mode: ' + (d.maintenanceMode === true ? "ON" : "off") +
+            (d.latestVersionCode ? " · Announced app version: " + esc(d.latestVersionName || "") + " (code " + esc(d.latestVersionCode) + ")" : " · No update announced") + "</div>" +
+            '<div class="item-meta" style="font-size:.92rem">Catalog in this panel: ' + cache.anime.length + " anime · " + cache.seasons.length + " seasons · " + cache.episodes.length + " episodes · " + cache.subtitles.length + " subtitles · " + cache.assets.length + " video assets · " + cache.genres.length + " genres (full statistics on the Dashboard)</div>" +
+            '<div class="item-meta" style="font-size:.92rem">Signed in as: ' + esc(u ? displayName(u) : "—") + "</div>" +
+            '<div class="item-meta" style="font-size:.92rem">Media mode: External URLs (Firebase Storage not configured).</div>';
+        } catch (e) {
+          $("sy-status").innerHTML = '<span style="color:var(--danger);font-size:.88rem">Firestore check failed: ' + esc(humanError(e)) + "</span>";
+        }
+        loadAdminLog();
+      }
+      async function loadAdminLog() {
+        try {
+          const snap = await db.collection("adminLogs").orderBy("createdAt", "desc").limit(50).get();
+          const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          $("sy-log").innerHTML = docs.length ? docs.map((l) =>
+            '<article class="item"><div class="item-body"><div class="item-title" style="font-size:.93rem">' + esc(l.action || "") + ' <span style="color:var(--text-faint);font-weight:500">' + esc(l.target || "") + "</span></div>" +
+            '<div class="item-meta">' + esc(l.actorName || l.actorUid || "") + " · " + esc(fmtDT(l.createdAt) || "") + "</div>" +
+            (l.detail ? '<div class="item-meta">' + esc(l.detail) + "</div>" : "") + "</div></article>"
+          ).join("") : emptyBox("No admin actions recorded yet. Actions taken in this panel (deletes, pins, blocks, announcements, imports…) will appear here.");
+        } catch (e) {
+          $("sy-log").innerHTML = '<div class="empty"><p>Admin log is not available yet (collection not enabled).</p><p class="hint">' + esc(humanError(e)) + "</p></div>";
+        }
+      }
+      document.querySelector('button[data-section="system"]').addEventListener("click", () => { if (!sysLoaded) loadSystem(); });
+      $("sy-refresh").addEventListener("click", loadSystem);
+      $("sy-log-reload").addEventListener("click", loadAdminLog);
+      $("sy-backup").addEventListener("click", async () => {
+        $("sy-backup").disabled = true;
+        $("sy-backup-status").textContent = "Reading all collections…";
+        try {
+          const total = await exportAll();
+          $("sy-backup-status").textContent = "Backup downloaded: " + total + " document(s).";
+          toast("Full backup downloaded (" + total + " docs).");
+        } catch (e) {
+          $("sy-backup-status").textContent = "Backup failed.";
+          errToast(e);
+        }
+        $("sy-backup").disabled = false;
+      });
+
       /* ---------------- auth ---------------- */
       function showView(name) {
         for (const v of ["view-loading", "view-login", "view-denied", "view-panel"]) {
@@ -2663,6 +4125,7 @@
         if (!panelLoaded) {
           panelLoaded = true;
           await loadAll();
+          loadDashboard();
         }
       });
       })();
