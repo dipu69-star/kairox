@@ -5,11 +5,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.anifamDataStore: DataStore<Preferences> by preferencesDataStore(name = "anifam_prefs")
@@ -33,6 +35,9 @@ class UserPreferencesDataStore(context: Context) {
         val PREFERRED_SUBTITLE_LANG = stringPreferencesKey("preferred_subtitle_lang")
         val AUTO_PLAY_NEXT = booleanPreferencesKey("auto_play_next")
         val RECENT_SEARCHES = stringSetPreferencesKey("recent_searches")
+        // Audience heartbeat (1.4.2): anonymous install id + last ping time.
+        val INSTALL_ID = stringPreferencesKey("install_id")
+        val LAST_HEARTBEAT_MS = longPreferencesKey("last_heartbeat_ms")
     }
 
     val preferencesFlow: Flow<LocalPreferences> = dataStore.data.map { prefs ->
@@ -81,5 +86,18 @@ class UserPreferencesDataStore(context: Context) {
 
     suspend fun clearRecentSearches() {
         dataStore.edit { it.remove(Keys.RECENT_SEARCHES) }
+    }
+
+    suspend fun installId(): String? = dataStore.data.first()[Keys.INSTALL_ID]
+
+    suspend fun setInstallId(id: String) {
+        dataStore.edit { it[Keys.INSTALL_ID] = id }
+    }
+
+    suspend fun lastHeartbeatMs(): Long =
+        dataStore.data.first()[Keys.LAST_HEARTBEAT_MS] ?: 0L
+
+    suspend fun setLastHeartbeatMs(ms: Long) {
+        dataStore.edit { it[Keys.LAST_HEARTBEAT_MS] = ms }
     }
 }
