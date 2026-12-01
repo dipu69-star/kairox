@@ -74,6 +74,7 @@ import com.example.ui.screens.MyListHubScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.PlayerScreen
 import com.example.ui.screens.ProfileScreen
+import com.example.ui.screens.ScheduleScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SplashScreen
@@ -95,6 +96,7 @@ import com.example.ui.viewmodel.LibraryViewModel
 import com.example.ui.viewmodel.MyListViewModel
 import com.example.ui.viewmodel.PlayerViewModel
 import com.example.ui.viewmodel.ProfileSettingsViewModel
+import com.example.ui.viewmodel.ScheduleViewModel
 import com.example.ui.viewmodel.SearchViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -245,7 +247,8 @@ private fun AppShell(
                     onOpenLatestReleases = { navController.navigate(LatestReleasesRoute) },
                     onOpenGenres = { navigateTopLevel(GenresRoute) },
                     onOpenGenreFilter = { genreId -> navController.navigate(LibraryRoute(genreId)) },
-                    onOpenContinueWatching = { navController.navigate(ContinueWatchingRoute) }
+                    onOpenContinueWatching = { navController.navigate(ContinueWatchingRoute) },
+                    onOpenSchedule = { navController.navigate(ScheduleRoute) }
                 )
             }
 
@@ -397,6 +400,24 @@ private fun AppShell(
                     onPlayEpisode = { animeId, episodeId ->
                         navController.navigate(PlayerRoute(animeId, episodeId, -1L))
                     },
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<ScheduleRoute> {
+                val scheduleVm: ScheduleViewModel = viewModel(
+                    key = "schedule_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            ScheduleViewModel(CatalogRepository(db))
+                        }
+                    }
+                )
+                ScheduleScreen(
+                    viewModel = scheduleVm,
                     onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
                     onBack = { navController.popBackStack() }
                 )

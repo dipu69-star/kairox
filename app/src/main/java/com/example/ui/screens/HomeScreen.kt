@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -91,7 +92,8 @@ fun HomeScreen(
     onOpenLatestReleases: () -> Unit,
     onOpenGenres: () -> Unit,
     onOpenGenreFilter: (String) -> Unit,
-    onOpenContinueWatching: () -> Unit
+    onOpenContinueWatching: () -> Unit,
+    onOpenSchedule: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val userMessage by viewModel.userMessage.collectAsStateWithLifecycle()
@@ -114,6 +116,7 @@ fun HomeScreen(
         HomeTopBar(
             onOpenSearch = onOpenSearch,
             onOpenProfile = onOpenProfile,
+            onOpenSchedule = onOpenSchedule,
             onRefresh = viewModel::refresh
         )
 
@@ -178,6 +181,7 @@ fun HomeScreen(
 private fun HomeTopBar(
     onOpenSearch: () -> Unit,
     onOpenProfile: () -> Unit,
+    onOpenSchedule: () -> Unit,
     onRefresh: () -> Unit
 ) {
     Row(
@@ -215,6 +219,18 @@ private fun HomeTopBar(
                     imageVector = Icons.Filled.Search,
                     contentDescription = "Search anime",
                     tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+            IconButton(
+                onClick = onOpenSchedule,
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("home_schedule_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.DateRange,
+                    contentDescription = "Weekly schedule",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(

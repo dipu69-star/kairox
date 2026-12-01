@@ -49,6 +49,11 @@ data class Anime(
     // badges render only when these are populated. Never derived from other fields.
     val type: String = "",
     val ageRating: String = "",
+    // Optional weekly simulcast slot written by the admin panel (Schedule
+    // screen). airDay follows the panel convention 0 = Sunday .. 6 = Saturday;
+    // null = not set. airTime is a free-text "HH:mm"-style label, blank = none.
+    val airDay: Int? = null,
+    val airTime: String = "",
     val rating: Double = 0.0,
     val popularityScore: Long = 0L,
     val episodeCount: Long = 0L,
