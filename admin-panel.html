@@ -1770,10 +1770,16 @@
          its counts), then cached until "Reload data" busts the flags. */
       const collLoaded = { anime: false, genres: false, seasons: false, episodes: false, subtitles: false, assets: false };
       const collLoading = {};
+      const collPublicFilter = { anime: ["published", true], genres: ["active", true], seasons: ["published", true], episodes: ["published", true], subtitles: ["active", true], assets: ["status", "ready"] };
       async function loadCollection(key) {
         if (collLoading[key]) return collLoading[key];
         collLoading[key] = (async () => {
-          const snap = await db.collection(collName[key]).get();
+          let q = db.collection(collName[key]);
+          // Moderators are staff but not admins: the rules only let them list
+          // publicly-visible catalog docs, so constrain the query to match
+          // (an unfiltered list is denied and would toast four errors).
+          if (currentRole === "moderator" && collPublicFilter[key]) q = q.where(collPublicFilter[key][0], "==", collPublicFilter[key][1]);
+          const snap = await q.get();
           cache[key] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
           collLoaded[key] = true;
         })();
@@ -4500,9 +4506,10 @@
          Roles come from the `role` field of the user's own admins/{uid}
          doc: "moderator" = community staff; anything else (including a
          missing field on an existing doc) = full "admin".
-         Moderators keep: Dashboard, Community, Users (view + Activity,
-         no Block/Unblock), Notifications history (no send form) and the
-         System activity log. Everything else is hidden. If the role read
+         Moderators keep: Dashboard, Community and the System activity log.
+         Everything else is hidden (Users/Audience and Notifications are
+         admin-only in the rules, so those sections are hidden for them too).
+         If the role read
          fails, we default to the least-privilege moderator view. */
       let currentRole = "admin";
       const MOD_HIDDEN_SECTIONS = ["quick", "anime", "genres", "seasons", "episodes", "subtitles", "assets", "discovery", "schedule", "import", "appupdate", "stats", "notify"];
@@ -4635,6 +4642,12 @@
         $("user-uid").textContent = user.uid;
         showView("view-panel");
         await applyRole();
+        // Always land on the Dashboard after sign-in: section visibility is
+        // in-page state that survives sign-out, so without this a new staff
+        // member could land on a stale section rendered for the previous user.
+        document.querySelectorAll(".section").forEach((s) => s.classList.add("hidden"));
+        $("section-dashboard").classList.remove("hidden");
+        document.querySelectorAll("#main-nav button").forEach((b) => b.classList.toggle("active", b.dataset.section === "dashboard"));
         if (!panelLoaded) {
           panelLoaded = true;
           loadDashboard();
