@@ -1798,7 +1798,10 @@
         if (qu.probed) return;
         qu.probed = true;
         const note = $("qu-storage-note");
+        let settled = false;
         const setState = (ok, why) => {
+          if (settled) return;
+          settled = true;
           quStorageOK = ok;
           document.querySelectorAll(".qu-file").forEach((f) => { f.disabled = !ok; });
           note.textContent = ok
@@ -1807,6 +1810,7 @@
         };
         try {
           if (typeof firebase.storage !== "function") { setState(false, "storage SDK not loaded"); return; }
+          setTimeout(() => setState(false, "no response from Storage"), 6000);
           firebase.storage().ref("panel-uploads/__probe__").getDownloadURL()
             .then(() => setState(true))
             .catch((e) => setState(!!(e && e.code === "storage/object-not-found"), (e && e.code) || "unknown error"));
