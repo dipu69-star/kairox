@@ -30,9 +30,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -46,6 +48,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -77,8 +80,9 @@ import com.example.data.model.WatchHistoryEntry
 import com.example.data.model.WatchlistStatus
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
-import com.example.ui.components.AnimeMetaBadge
 import com.example.ui.components.AnifamErrorState
+import com.example.ui.components.AnimeMetaBadge
+import com.example.ui.components.EpisodeThumbnailCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.AnifamAmber
@@ -148,6 +152,9 @@ fun AnimeDetailScreen(
                 val anime = data.anime
                 var synopsisExpanded by remember { mutableStateOf(false) }
                 var showWatchlistMenu by remember { mutableStateOf(false) }
+                val searchQuery by viewModel.episodeSearchQuery.collectAsStateWithLifecycle()
+                val searchResults by viewModel.episodeSearchResults.collectAsStateWithLifecycle()
+                val displayedEpisodes = searchResults ?: episodesState.episodes
 
                 LazyColumn(
                     modifier = Modifier
@@ -155,12 +162,12 @@ fun AnimeDetailScreen(
                         .navigationBarsPadding(),
                     contentPadding = PaddingValues(bottom = 32.dp)
                 ) {
-                    // Hero backdrop header
+                    // Hero backdrop (banner only; title block lives below it)
                     item {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(310.dp)
+                                .height(280.dp)
                         ) {
                             AnifamAsyncImage(
                                 url = anime.bannerUrl.ifBlank { anime.posterUrl },
@@ -196,28 +203,22 @@ fun AnimeDetailScreen(
                                     tint = Color.White
                                 )
                             }
+                        }
+                    }
 
+                    // Title row (bookmark + favourite actions) + meta row + genre chips
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             Row(
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.Bottom,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                    modifier = Modifier
-                                        .width(104.dp)
-                                        .aspectRatio(0.70f)
-                                ) {
-                                    AnifamAsyncImage(
-                                        url = anime.posterUrl.ifBlank { anime.bannerUrl },
-                                        contentDescription = "${anime.title} poster",
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = anime.title,
@@ -236,125 +237,20 @@ fun AnimeDetailScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        if (anime.rating > 0.0) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Star,
-                                                    contentDescription = null,
-                                                    tint = AnifamAmber,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Text(
-                                                    text = String.format(Locale.US, "%.1f", anime.rating),
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = MaterialTheme.colorScheme.onBackground
-                                                )
-                                            }
-                                        }
-                                        if (anime.releaseYear > 0) {
-                                            Text(
-                                                text = "${anime.releaseYear}",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        if (anime.status.isNotBlank()) {
-                                            Surface(
-                                                color = MaterialTheme.colorScheme.primaryContainer,
-                                                shape = RoundedCornerShape(6.dp)
-                                            ) {
-                                                Text(
-                                                    text = anime.status.uppercase(Locale.US),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                                )
-                                            }
-                                        }
-                                        if (anime.type.isNotBlank()) {
-                                            AnimeMetaBadge(text = anime.type)
-                                        }
-                                        if (anime.ageRating.isNotBlank()) {
-                                            AnimeMetaBadge(text = anime.ageRating)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Primary Watch + Watchlist + Favorite Actions
-                    item {
-                        val resumeEntry = data.latestWatchedEntry
-                        val firstEp = episodesState.episodes.firstOrNull()
-                        val targetEpisodeId = resumeEntry?.episodeId ?: firstEp?.id
-                        val targetStartPos = if (resumeEntry != null && !resumeEntry.completed) resumeEntry.positionMs else 0L
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Button(
-                                    onClick = {
-                                        if (targetEpisodeId != null) {
-                                            onPlayEpisode(anime.id, targetEpisodeId, targetStartPos)
-                                        }
-                                    },
-                                    enabled = targetEpisodeId != null,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = AnifamCyan,
-                                        contentColor = Color(0xFF04131B)
-                                    ),
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(50.dp)
-                                        .testTag("anime_detail_watch_button")
-                                ) {
-                                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = if (resumeEntry != null && !resumeEntry.completed) {
-                                            "Resume EP ${resumeEntry.episodeNumber}"
-                                        } else if (firstEp != null) {
-                                            "Watch Episode 1"
-                                        } else {
-                                            "No Episodes Yet"
-                                        },
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
                                 }
 
                                 Box {
-                                    OutlinedButton(
+                                    IconButton(
                                         onClick = { showWatchlistMenu = true },
-                                        shape = RoundedCornerShape(14.dp),
                                         modifier = Modifier
-                                            .height(50.dp)
+                                            .minimumInteractiveComponentSize()
                                             .testTag("anime_detail_watchlist_button")
                                     ) {
                                         Icon(
                                             imageVector = if (data.watchlistStatus != null) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                                            contentDescription = "Watchlist",
+                                            contentDescription = "Watchlist: ${data.watchlistStatus?.label ?: "not saved"}",
                                             tint = if (data.watchlistStatus != null) AnifamCyan else MaterialTheme.colorScheme.onBackground
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(data.watchlistStatus?.label ?: "Watchlist")
                                     }
 
                                     DropdownMenu(
@@ -388,13 +284,13 @@ fun AnimeDetailScreen(
                                 }
 
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(12.dp),
                                     color = if (data.isFavorite) AnifamRose.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
                                     border = BorderStroke(
                                         1.dp,
                                         if (data.isFavorite) AnifamRose else MaterialTheme.colorScheme.outline
                                     ),
-                                    modifier = Modifier.size(50.dp)
+                                    modifier = Modifier.size(44.dp)
                                 ) {
                                     IconButton(
                                         onClick = { viewModel.toggleFavorite(anime, data.isFavorite) },
@@ -408,6 +304,58 @@ fun AnimeDetailScreen(
                                             tint = if (data.isFavorite) AnifamRose else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
+                                }
+                            }
+
+                            // Meta row: rating, year, status, and panel-provided
+                            // type / age-rating badges (rendered only when set).
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (anime.rating > 0.0) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Star,
+                                            contentDescription = null,
+                                            tint = AnifamAmber,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = String.format(Locale.US, "%.1f", anime.rating),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                    }
+                                }
+                                if (anime.releaseYear > 0) {
+                                    Text(
+                                        text = "${anime.releaseYear}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (anime.status.isNotBlank()) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                        shape = RoundedCornerShape(6.dp)
+                                    ) {
+                                        Text(
+                                            text = anime.status.uppercase(Locale.US),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                if (anime.type.isNotBlank()) {
+                                    AnimeMetaBadge(text = anime.type)
+                                }
+                                if (anime.ageRating.isNotBlank()) {
+                                    AnimeMetaBadge(text = anime.ageRating)
                                 }
                             }
 
@@ -432,36 +380,84 @@ fun AnimeDetailScreen(
                                     }
                                 }
                             }
+                        }
+                    }
 
-                            if (anime.synopsis.isNotBlank()) {
-                                Column {
-                                    Text(
-                                        text = anime.synopsis,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = if (synopsisExpanded) Int.MAX_VALUE else 3,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (anime.synopsis.length > 140) {
-                                        Text(
-                                            text = if (synopsisExpanded) "Show less" else "Read more",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier
-                                                .clickable { synopsisExpanded = !synopsisExpanded }
-                                                .padding(vertical = 4.dp)
-                                        )
+                    // Full-width Play (resume-aware, same logic as before)
+                    item {
+                        val resumeEntry = data.latestWatchedEntry
+                        val firstEp = episodesState.episodes.firstOrNull()
+                        val targetEpisodeId = resumeEntry?.episodeId ?: firstEp?.id
+                        val targetStartPos = if (resumeEntry != null && !resumeEntry.completed) resumeEntry.positionMs else 0L
+
+                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            Button(
+                                onClick = {
+                                    if (targetEpisodeId != null) {
+                                        onPlayEpisode(anime.id, targetEpisodeId, targetStartPos)
                                     }
+                                },
+                                enabled = targetEpisodeId != null,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AnifamCyan,
+                                    contentColor = Color(0xFF04131B)
+                                ),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp)
+                                    .testTag("anime_detail_watch_button")
+                            ) {
+                                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (resumeEntry != null && !resumeEntry.completed) {
+                                        "Resume EP ${resumeEntry.episodeNumber}"
+                                    } else if (firstEp != null) {
+                                        "Watch Episode 1"
+                                    } else {
+                                        "No Episodes Yet"
+                                    },
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                            }
+                        }
+                    }
+
+                    // Synopsis with View more / Show less
+                    if (anime.synopsis.isNotBlank()) {
+                        item {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = anime.synopsis,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = if (synopsisExpanded) Int.MAX_VALUE else 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (anime.synopsis.length > 140) {
+                                    Text(
+                                        text = if (synopsisExpanded) "Show less" else "View more",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .clickable { synopsisExpanded = !synopsisExpanded }
+                                            .padding(vertical = 4.dp)
+                                    )
                                 }
                             }
                         }
                     }
 
-                    // Season selector + Episodes header
+                    // Episodes header + season selector + episode search
                     item {
                         Spacer(modifier = Modifier.height(8.dp))
                         SectionHeader(
-                            title = "Seasons & Episodes",
+                            title = "Episodes",
                             actionLabel = "Full List",
                             onActionClick = {
                                 onOpenEpisodesScreen(anime.id, episodesState.selectedSeasonId)
@@ -490,9 +486,29 @@ fun AnimeDetailScreen(
                                 }
                             }
                         }
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = viewModel::setEpisodeSearchQuery,
+                            placeholder = { Text("Search episode") },
+                            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                            trailingIcon = if (searchQuery.isNotEmpty()) {
+                                {
+                                    IconButton(onClick = { viewModel.setEpisodeSearchQuery("") }) {
+                                        Icon(Icons.Filled.Close, contentDescription = "Clear episode search")
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .testTag("episode_search_field")
+                        )
                     }
 
-                    // Episodes list
+                    // Episodes rail (horizontal thumbnail cards)
                     when {
                         episodesState.isLoading -> {
                             item {
@@ -516,29 +532,42 @@ fun AnimeDetailScreen(
                             }
                         }
 
-                        episodesState.episodes.isEmpty() -> {
+                        displayedEpisodes.isEmpty() -> {
                             item {
-                                AnifamEmptyState(
-                                    title = "No Episodes Published Yet",
-                                    subtitle = "Episodes published for this series in the KaiRox Admin Dashboard will appear here."
-                                )
+                                if (searchResults != null) {
+                                    AnifamEmptyState(
+                                        title = "No Episodes Match",
+                                        subtitle = "No episode title or number matches \"$searchQuery\"."
+                                    )
+                                } else {
+                                    AnifamEmptyState(
+                                        title = "No Episodes Published Yet",
+                                        subtitle = "Episodes published for this series in the KaiRox Admin Dashboard will appear here."
+                                    )
+                                }
                             }
                         }
 
                         else -> {
-                            items(episodesState.episodes, key = { it.id }) { ep ->
-                                EpisodeListRow(
-                                    episode = ep,
-                                    historyEntry = data.historyByEpisodeId[ep.id],
-                                    onClick = {
-                                        val history = data.historyByEpisodeId[ep.id]
-                                        val pos = if (history != null && !history.completed) history.positionMs else 0L
-                                        onPlayEpisode(anime.id, ep.id, pos)
-                                    },
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                                )
+                            item {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    items(displayedEpisodes, key = { it.id }) { ep ->
+                                        EpisodeThumbnailCard(
+                                            episode = ep,
+                                            historyEntry = data.historyByEpisodeId[ep.id],
+                                            onClick = {
+                                                val history = data.historyByEpisodeId[ep.id]
+                                                val pos = if (history != null && !history.completed) history.positionMs else 0L
+                                                onPlayEpisode(anime.id, ep.id, pos)
+                                            }
+                                        )
+                                    }
+                                }
                             }
-                            if (episodesState.hasMore) {
+                            if (episodesState.hasMore && searchResults == null) {
                                 item {
                                     Box(
                                         modifier = Modifier

@@ -14,6 +14,8 @@ import com.example.data.remote.CatalogRepository
 import com.example.data.remote.UserDataRepository
 import com.example.data.remote.unwrapFirestoreError
 import com.google.firebase.firestore.DocumentSnapshot
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -56,6 +58,56 @@ class AnimeDetailViewModel(
 
     private val _actionMessage = MutableStateFlow<String?>(null)
     val actionMessage: StateFlow<String?> = _actionMessage.asStateFlow()
+
+    // Episode search (detail screen): when the query is non-blank, the VM loads
+    // every episode of the selected season and filters client-side, because the
+    // paginated list alone cannot search beyond its loaded pages.
+    private val _episodeSearchQuery = MutableStateFlow("")
+    val episodeSearchQuery: StateFlow<String> = _episodeSearchQuery.asStateFlow()
+    private val _episodeSearchResults = MutableStateFlow<List<Episode>?>(null)
+    val episodeSearchResults: StateFlow<List<Episode>?> = _episodeSearchResults.asStateFlow()
+    private var episodeSearchJob: Job? = null
+
+    fun setEpisodeSearchQuery(query: String) {
+        _episodeSearchQuery.value = query
+        episodeSearchJob?.cancel()
+        if (query.isBlank()) {
+            _episodeSearchResults.value = null
+            return
+        }
+        episodeSearchJob = viewModelScope.launch {
+            delay(300L)
+            val seasonId = _episodesState.value.selectedSeasonId
+            val all = mutableListOf<Episode>()
+            var snapshot: DocumentSnapshot? = null
+            var hasMore = true
+            var pages = 0
+            while (hasMore && pages < 20) {
+                val page = catalogRepository.loadEpisodesPageForAnime(
+                    animeId = animeId,
+                    seasonId = seasonId,
+                    pageSize = 100L,
+                    lastSnapshot = snapshot
+                ).getOrNull() ?: break
+                all.addAll(page.items)
+                snapshot = page.lastSnapshot
+                hasMore = page.hasMore
+                pages++
+            }
+            val q = query.trim()
+            val numberQuery = q.toLongOrNull()
+            _episodeSearchResults.value = all.filter { ep ->
+                ep.title.contains(q, ignoreCase = true) ||
+                    (numberQuery != null && ep.episodeNumber == numberQuery)
+            }.sortedWith(compareBy({ it.seasonNumber }, { it.episodeNumber }))
+        }
+    }
+
+    private fun clearEpisodeSearch() {
+        episodeSearchJob?.cancel()
+        _episodeSearchQuery.value = ""
+        _episodeSearchResults.value = null
+    }
 
     private var lastEpisodeSnapshot: DocumentSnapshot? = null
     private val loadedEpisodes = mutableListOf<Episode>()
@@ -119,6 +171,7 @@ class AnimeDetailViewModel(
 
     fun selectSeason(seasonId: String?) {
         if (_episodesState.value.selectedSeasonId == seasonId && loadedEpisodes.isNotEmpty()) return
+        clearEpisodeSearch()
         loadInitialEpisodes(seasonId)
     }
 
