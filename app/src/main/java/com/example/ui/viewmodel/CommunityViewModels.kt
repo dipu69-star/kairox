@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.model.Anime
 import com.example.data.model.CommunityPost
 import com.example.data.model.PostComment
-import com.example.data.model.TierRow
-import com.example.data.model.builderFieldMap
 import com.example.data.remote.CatalogRepository
 import com.example.data.remote.CommunityRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +12,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -40,10 +37,6 @@ class CommunityViewModel(
     val userVotes: StateFlow<Map<String, Long>> = repository.observeUserVotes(currentUserId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /** postId -> the signed-in user's poll/matchup choice; empty for guests. */
-    val userPollVotes: StateFlow<Map<String, String>> = repository.observeUserPollVotes(currentUserId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
-
     private val _isAdmin = MutableStateFlow(false)
     val isAdmin: StateFlow<Boolean> = _isAdmin.asStateFlow()
 
@@ -60,14 +53,6 @@ class CommunityViewModel(
     fun vote(post: CommunityPost, direction: Int) {
         if (!isSignedIn) return
         viewModelScope.launch { repository.castVote(post.id, currentUserId, direction) }
-    }
-
-    /** Poll / matchup vote from the feed card (tap own choice again to remove it). */
-    fun builderVote(post: CommunityPost, choice: String) {
-        if (!isSignedIn) return
-        val fieldMap = post.builderFieldMap()
-        if (fieldMap.isEmpty()) return
-        viewModelScope.launch { repository.castBuilderVote(post.id, currentUserId, choice, fieldMap) }
     }
 
     fun deletePost(post: CommunityPost) {
@@ -100,11 +85,6 @@ class PostDetailViewModel(
     ) { votes, _ -> votes[postId] ?: 0L }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
-    /** The signed-in user's poll/matchup choice on this post, if any. */
-    val ownPollChoice: StateFlow<String?> = repository.observeUserPollVotes(currentUserId)
-        .map { votes -> votes[postId] }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
     private val _isAdmin = MutableStateFlow(false)
     val isAdmin: StateFlow<Boolean> = _isAdmin.asStateFlow()
 
@@ -120,15 +100,6 @@ class PostDetailViewModel(
     fun vote(direction: Int) {
         if (!isSignedIn) return
         viewModelScope.launch { repository.castVote(postId, currentUserId, direction) }
-    }
-
-    /** Poll / matchup vote on this post (tap own choice again to remove it). */
-    fun builderVote(choice: String) {
-        if (!isSignedIn) return
-        val current = post.value ?: return
-        val fieldMap = current.builderFieldMap()
-        if (fieldMap.isEmpty()) return
-        viewModelScope.launch { repository.castBuilderVote(postId, currentUserId, choice, fieldMap) }
     }
 
     fun addComment(body: String) {
@@ -171,10 +142,6 @@ class PostComposerViewModel(
         title: String,
         body: String,
         anime: Anime?,
-        pollOptions: List<String> = emptyList(),
-        matchupA: Anime? = null,
-        matchupB: Anime? = null,
-        tierRows: List<TierRow> = emptyList(),
         onDone: (Boolean) -> Unit
     ) {
         if (_publishing.value) return
@@ -185,11 +152,7 @@ class PostComposerViewModel(
                 type = type,
                 title = title,
                 body = body,
-                anime = anime,
-                pollOptions = pollOptions,
-                matchupA = matchupA,
-                matchupB = matchupB,
-                tierRows = tierRows
+                anime = anime
             )
             _publishing.value = false
             onDone(result.isSuccess)

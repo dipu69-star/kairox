@@ -2,10 +2,8 @@ package com.example.data.remote
 
 import com.example.data.model.Anime
 import com.example.data.model.CommunityPost
-import com.example.data.model.PollVote
 import com.example.data.model.PostComment
 import com.example.data.model.PostVote
-import com.example.data.model.TierRow
 import com.example.data.model.UserProfile
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -160,147 +158,33 @@ class CommunityRepository(
         return AuthorIdentity(name, photo)
     }
 
-    /** All of the user's poll/matchup votes as postId -> choice ("0".."3" / "a" / "b"). */
-    fun observeUserPollVotes(uid: String): Flow<Map<String, String>> = flow {
-        if (uid.isBlank()) {
-            emit(emptyMap())
-            return@flow
-        }
-        emitAll(
-            db.collection("pollVotes")
-                .whereEqualTo("userId", uid)
-                .snapshots()
-                .map { snapshot ->
-                    snapshot.toObjects(
-                        PollVote::class.java,
-                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                    ).associate { it.postId to it.choice }
-                }
-                .reportErrors("pollVotes", OperationType.LIST)
-        )
-    }
-
-    /**
-     * Creates a post. Base fields are written exactly as before; builder
-     * payloads are added per type:
-     *  - poll: pollOptions + pollCount0..pollCount{n-1} = 0 (only for the
-     *    options that exist),
-     *  - matchup: animeA*/animeB* + votesA/votesB = 0,
-     *  - tier_list: tierRows (label + parallel id/title/poster arrays).
-     */
     suspend fun createPost(
         uid: String,
         type: String,
         title: String,
         body: String,
-        anime: Anime?,
-        pollOptions: List<String> = emptyList(),
-        matchupA: Anime? = null,
-        matchupB: Anime? = null,
-        tierRows: List<TierRow> = emptyList()
+        anime: Anime?
     ): Result<String> {
         return try {
             val identity = authorIdentity(uid)
-            val data = hashMapOf<String, Any>(
-                "authorId" to uid,
-                "authorName" to identity.name,
-                "authorPhotoUrl" to identity.photoUrl,
-                "authorRole" to if (isAdmin(uid)) "admin" else "user",
-                "type" to type,
-                "title" to title.trim(),
-                "body" to body.trim(),
-                "animeId" to anime?.id.orEmpty(),
-                "animeTitle" to anime?.title.orEmpty(),
-                "posterUrl" to anime?.posterUrl.orEmpty(),
-                "pinned" to false,
-                "upCount" to 0L,
-                "downCount" to 0L,
-                "commentCount" to 0L,
-                "createdAt" to FieldValue.serverTimestamp(),
-                "updatedAt" to FieldValue.serverTimestamp()
+            val post = CommunityPost(
+                authorId = uid,
+                authorName = identity.name,
+                authorPhotoUrl = identity.photoUrl,
+                authorRole = if (isAdmin(uid)) "admin" else "user",
+                type = type,
+                title = title.trim(),
+                body = body.trim(),
+                animeId = anime?.id.orEmpty(),
+                animeTitle = anime?.title.orEmpty(),
+                posterUrl = anime?.posterUrl.orEmpty()
             )
-            when (type) {
-                "poll" -> {
-                    val options = pollOptions.map { it.trim() }.filter { it.isNotBlank() }
-                    data["pollOptions"] = options
-                    options.indices.forEach { index -> data["pollCount$index"] = 0L }
-                }
-
-                "matchup" -> {
-                    data["animeAId"] = matchupA?.id.orEmpty()
-                    data["animeATitle"] = matchupA?.title.orEmpty()
-                    data["animeAPoster"] = matchupA?.posterUrl.orEmpty()
-                    data["animeBId"] = matchupB?.id.orEmpty()
-                    data["animeBTitle"] = matchupB?.title.orEmpty()
-                    data["animeBPoster"] = matchupB?.posterUrl.orEmpty()
-                    data["votesA"] = 0L
-                    data["votesB"] = 0L
-                }
-
-                "tier_list" -> {
-                    data["tierRows"] = tierRows.map { row ->
-                        hashMapOf<String, Any>(
-                            "label" to row.label,
-                            "animeIds" to row.animeIds,
-                            "animeTitles" to row.animeTitles,
-                            "animePosters" to row.animePosters
-                        )
-                    }
-                }
-            }
-            val ref = db.collection("posts").add(data).await()
+            val ref = db.collection("posts").add(post).await()
             Result.success(ref.id)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.CREATE, "posts")
-            Result.failure(e)
-        }
-    }
-
-    /**
-     * Poll / matchup voting. Tapping the current choice again removes the
-     * vote; tapping another choice moves it. The pollVotes doc and the post's
-     * counter fields (see CommunityPost.builderFieldMap) move in one
-     * transaction.
-     */
-    suspend fun castBuilderVote(
-        postId: String,
-        uid: String,
-        choice: String,
-        fieldForChoice: Map<String, String>
-    ): Result<Unit> {
-        return try {
-            val voteRef = db.collection("pollVotes").document("${postId}_$uid")
-            val postRef = db.collection("posts").document(postId)
-            db.runTransaction { txn ->
-                val current = txn.get(voteRef)
-                    .takeIf { it.exists() }
-                    ?.getString("choice")
-                    ?.takeIf { it.isNotBlank() }
-                val target = if (current == choice) null else choice
-                if (current != null) {
-                    fieldForChoice[current]?.let { field ->
-                        txn.update(postRef, field, FieldValue.increment(-1))
-                    }
-                }
-                if (target != null) {
-                    val field = fieldForChoice[target]
-                        ?: throw IllegalArgumentException("Unknown builder vote choice: $target")
-                    txn.update(postRef, field, FieldValue.increment(1))
-                    txn.set(
-                        voteRef,
-                        PollVote(postId = postId, userId = uid, choice = target)
-                    )
-                } else {
-                    txn.delete(voteRef)
-                }
-            }.await()
-            Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, "pollVotes")
             Result.failure(e)
         }
     }
@@ -419,13 +303,8 @@ class CommunityRepository(
                 .whereEqualTo("postId", postId)
                 .get()
                 .await()
-            val builderVotes = db.collection("pollVotes")
-                .whereEqualTo("postId", postId)
-                .get()
-                .await()
             val refs = comments.documents.map { it.reference } +
-                votes.documents.map { it.reference } +
-                builderVotes.documents.map { it.reference }
+                votes.documents.map { it.reference }
             refs.chunked(400).forEach { chunk ->
                 val batch = db.batch()
                 chunk.forEach { batch.delete(it) }
