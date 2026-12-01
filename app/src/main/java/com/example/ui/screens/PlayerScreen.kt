@@ -52,12 +52,12 @@ import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.PlaylistPlay
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
@@ -1084,7 +1084,7 @@ fun PlayerScreen(
                                             modifier = Modifier.testTag("player_fit_button")
                                         )
                                         PlayerControlButton(
-                                            icon = Icons.Filled.List,
+                                            icon = Icons.Filled.PlaylistPlay,
                                             label = "Episodes",
                                             onClick = { showEpisodesSheet = true; controlsTouchTick += 1 },
                                             modifier = Modifier.testTag("player_episodes_button")
