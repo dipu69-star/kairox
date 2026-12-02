@@ -4,13 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.Anime
 import com.example.data.model.UiState
+import com.example.data.remote.AiringEntry
+import com.example.data.remote.AniListScheduleRepository
 import com.example.data.remote.CatalogRepository
 import com.example.data.remote.unwrapFirestoreError
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * Schedule: published ongoing anime that have a weekly air day set in the
@@ -39,4 +45,45 @@ class ScheduleViewModel(
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = UiState.Loading
             )
+
+    // ---- Live schedule (AniList, fetched at runtime) ----
+
+    private val _liveState =
+        MutableStateFlow<UiState<List<AiringEntry>>>(UiState.Loading)
+    val liveState: StateFlow<UiState<List<AiringEntry>>> = _liveState.asStateFlow()
+
+    /** Day offset from today (0 = today) currently shown in the Live tab. */
+    var liveDayOffset: Int = 0
+        private set
+
+    private var liveJob: Job? = null
+
+    init {
+        loadLiveDay(0)
+    }
+
+    fun selectLiveDay(offset: Int) {
+        if (offset == liveDayOffset && _liveState.value is UiState.Success) return
+        loadLiveDay(offset)
+    }
+
+    fun retryLive() {
+        loadLiveDay(liveDayOffset)
+    }
+
+    private fun loadLiveDay(offset: Int) {
+        liveDayOffset = offset
+        liveJob?.cancel()
+        _liveState.value = UiState.Loading
+        val (startSec, endSec) = AniListScheduleRepository.localDayRangeEpochSeconds(offset)
+        liveJob = viewModelScope.launch {
+            AniListScheduleRepository.fetchAiringForRange(startSec, endSec)
+                .onSuccess { entries -> _liveState.value = UiState.Success(entries) }
+                .onFailure { error ->
+                    _liveState.value = UiState.Error(
+                        error.localizedMessage ?: "Failed to load the live schedule"
+                    )
+                }
+        }
+    }
 }
