@@ -155,11 +155,16 @@
         background: var(--bg-raise); border-right: 1px solid var(--line-soft);
         padding: 1.25rem 1rem; display: flex; flex-direction: column; gap: 1rem;
         position: sticky; top: 0; height: 100dvh;
+        overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+        scrollbar-width: thin; scrollbar-color: var(--line) transparent;
       }
+      .sidebar::-webkit-scrollbar { width: .5rem; }
+      .sidebar::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+      .sidebar::-webkit-scrollbar-track { background: transparent; }
       .sidebar .brand .mark { font-size: 1.45rem; }
       .side-user { font-size: .8rem; color: var(--text-faint); word-break: break-all; }
       .side-user strong { display: block; color: var(--text-dim); font-size: .85rem; }
-      .nav { display: flex; flex-direction: column; gap: .3rem; }
+      .nav { display: flex; flex-direction: column; gap: .3rem; flex: none; }
       .nav button {
         display: flex; align-items: center; justify-content: space-between; gap: .5rem;
         background: transparent; border: 1px solid transparent; color: var(--text-dim);
@@ -177,7 +182,7 @@
         background: var(--bg-input); border: 1px solid var(--line-soft);
         border-radius: 999px; padding: .05rem .5rem;
       }
-      .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: .6rem; }
+      .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: .6rem; flex: none; }
 
       .main { padding: 1.75rem clamp(1rem, 3vw, 2.5rem) 4rem; min-width: 0; }
       .section-head { margin-bottom: 1.25rem; }
