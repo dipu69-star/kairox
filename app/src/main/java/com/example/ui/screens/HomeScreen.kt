@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,6 +35,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -55,14 +58,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.model.Anime
+import com.example.data.model.AppSettings
 import com.example.data.model.Episode
 import com.example.data.model.Genre
 import com.example.data.model.UiState
@@ -160,18 +166,31 @@ fun HomeScreen(
             }
 
             is UiState.Success -> {
-                HomeContent(
-                    data = current.data,
-                    onAnimeClick = onAnimeClick,
-                    onPlayEpisode = onPlayEpisode,
-                    onOpenTrending = onOpenTrending,
-                    onOpenLatestReleases = onOpenLatestReleases,
-                    onOpenGenres = onOpenGenres,
-                    onOpenGenreFilter = onOpenGenreFilter,
-                    onOpenContinueWatching = onOpenContinueWatching,
-                    onRefresh = viewModel::refresh,
-                    onToggleMyList = viewModel::toggleHeroMyList
-                )
+                val settings = current.data.appSettings
+                if (settings?.maintenanceMode == true) {
+                    // Maintenance gate (1.4.5): the panel's maintenance mode
+                    // replaces the whole Home content with the admin's
+                    // message until it is switched off again.
+                    MaintenanceScreen(
+                        message = settings.maintenanceMessage.ifBlank {
+                            "KaiRox is temporarily unavailable while we fix a few things. Please check back soon."
+                        },
+                        onRetry = viewModel::refresh
+                    )
+                } else {
+                    HomeContent(
+                        data = current.data,
+                        onAnimeClick = onAnimeClick,
+                        onPlayEpisode = onPlayEpisode,
+                        onOpenTrending = onOpenTrending,
+                        onOpenLatestReleases = onOpenLatestReleases,
+                        onOpenGenres = onOpenGenres,
+                        onOpenGenreFilter = onOpenGenreFilter,
+                        onOpenContinueWatching = onOpenContinueWatching,
+                        onRefresh = viewModel::refresh,
+                        onToggleMyList = viewModel::toggleHeroMyList
+                    )
+                }
             }
         }
     }
@@ -303,13 +322,9 @@ private fun HomeContent(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 32.dp)
         ) {
-            if (data.appSettings?.maintenanceMode == true || !data.appSettings?.announcement.isNullOrBlank()) {
+            if (data.appSettings?.bannerActive == true && !data.appSettings?.announcement.isNullOrBlank()) {
                 item {
-                    AnnouncementBanner(
-                        text = data.appSettings?.maintenanceMessage?.ifBlank {
-                            data.appSettings.announcement
-                        } ?: data.appSettings?.announcement.orEmpty()
-                    )
+                    AnnouncementBanner(settings = data.appSettings!!)
                 }
             }
             item {
@@ -329,13 +344,9 @@ private fun HomeContent(
         contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        if (data.appSettings?.maintenanceMode == true || !data.appSettings?.announcement.isNullOrBlank()) {
+        if (data.appSettings?.bannerActive == true && !data.appSettings?.announcement.isNullOrBlank()) {
             item {
-                AnnouncementBanner(
-                    text = data.appSettings?.maintenanceMessage?.ifBlank {
-                        data.appSettings.announcement
-                    } ?: data.appSettings?.announcement.orEmpty()
-                )
+                AnnouncementBanner(settings = data.appSettings!!)
             }
         }
 
@@ -441,17 +452,22 @@ private fun HomeContent(
     }
 }
 
+/**
+ * Home announcement banner (1.4.5), driven by appSettings/mobile fields the
+ * admin panel's ঘোষণা / Banner section writes. Shows only when the panel
+ * has bannerActive = true (HomeContent enforces that plus a non-blank
+ * announcement). "info" uses the cyan accent; "warning" uses amber. When
+ * bannerLink is set the whole banner is tappable and opens the link.
+ */
 @Composable
-private fun AnnouncementBanner(text: String) {
+private fun AnnouncementBanner(settings: AppSettings) {
+    val text = settings.announcement.trim()
     if (text.isBlank()) return
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, AnifamViolet.copy(alpha = 0.5f))
-    ) {
+    val context = LocalContext.current
+    val warning = settings.bannerType.equals("warning", ignoreCase = true)
+    val accent = if (warning) AnifamAmber else AnifamCyan
+    val link = settings.bannerLink.trim()
+    val content: @Composable () -> Unit = {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -460,13 +476,101 @@ private fun AnnouncementBanner(text: String) {
             Icon(
                 imageVector = Icons.Filled.Campaign,
                 contentDescription = "Announcement",
-                tint = AnifamCyan
+                tint = accent
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (settings.featuredBannerTitle.isNotBlank()) {
+                    Text(
+                        text = settings.featuredBannerTitle.trim(),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                if (link.isNotBlank() && settings.bannerLinkText.isNotBlank()) {
+                    Text(
+                        text = settings.bannerLinkText.trim(),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = accent
+                    )
+                }
+            }
+        }
+    }
+    if (link.isNotBlank()) {
+        Surface(
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(link))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, accent.copy(alpha = 0.6f))
+        ) { content() }
+    } else {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, accent.copy(alpha = 0.6f))
+        ) { content() }
+    }
+}
+
+/**
+ * Full-screen maintenance state (1.4.5): shown instead of the Home content
+ * while the panel's maintenanceMode is on. [message] is the admin's text
+ * (HomeScreen substitutes a default when the panel left it blank).
+ */
+@Composable
+private fun MaintenanceScreen(message: String, onRetry: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = "Maintenance",
+                tint = AnifamAmber,
+                modifier = Modifier.size(56.dp)
             )
             Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer
+                text = "Under maintenance",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center
             )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            OutlinedButton(onClick = onRetry) {
+                Text("Try again")
+            }
         }
     }
 }

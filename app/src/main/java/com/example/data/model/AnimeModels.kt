@@ -253,5 +253,14 @@ data class AppSettings(
     val minAndroidVersion: Long = 1L,
     val supportEmail: String = "",
     val announcement: String = "",
+    // Home announcement banner (1.4.5+, written from the admin panel's
+    // ঘোষণা / Banner section into appSettings/mobile). The banner shows
+    // only when bannerActive is true and announcement is non-blank.
+    val bannerActive: Boolean = false,
+    // "info" (cyan) or "warning" (amber); anything else renders as info.
+    val bannerType: String = "info",
+    // Optional tap target for the banner; blank = banner is not tappable.
+    val bannerLink: String = "",
+    val bannerLinkText: String = "",
     @ServerTimestamp val updatedAt: Timestamp? = null
 )

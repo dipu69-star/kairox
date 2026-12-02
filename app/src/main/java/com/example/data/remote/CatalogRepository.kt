@@ -362,4 +362,28 @@ class CatalogRepository(
             Result.failure(e)
         }
     }
+
+    /**
+     * Reads appSettings/mobile — the same guest-readable doc the update
+     * checker uses — as full [AppSettings]. This is where the admin panel's
+     * banner / maintenance section writes (announcement, bannerActive,
+     * bannerType, bannerLink, maintenanceMode…), so Home reads them here.
+     * Returns null when the doc does not exist.
+     */
+    suspend fun getMobileAppSettings(): Result<AppSettings?> {
+        return try {
+            val snap = db.collection("appSettings").document("mobile").get().await()
+            val settings = if (snap.exists()) {
+                snap.toObject(AppSettings::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+            } else {
+                null
+            }
+            Result.success(settings)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, "appSettings/mobile")
+            Result.failure(e)
+        }
+    }
 }

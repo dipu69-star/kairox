@@ -88,8 +88,17 @@ class HomeViewModel(
 
     private fun loadAppSettings() {
         viewModelScope.launch {
-            catalogRepository.getPublicAppSettings().onSuccess { settings ->
-                appSettingsFlow.value = settings
+            // Banner / maintenance settings live in appSettings/mobile (the
+            // doc the admin panel writes and the update checker reads).
+            // Fall back to the legacy appSettings/public doc only when the
+            // mobile doc is missing, so older behaviour is preserved.
+            val mobile = catalogRepository.getMobileAppSettings().getOrNull()
+            if (mobile != null) {
+                appSettingsFlow.value = mobile
+            } else {
+                catalogRepository.getPublicAppSettings().onSuccess { settings ->
+                    if (settings != null) appSettingsFlow.value = settings
+                }
             }
         }
     }

@@ -495,6 +495,7 @@
           <button type="button" data-section="schedule"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span class="nav-name">Schedule</span></span></button>
           <button type="button" data-section="import"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span class="nav-name">Import / Export</span></span></button>
           <button type="button" data-section="appupdate"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><span class="nav-name">App Update</span></span></button>
+          <button type="button" data-section="banner"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span class="nav-name">ঘোষণা / Banner</span></span></button>
           <button type="button" data-section="system"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span class="nav-name">System</span></span></button>
         </nav>
         <div class="side-foot">
@@ -1334,6 +1335,62 @@
           </div>
         </section>
 
+        <section id="section-banner" class="section hidden">
+          <div class="section-head">
+            <h2>ঘোষণা / Banner</h2>
+            <p>Show your own announcement at the very top of the app's Home screen — for everyone, guests included. Use it to tell users about a problem, a fix, or anything important. The banner and the maintenance screen need KaiRox 1.4.5 or newer.</p>
+          </div>
+          <div class="card">
+            <h3>Home banner</h3>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="bn-title">Banner title (optional, max 120 characters)</label>
+                <input id="bn-title" type="text" maxlength="120" placeholder="e.g. Good news" />
+              </div>
+              <div class="field full">
+                <label for="bn-text">Announcement text (max 500 characters)</label>
+                <textarea id="bn-text" rows="3" maxlength="500" placeholder="e.g. Server problem fixed — sorry for the trouble. Enjoy watching!"></textarea>
+              </div>
+              <div class="field">
+                <label for="bn-type">Type</label>
+                <select id="bn-type">
+                  <option value="info">Info (cyan)</option>
+                  <option value="warning">Warning (amber)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="bn-linktext">Button text (optional, max 60 characters)</label>
+                <input id="bn-linktext" type="text" maxlength="60" placeholder="e.g. Update now" />
+              </div>
+              <div class="field full">
+                <label for="bn-link">Button link (optional, https://…)</label>
+                <input id="bn-link" type="url" placeholder="https://github.com/.../KaiRox.apk" />
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" id="bn-active" /> Banner active — shown at the top of Home</label>
+          </div>
+          <div class="card">
+            <h3>Maintenance mode</h3>
+            <p class="muted" style="margin-top:0">When ON, the app shows only your maintenance message instead of the normal content, until you turn it off here.</p>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="bn-maintmsg">Maintenance message (max 500 characters)</label>
+                <textarea id="bn-maintmsg" rows="3" maxlength="500" placeholder="e.g. KaiRox is down for maintenance. We will be back soon!"></textarea>
+              </div>
+            </div>
+            <label class="check"><input type="checkbox" id="bn-maint" /> Maintenance mode ON</label>
+          </div>
+          <div class="card">
+            <div class="form-actions">
+              <button type="button" class="btn primary" id="bn-save">Save banner &amp; maintenance</button>
+              <button type="button" class="btn" id="bn-off">বন্ধ করো (banner off)</button>
+            </div>
+            <p class="muted" id="bn-status">Loading current settings…</p>
+            <p class="muted" id="bn-update-info"></p>
+            <p class="muted">Saving here never touches the app-update announcement above — both live in the same appSettings/mobile document and are preserved together.</p>
+          </div>
+        </section>
+
         <section id="section-stats" class="section hidden">
           <div class="section-head">
             <h2>Users</h2>
@@ -1879,8 +1936,8 @@
       function badge(text, cls = "") { return `<span class="badge ${cls}">${esc(text)}</span>`; }
       function itemActions(section, id) {
         return `<div class="item-actions">
-          <button class="btn btn-small" type="button" data-edit="${section}:${id}">Edit</button>
-          <button class="btn btn-small btn-danger" type="button" data-del="${section}:${id}">Delete</button>
+          <button class="btn btn-small" type="button" data-edit="${section}:${esc(id)}">Edit</button>
+          <button class="btn btn-small btn-danger" type="button" data-del="${section}:${esc(id)}">Delete</button>
         </div>`;
       }
       function emptyBox(text) { return `<div class="empty">${esc(text)}</div>`; }
@@ -2144,6 +2201,94 @@
         } catch (err) { toast(humanError(err), true); }
       });
 
+      /* ---------------- announcement banner / maintenance (appSettings/mobile) ---------------- */
+      let bnDoc = null;
+      let bnLoaded = false;
+      async function loadBanner() {
+        const status = $("bn-status");
+        try {
+          const snap = await db.collection("appSettings").doc("mobile").get();
+          bnDoc = snap.exists ? (snap.data() || {}) : {};
+          bnLoaded = true;
+          setV("bn-title", bnDoc.featuredBannerTitle || "");
+          setV("bn-text", bnDoc.announcement || "");
+          $("bn-type").value = bnDoc.bannerType === "warning" ? "warning" : "info";
+          setV("bn-link", bnDoc.bannerLink || "");
+          setV("bn-linktext", bnDoc.bannerLinkText || "");
+          $("bn-active").checked = bnDoc.bannerActive === true;
+          $("bn-maint").checked = bnDoc.maintenanceMode === true;
+          setV("bn-maintmsg", bnDoc.maintenanceMessage || "");
+          $("bn-update-info").textContent = bnDoc.latestVersionCode
+            ? `App update announcement (managed in App Update): version ${bnDoc.latestVersionName || ""} (code ${bnDoc.latestVersionCode}) — saving here keeps it untouched.`
+            : "App update announcement: none set right now (managed in App Update) — saving here keeps it that way.";
+          status.textContent = bnDoc.bannerActive === true
+            ? "Banner is ON — users see it at the top of Home."
+            : "Banner is off.";
+        } catch (err) {
+          status.textContent = "Could not load the current settings: " + humanError(err);
+        }
+      }
+      document.querySelector('button[data-section="banner"]').addEventListener("click", () => { if (!bnLoaded) loadBanner(); });
+      /* Merge-write helper: always re-reads the doc first, so fields managed
+         elsewhere (app update announcement, support email…) survive exactly.
+         The rules require maintenanceMode (bool) + updatedAt (server time)
+         on every appSettings write — both are guaranteed here. */
+      async function bnWrite(fields) {
+        const snap = await db.collection("appSettings").doc("mobile").get();
+        const base = snap.exists ? (snap.data() || {}) : {};
+        const payload = Object.assign({}, base, fields, {
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        if (typeof payload.maintenanceMode !== "boolean") payload.maintenanceMode = base.maintenanceMode === true;
+        await db.collection("appSettings").doc("mobile").set(payload);
+        bnDoc = payload; auDoc = payload;
+        return payload;
+      }
+      $("bn-save").addEventListener("click", async () => {
+        const title = trimmed("bn-title");
+        const text = trimmed("bn-text");
+        const link = trimmed("bn-link");
+        const linkText = trimmed("bn-linktext");
+        const maintMsg = trimmed("bn-maintmsg");
+        const active = $("bn-active").checked;
+        const maint = $("bn-maint").checked;
+        if (title.length > 120) { toast("Banner title is too long (max 120 characters).", true); return; }
+        if (text.length > 500) { toast("Announcement text is too long (max 500 characters).", true); return; }
+        if (maintMsg.length > 500) { toast("Maintenance message is too long (max 500 characters).", true); return; }
+        if (linkText.length > 60) { toast("Button text is too long (max 60 characters).", true); return; }
+        if (link.length > 500) { toast("Banner link is too long (max 500 characters).", true); return; }
+        if (active && !text) { toast("Write the announcement text before turning the banner on.", true); return; }
+        if (link && !/^https:\/\//i.test(link)) { toast("Banner link must start with https://", true); return; }
+        const btn = $("bn-save"); btn.disabled = true;
+        try {
+          await bnWrite({
+            featuredBannerTitle: title,
+            announcement: text,
+            bannerActive: active,
+            bannerType: $("bn-type").value === "warning" ? "warning" : "info",
+            bannerLink: link,
+            bannerLinkText: linkText,
+            maintenanceMode: maint,
+            maintenanceMessage: maintMsg
+          });
+          $("bn-status").textContent = active ? "Banner is ON — users see it at the top of Home." : "Saved. Banner is off.";
+          toast("Banner settings saved.");
+          logAdmin("banner_save", "appSettings/mobile", (active ? "banner ON" : "banner off") + (maint ? " · maintenance ON" : ""));
+        } catch (err) { toast(humanError(err), true); }
+        btn.disabled = false;
+      });
+      $("bn-off").addEventListener("click", async () => {
+        const btn = $("bn-off"); btn.disabled = true;
+        try {
+          await bnWrite({ bannerActive: false });
+          $("bn-active").checked = false;
+          $("bn-status").textContent = "Banner is off. The text is kept — turn it back on any time.";
+          toast("Banner turned off.");
+          logAdmin("banner_off", "appSettings/mobile", "bannerActive=false");
+        } catch (err) { toast(humanError(err), true); }
+        btn.disabled = false;
+      });
+
       /* ---------------- audience stats ---------------- */
       let statsLoaded = false;
       /* Audience rows are pre-rendered to HTML strings by loadStats, then
@@ -2235,6 +2380,8 @@
         const unblockBtn = e.target.closest("button[data-unblock]");
         if (!blockBtn && !unblockBtn) return;
         if (currentRole === "moderator") return; // moderators cannot block/unblock (buttons are hidden for them too)
+        const actBtn = blockBtn || unblockBtn;
+        actBtn.disabled = true;
         const titleEl = $("confirm-title"), yesEl = $("confirm-yes");
         const defTitle = titleEl.textContent, defYes = yesEl.textContent;
         try {
@@ -2267,6 +2414,7 @@
         } finally {
           titleEl.textContent = defTitle;
           yesEl.textContent = defYes;
+          actBtn.disabled = false;
         }
       });
 
@@ -2296,19 +2444,20 @@
         const editBtn = e.target.closest("[data-edit]");
         const delBtn = e.target.closest("[data-del]");
         if (editBtn) {
-          const [section, id] = editBtn.dataset.edit.split(":");
-          startEdit(section, id);
+          const v = editBtn.dataset.edit; const i = v.indexOf(":");
+          startEdit(v.slice(0, i), v.slice(i + 1));
         } else if (delBtn) {
-          const [section, id] = delBtn.dataset.del.split(":");
-          handleDelete(section, id);
+          const v = delBtn.dataset.del; const i = v.indexOf(":");
+          handleDelete(v.slice(0, i), v.slice(i + 1), delBtn);
         }
       });
 
-      async function handleDelete(section, id) {
+      async function handleDelete(section, id, btn) {
+        if (btn) btn.disabled = true;
         const item = cache[section].find((x) => x.id === id) || {};
         const name = item.title || item.name || item.label || item.qualityLabel || id;
         const ok = await askConfirm(`"${name}" will be permanently deleted from ${collName[section]}. This cannot be undone.`);
-        if (!ok) return;
+        if (!ok) { if (btn) btn.disabled = false; return; }
         try {
           await db.collection(collName[section]).doc(id).delete();
           logAdmin("delete_" + section.replace(/s$/, ""), collName[section] + "/" + id, name);
@@ -2677,6 +2826,9 @@
           putOpt(payload, "qualityLabel", checkLen(optString("va-qualityLabel"), "Quality label", 40), isEdit);
           putOpt(payload, "resolutionHeight", optInt("va-resolutionHeight", "Resolution height", 0), isEdit);
           putOpt(payload, "bitrateKbps", optInt("va-bitrateKbps", "Bitrate", 0), isEdit);
+          const effHls = typeof payload.hlsUrl === "string" ? payload.hlsUrl : "";
+          const effStream = typeof payload.streamUrl === "string" ? payload.streamUrl : "";
+          if (payload.status === "ready" && !effHls && !effStream) throw new Error("A ready asset needs an HLS or stream URL — add one, or set the status to Processing.");
           if (isEdit) {
             await db.collection("videoAssets").doc(editing.assets.id).update(payload);
             toast("Video asset updated.");
@@ -2996,9 +3148,9 @@
         if (qu.animeMode === "new") {
           if (!trimmed("qu-title")) problems.push("Anime title is missing (step 1).");
           const yr = trimmed("qu-releaseYear");
-          if (yr && (parseInt(yr, 10) < 1900 || parseInt(yr, 10) > 2100)) problems.push("Release year must be between 1900 and 2100 (step 1).");
+          if (yr && (Number.isNaN(parseInt(yr, 10)) || parseInt(yr, 10) < 1900 || parseInt(yr, 10) > 2100)) problems.push("Release year must be a number between 1900 and 2100 (step 1).");
           const rt = trimmed("qu-rating");
-          if (rt && (parseFloat(rt) < 0 || parseFloat(rt) > 10)) problems.push("Rating must be between 0 and 10 (step 1).");
+          if (rt && (Number.isNaN(parseFloat(rt)) || parseFloat(rt) < 0 || parseFloat(rt) > 10)) problems.push("Rating must be a number between 0 and 10 (step 1).");
         } else if (!val("qu-anime-select")) {
           problems.push("Choose an existing anime (step 1).");
         }
@@ -3025,6 +3177,8 @@
         const subs = quReadSubs();
         for (const r of rows) {
           const s = subs[r.idx];
+          if (s && s.url && !/^https?:\/\//i.test(s.url)) problems.push("Episode " + (r.number ?? "?") + ": subtitle URL must start with http:// or https://.");
+          else if (s && s.url && s.url.length > 1500) problems.push("Episode " + (r.number ?? "?") + ": subtitle URL is too long (max 1500 characters).");
           if (s && s.url && !/\.vtt($|\?)/i.test(s.url)) warnings.push("Episode " + (r.number ?? "?") + ": subtitle URL does not end in .vtt — the app expects WebVTT.");
         }
         return { problems, warnings, rows };
@@ -3190,8 +3344,11 @@
           }
           /* --- episodes (+ asset + subtitle each) --- */
           qu.saved.ep = qu.saved.ep || {};
+          qu.saved.epAsset = qu.saved.epAsset || {};
+          qu.saved.epSub = qu.saved.epSub || {};
           for (const r of rows) {
-            if (qu.saved.ep[r.idx]) { doneUnits++; continue; }
+            const sPre = subs[r.idx];
+            if (qu.saved.ep[r.idx] && (!r.url || qu.saved.epAsset[r.idx]) && (!(sPre && sPre.url) || qu.saved.epSub[r.idx])) { doneUnits++; continue; }
             const label = "Episode " + (r.number ?? "?") + ": " + (r.title || "(untitled)");
             const li = quStatus(label, "run");
             try {
@@ -3208,11 +3365,16 @@
               if (seasonNumber !== null && seasonNumber !== undefined && !Number.isNaN(seasonNumber)) payload.seasonNumber = seasonNumber;
               if (r.url) { if (isHls) payload.hlsUrl = r.url; else payload.videoUrl = r.url; }
               if (r.synopsis) payload.synopsis = r.synopsis;
-              const epRef = await db.collection("episodes").add(payload);
-              if (r.url) {
+              let epId = qu.saved.ep[r.idx] || null;
+              if (!epId) {
+                const epRef = await db.collection("episodes").add(payload);
+                epId = epRef.id;
+                qu.saved.ep[r.idx] = epId;
+              }
+              if (r.url && !qu.saved.epAsset[r.idx]) {
                 const audioShort = (QU_AUDIO.find((a) => a.v === r.audio) || {}).short || r.audio;
                 const asset = {
-                  episodeId: epRef.id, animeId, status: "ready",
+                  episodeId: epId, animeId, status: "ready",
                   qualityLabel: (r.quality + " · " + audioShort).slice(0, 40),
                   resolutionHeight: parseInt(r.quality, 10) || 0,
                   mimeType: isHls ? "application/x-mpegURL" : "video/mp4",
@@ -3220,20 +3382,21 @@
                 };
                 if (isHls) asset.hlsUrl = r.url; else asset.streamUrl = r.url;
                 await db.collection("videoAssets").add(asset);
+                qu.saved.epAsset[r.idx] = true;
               }
               const s = subs[r.idx];
-              if (s && s.url) {
+              if (s && s.url && !qu.saved.epSub[r.idx]) {
                 const langObj = QU_SUBLANGS.find((l) => l.code === s.lang) || QU_SUBLANGS[0];
                 await db.collection("subtitles").add({
-                  episodeId: epRef.id,
+                  episodeId: epId,
                   languageCode: s.lang,
                   label: s.label || langObj.label,
                   url: s.url,
                   active: true, defaultTrack: false, mimeType: "text/vtt",
                   createdAt: serverTimestamp()
                 });
+                qu.saved.epSub[r.idx] = true;
               }
-              qu.saved.ep[r.idx] = epRef.id;
               li.querySelector(".st").textContent = "✓";
               li.querySelector(".st").className = "st ok";
             } catch (e) {
@@ -3475,8 +3638,9 @@
           $("db-sys").innerHTML = '<span style="color:var(--danger);font-size:.88rem">Firestore check failed: ' + esc(humanError(e)) + "</span>";
         }
       }
-      $("db-refresh").addEventListener("click", () => { loadDashboard(); toast("Dashboard refreshed."); });
-      document.querySelector('button[data-section="dashboard"]').addEventListener("click", () => { if (!dashLoaded) loadDashboard(); });
+      async function loadDashboardSafe() { try { await loadDashboard(); } catch (e) { errToast(e); } }
+      $("db-refresh").addEventListener("click", () => { loadDashboardSafe(); toast("Dashboard refreshed."); });
+      document.querySelector('button[data-section="dashboard"]').addEventListener("click", () => { if (!dashLoaded) loadDashboardSafe(); });
 
       /* ---------------- anime extras: slug, previews, filters, row actions ---------------- */
       let anFilter = "all";
@@ -3752,7 +3916,7 @@
             (spam.isHighFreq(p) ? ' <span class="badge hot">High frequency</span>' : "");
           return '<article class="item" id="cm-post-' + esc(p.id) + '">' + (p.posterUrl ? '<img class="thumb" src="' + esc(p.posterUrl) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()" />' : "") +
             '<div class="item-body"><div class="item-title">' + esc(p.title || "(untitled)") + '</div>' +
-            '<div class="item-meta">' + esc(p.authorName || "Unknown") + " · " + esc(fmtDT(p.createdAt) || "") + " · ▲ " + (p.upCount || 0) + " · ▼ " + (p.downCount || 0) + " · 💬 " + (p.commentCount || 0) + "</div>" +
+            '<div class="item-meta">' + esc(p.authorName || "Unknown") + " · " + esc(fmtDT(p.createdAt) || "") + " · ▲ " + (Number(p.upCount) || 0) + " · ▼ " + (Number(p.downCount) || 0) + " · 💬 " + (Number(p.commentCount) || 0) + "</div>" +
             '<div class="item-meta">' + esc(String(p.body || "").slice(0, 220)) + (String(p.body || "").length > 220 ? "…" : "") + "</div>" +
             cmPollHtml(p) +
             '<div class="badges">' + badgesHtml + '</div><div class="item-meta">ID: ' + esc(p.id) + "</div></div>" +
@@ -3863,7 +4027,7 @@
             ? ' · reply to ' + esc(parent ? (parent.authorName || parent.id) : c.parentId)
             : "";
           return '<article class="item"><div class="item-body"><div class="item-title" style="font-size:.95rem">' + esc(c.authorName || "Unknown") + '</div>' +
-            '<div class="item-meta">' + esc(fmtDT(c.createdAt) || "") + " · ♥ " + (c.likeCount || 0) + replyNote + "</div>" +
+            '<div class="item-meta">' + esc(fmtDT(c.createdAt) || "") + " · ♥ " + (Number(c.likeCount) || 0) + replyNote + "</div>" +
             '<div class="item-meta">' + esc(String(c.body || "").slice(0, 400)) + "</div>" +
             '<div class="item-meta">ID: ' + esc(c.id) + "</div></div>" +
             '<div class="item-actions"><button type="button" class="btn btn-small btn-danger" data-cmdelcomment="' + esc(c.id) + '">Delete</button></div></article>';
@@ -4512,7 +4676,7 @@
          If the role read
          fails, we default to the least-privilege moderator view. */
       let currentRole = "admin";
-      const MOD_HIDDEN_SECTIONS = ["quick", "anime", "genres", "seasons", "episodes", "subtitles", "assets", "discovery", "schedule", "import", "appupdate", "stats", "notify"];
+      const MOD_HIDDEN_SECTIONS = ["quick", "anime", "genres", "seasons", "episodes", "subtitles", "assets", "discovery", "schedule", "import", "appupdate", "banner", "stats", "notify"];
       async function applyRole() {
         let role = "admin";
         try {
@@ -4609,7 +4773,7 @@
         resetLoadedState();
         const activeBtn = document.querySelector("#main-nav button.active");
         const current = activeBtn ? activeBtn.dataset.section : "dashboard";
-        if (current !== "dashboard") loadDashboard();
+        if (current !== "dashboard") loadDashboardSafe();
         if (activeBtn) activeBtn.click();
         toast("Data reloaded.");
       });
@@ -4650,7 +4814,7 @@
         document.querySelectorAll("#main-nav button").forEach((b) => b.classList.toggle("active", b.dataset.section === "dashboard"));
         if (!panelLoaded) {
           panelLoaded = true;
-          loadDashboard();
+          loadDashboardSafe();
         }
       });
       })();
