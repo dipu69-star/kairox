@@ -45,6 +45,13 @@
             </intent-filter>
         </service>
 
+        <!-- In-app updater: foreground shell for the segmented, resumable
+             update download (the transfer itself lives in UpdateDownloadManager). -->
+        <service
+            android:name=".data.update.UpdateDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- Serves the downloaded update APK to the system installer. -->
         <provider
             android:name="androidx.core.content.FileProvider"

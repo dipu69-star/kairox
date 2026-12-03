@@ -240,7 +240,13 @@ data class AppUpdateInfo(
     val latestVersionName: String,
     val updateApkUrl: String,
     val updateNotes: String,
-    val forceUpdate: Boolean
+    val forceUpdate: Boolean,
+    // Optional integrity fields (1.4.8+): when the doc carries them, the
+    // in-app downloader verifies the finished file against them before
+    // offering the install; when absent, the probed content length is
+    // the verification gate.
+    val expectedSizeBytes: Long? = null,
+    val expectedSha256: String? = null
 )
 
 @Keep

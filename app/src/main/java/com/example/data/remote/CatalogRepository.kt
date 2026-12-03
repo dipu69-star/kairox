@@ -329,7 +329,14 @@ class CatalogRepository(
                         latestVersionName = versionName,
                         updateApkUrl = apkUrl,
                         updateNotes = notes,
-                        forceUpdate = force
+                        forceUpdate = force,
+                        // Optional (1.4.8+): integrity data for the in-app
+                        // downloader; absent/invalid values simply disable
+                        // the extra checks.
+                        expectedSizeBytes = snap.getLong("updateApkSizeBytes")
+                            ?.takeIf { it > 0L },
+                        expectedSha256 = snap.getString("updateApkSha256")
+                            ?.takeIf { it.isNotBlank() }
                     )
                 } else {
                     null
