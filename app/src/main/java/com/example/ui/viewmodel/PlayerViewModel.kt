@@ -5,16 +5,24 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.local.UserPreferencesDataStore
 import com.example.data.model.Anime
 import com.example.data.model.Episode
+import com.example.data.model.EpisodeComment
 import com.example.data.model.SubtitleTrack
 import com.example.data.model.VideoAsset
 import com.example.data.remote.CatalogRepository
+import com.example.data.remote.CommunityRepository
 import com.example.data.remote.UserDataRepository
 import com.example.data.remote.unwrapFirestoreError
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -32,30 +40,51 @@ data class PlayerUiState(
     val preferredQuality: String = "Auto",
     val preferredSubtitleLang: String = "off",
     val activeStreamUrl: String = "",
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    // Episode comments (1.4.7): the opinion thread of the CURRENT episode;
+    // reset and re-observed on every episode switch.
+    val episodeComments: List<EpisodeComment> = emptyList(),
+    val commentsLoading: Boolean = false,
+    val commentsError: String? = null,
+    val likedEpisodeCommentIds: Set<String> = emptySet(),
+    val sendingComment: Boolean = false,
+    val commentError: String? = null,
+    val isAdmin: Boolean = false
 )
 
 class PlayerViewModel(
     private val catalogRepository: CatalogRepository,
     private val userDataRepository: UserDataRepository,
+    private val communityRepository: CommunityRepository,
     private val preferencesDataStore: UserPreferencesDataStore,
-    private val currentUserId: String,
+    val currentUserId: String,
     private val animeId: String,
     initialEpisodeId: String,
     private val explicitStartPositionMs: Long = -1L
 ) : ViewModel() {
+
+    val isSignedIn: Boolean get() = currentUserId.isNotBlank()
 
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
 
     private var currentEpisodeId: String = initialEpisodeId
 
+    private var commentsJob: Job? = null
+    private var likedCommentsJob: Job? = null
+
     init {
+        if (isSignedIn) {
+            viewModelScope.launch {
+                _state.update { it.copy(isAdmin = communityRepository.isAdmin(currentUserId)) }
+            }
+        }
         loadEpisode(initialEpisodeId, explicitStartPositionMs)
     }
 
     fun loadEpisode(episodeId: String, startPositionOverrideMs: Long = -1L) {
         currentEpisodeId = episodeId
+        observeCommentsFor(episodeId)
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, errorMessage = null) }
 
@@ -169,5 +198,105 @@ class PlayerViewModel(
 
     fun retry() {
         loadEpisode(currentEpisodeId)
+    }
+
+    // ---------------------------------------------------------------
+    // Episode comments (1.4.7)
+    // ---------------------------------------------------------------
+
+    /**
+     * (Re)starts the comment observation for [episodeId]: the thread and
+     * the liked-id set are reset first, so switching episodes never shows
+     * the previous episode's comments. Guests get the same live read
+     * (episode comments are public); only the liked set stays empty.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeCommentsFor(episodeId: String) {
+        commentsJob?.cancel()
+        likedCommentsJob?.cancel()
+        _state.update {
+            it.copy(
+                episodeComments = emptyList(),
+                commentsLoading = true,
+                commentsError = null,
+                likedEpisodeCommentIds = emptySet(),
+                commentError = null
+            )
+        }
+        commentsJob = viewModelScope.launch {
+            communityRepository.observeEpisodeComments(episodeId)
+                .catch { error ->
+                    val unwrapped = unwrapFirestoreError(error)
+                    _state.update {
+                        it.copy(
+                            commentsLoading = false,
+                            commentsError = unwrapped.localizedMessage
+                                ?: "Comments could not be loaded."
+                        )
+                    }
+                }
+                .collect { comments ->
+                    _state.update {
+                        it.copy(
+                            episodeComments = comments,
+                            commentsLoading = false,
+                            commentsError = null
+                        )
+                    }
+                }
+        }
+        likedCommentsJob = viewModelScope.launch {
+            _state.map { s -> s.episodeComments.map { c -> c.id } }
+                .distinctUntilChanged()
+                .flatMapLatest { ids ->
+                    communityRepository.observeLikedEpisodeComments(episodeId, currentUserId, ids)
+                }
+                .collect { liked ->
+                    _state.update { it.copy(likedEpisodeCommentIds = liked) }
+                }
+        }
+    }
+
+    fun retryComments() {
+        observeCommentsFor(currentEpisodeId)
+    }
+
+    fun postEpisodeComment(body: String) {
+        if (!isSignedIn || body.isBlank() || _state.value.sendingComment) return
+        val episodeId = currentEpisodeId
+        viewModelScope.launch {
+            _state.update { it.copy(sendingComment = true, commentError = null) }
+            val result = communityRepository.addEpisodeComment(episodeId, currentUserId, body)
+            val failure = result.exceptionOrNull()
+            _state.update {
+                it.copy(
+                    sendingComment = false,
+                    commentError = when {
+                        failure == null -> null
+                        (failure as? FirebaseFirestoreException)?.code ==
+                            FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                            "Couldn't post — your account isn't allowed to comment."
+                        else -> "Couldn't post your comment. Check your connection and try again."
+                    }
+                )
+            }
+        }
+    }
+
+    fun toggleEpisodeCommentLike(comment: EpisodeComment) {
+        if (!isSignedIn) return
+        viewModelScope.launch {
+            communityRepository.toggleEpisodeCommentLike(
+                currentEpisodeId,
+                comment.id,
+                currentUserId
+            )
+        }
+    }
+
+    fun deleteEpisodeComment(comment: EpisodeComment) {
+        viewModelScope.launch {
+            communityRepository.deleteEpisodeComment(currentEpisodeId, comment.id)
+        }
     }
 }

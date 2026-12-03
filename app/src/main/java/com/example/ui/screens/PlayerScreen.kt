@@ -46,10 +46,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
@@ -67,11 +71,13 @@ import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -96,6 +102,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -126,14 +133,19 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.example.PlayerPipSession
 import com.example.data.model.Episode
+import com.example.data.model.EpisodeComment
 import com.example.data.model.VideoAsset
 import com.example.data.offline.DownloadUtil
+import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.EpisodeDownloadButton
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.AnifamRose
 import com.example.ui.viewmodel.PlayerViewModel
+import com.google.firebase.Timestamp
 import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
 import java.util.Locale
 
 private data class QualityTrackOption(
@@ -166,9 +178,12 @@ private data class AudioTrackOption(
 @Composable
 fun PlayerScreen(
     viewModel: PlayerViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onSignInClick: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Episode-comments compose box; reset whenever the episode changes.
+    var episodeCommentText by remember(state.episode?.id) { mutableStateOf("") }
     val context = LocalContext.current
     val activity = context as? Activity
 
@@ -1395,6 +1410,135 @@ fun PlayerScreen(
                         }
                     }
                 }
+
+                // Episode comments (1.4.7): the opinion thread of the
+                // episode being watched. Switching episodes re-observes
+                // the new episode's thread (PlayerViewModel).
+                item {
+                    Text(
+                        text = "Comments (${state.episodeComments.size})",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+
+                when {
+                    state.commentsLoading && state.episodeComments.isEmpty() -> {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = AnifamCyan)
+                            }
+                        }
+                    }
+
+                    state.commentsError != null && state.episodeComments.isEmpty() -> {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = "Comments could not be loaded.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                TextButton(onClick = { viewModel.retryComments() }) {
+                                    Text("Retry", color = AnifamCyan)
+                                }
+                            }
+                        }
+                    }
+
+                    state.episodeComments.isEmpty() -> {
+                        item {
+                            Text(
+                                text = "No comments yet — share your opinion about this episode.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    else -> {
+                        items(state.episodeComments, key = { it.id }) { comment ->
+                            EpisodeCommentRow(
+                                comment = comment,
+                                liked = comment.id in state.likedEpisodeCommentIds,
+                                canDelete = state.isAdmin ||
+                                    comment.authorId == viewModel.currentUserId,
+                                onLike = {
+                                    if (viewModel.isSignedIn) {
+                                        viewModel.toggleEpisodeCommentLike(comment)
+                                    } else {
+                                        onSignInClick()
+                                    }
+                                },
+                                onDelete = { viewModel.deleteEpisodeComment(comment) }
+                            )
+                        }
+                    }
+                }
+
+                // Compose box — guests get the sign-in prompt instead
+                // (they can still read every comment above).
+                item {
+                    if (viewModel.isSignedIn) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                OutlinedTextField(
+                                    value = episodeCommentText,
+                                    onValueChange = {
+                                        if (it.length <= 1000) episodeCommentText = it
+                                    },
+                                    placeholder = { Text("Share your opinion…") },
+                                    maxLines = 3,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(
+                                    onClick = {
+                                        viewModel.postEpisodeComment(episodeCommentText)
+                                        episodeCommentText = ""
+                                    },
+                                    enabled = episodeCommentText.isNotBlank() &&
+                                        !state.sendingComment
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Send,
+                                        contentDescription = "Send comment",
+                                        tint = if (episodeCommentText.isNotBlank()) AnifamCyan
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            val postError = state.commentError
+                            if (postError != null) {
+                                Text(
+                                    text = postError,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    } else {
+                        Button(
+                            onClick = onSignInClick,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AnifamCyan,
+                                contentColor = Color(0xFF04131B)
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Sign in to comment")
+                        }
+                    }
+                }
             }
         }
     }
@@ -1892,4 +2036,126 @@ private fun PlayerControlButton(
             maxLines = 1
         )
     }
+}
+
+// ---------------------------------------------------------------
+// Episode comments (1.4.7) — row, avatar and time helpers mirroring
+// the community CommentRow in CommunityScreens.kt.
+// ---------------------------------------------------------------
+
+@Composable
+private fun EpisodeCommentRow(
+    comment: EpisodeComment,
+    liked: Boolean,
+    canDelete: Boolean,
+    onLike: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        EpisodeCommentAvatar(name = comment.authorName, photoUrl = comment.authorPhotoUrl)
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = comment.authorName,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = formatEpisodeCommentTime(comment.createdAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(
+                text = comment.body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                IconButton(
+                    onClick = onLike,
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(
+                        imageVector = if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = if (liked) "Unlike comment" else "Like comment",
+                        tint = if (liked) AnifamRose else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+                if (comment.likeCount > 0L) {
+                    Text(
+                        text = comment.likeCount.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (liked) AnifamRose else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        if (canDelete) {
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = "Delete comment",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EpisodeCommentAvatar(name: String, photoUrl: String) {
+    if (photoUrl.isNotBlank()) {
+        AnifamAsyncImage(
+            url = photoUrl,
+            contentDescription = "$name avatar",
+            modifier = Modifier
+                .size(32.dp)
+                .clip(CircleShape),
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = name.trim().firstOrNull()?.uppercase() ?: "?",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = AnifamCyan
+                )
+            }
+        }
+    }
+}
+
+private fun formatEpisodeCommentTime(timestamp: Timestamp?): String {
+    if (timestamp == null) return "now"
+    val diffMs = System.currentTimeMillis() - timestamp.toDate().time
+    if (diffMs < 60_000L) return "now"
+    val minutes = diffMs / 60_000L
+    if (minutes < 60L) return "${minutes}m ago"
+    val hours = minutes / 60L
+    if (hours < 24L) return "${hours}h ago"
+    val days = hours / 24L
+    if (days < 7L) return "${days}d ago"
+    return SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(timestamp.toDate())
 }

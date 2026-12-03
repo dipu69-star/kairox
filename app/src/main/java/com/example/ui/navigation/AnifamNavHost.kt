@@ -653,6 +653,7 @@ private fun AppShell(
                             PlayerViewModel(
                                 CatalogRepository(db),
                                 UserDataRepository(db),
+                                CommunityRepository(db),
                                 preferencesDataStore,
                                 currentUserId,
                                 args.animeId,
@@ -664,7 +665,8 @@ private fun AppShell(
                 )
                 PlayerScreen(
                     viewModel = playerVm,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onSignInClick = { navController.navigate(AuthRoute) }
                 )
             }
 

@@ -3,6 +3,7 @@ package com.example.data.remote
 import com.example.data.model.Anime
 import com.example.data.model.CommentVote
 import com.example.data.model.CommunityPost
+import com.example.data.model.EpisodeComment
 import com.example.data.model.PollVote
 import com.example.data.model.PostComment
 import com.example.data.model.PostVote
@@ -698,6 +699,176 @@ class CommunityRepository(
         val registrations = commentIds.map { commentId ->
             db.collection("commentVotes")
                 .document("${postId}_${commentId}_$uid")
+                .addSnapshotListener { snap, _ ->
+                    if (snap != null && snap.exists()) {
+                        liked.add(commentId)
+                    } else {
+                        liked.remove(commentId)
+                    }
+                    trySend(liked.toSet())
+                }
+        }
+        awaitClose { registrations.forEach { it.remove() } }
+    }
+
+    // ---------------------------------------------------------------
+    // Episode comments (1.4.7): episodes/{episodeId}/comments/{id}.
+    // Same contract as post comments — rules v12 mirrors the posts
+    // comments block inside episodes. Like votes reuse the shared
+    // commentVotes collection with the EPISODE id in the postId slot
+    // (doc id {episodeId}_{commentId}_{uid}), so no new collection or
+    // rules block is needed for them. Unlike post comments there is
+    // NO counter to maintain on the parent doc: episode docs are
+    // admin-write-only, and the player header counts the loaded list.
+    // ---------------------------------------------------------------
+
+    /** Newest first (the player shows the latest opinions at the top). */
+    fun observeEpisodeComments(episodeId: String): Flow<List<EpisodeComment>> = flow {
+        emitAll(
+            db.collection("episodes").document(episodeId).collection("comments")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        EpisodeComment::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .reportErrors("episodes/$episodeId/comments", OperationType.LIST)
+        )
+    }
+
+    /**
+     * Adds an episode comment, or a one-level reply when [parentId] is
+     * the id of a top-level comment. Field map mirrors [addComment]:
+     * parentId is only present on replies, likeCount always starts at 0.
+     */
+    /** Returns the new comment's id on success. */
+    suspend fun addEpisodeComment(
+        episodeId: String,
+        uid: String,
+        body: String,
+        parentId: String? = null
+    ): Result<String> {
+        return try {
+            val identity = authorIdentity(uid)
+            val commentRef = db.collection("episodes").document(episodeId)
+                .collection("comments").document()
+            val data = hashMapOf<String, Any>(
+                "authorId" to uid,
+                "authorName" to identity.name,
+                "authorPhotoUrl" to identity.photoUrl,
+                "body" to body.trim(),
+                "likeCount" to 0L,
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            if (!parentId.isNullOrBlank()) {
+                data["parentId"] = parentId
+            }
+            commentRef.set(data).await()
+            Result.success(commentRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, "episodes/$episodeId/comments")
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Deletes an episode comment. Deleting a TOP-LEVEL comment also
+     * deletes its replies — the same cascade as [deleteComment].
+     */
+    suspend fun deleteEpisodeComment(episodeId: String, commentId: String): Result<Unit> {
+        return try {
+            val commentsRef = db.collection("episodes").document(episodeId)
+                .collection("comments")
+            val target = commentsRef.document(commentId).get().await()
+            val isTopLevel = target.exists() &&
+                target.getString("parentId").isNullOrBlank()
+            val replies = if (isTopLevel) {
+                commentsRef.whereEqualTo("parentId", commentId).get().await().documents
+            } else {
+                emptyList()
+            }
+            val batch = db.batch()
+            batch.delete(commentsRef.document(commentId))
+            replies.forEach { batch.delete(it.reference) }
+            batch.commit().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, "episodes/$episodeId/comments")
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Episode-comment like toggle: the same transaction as
+     * [toggleCommentLike] — the vote doc is created/deleted and the
+     * comment's likeCount moves ±1 in the same transaction. The vote
+     * doc's postId field carries the episode id here.
+     */
+    /** Returns true when the comment is now liked, false when unliked. */
+    suspend fun toggleEpisodeCommentLike(
+        episodeId: String,
+        commentId: String,
+        uid: String
+    ): Result<Boolean> {
+        return try {
+            val voteRef = db.collection("commentVotes")
+                .document("${episodeId}_${commentId}_$uid")
+            val commentRef = db.collection("episodes").document(episodeId)
+                .collection("comments").document(commentId)
+            val nowLiked = db.runTransaction { txn ->
+                val existing = txn.get(voteRef)
+                if (existing.exists()) {
+                    txn.delete(voteRef)
+                    txn.update(commentRef, "likeCount", FieldValue.increment(-1L))
+                    false
+                } else {
+                    txn.set(
+                        voteRef,
+                        CommentVote(
+                            postId = episodeId,
+                            commentId = commentId,
+                            userId = uid,
+                            value = 1L
+                        )
+                    )
+                    txn.update(commentRef, "likeCount", FieldValue.increment(1L))
+                    true
+                }
+            }.await()
+            Result.success(nowLiked)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "commentVotes")
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Which of [commentIds] on this episode the user has liked. Same
+     * constraint as [observeLikedComments]: the rules deny LIST on
+     * commentVotes, so this listens to each own vote doc directly.
+     */
+    fun observeLikedEpisodeComments(
+        episodeId: String,
+        uid: String,
+        commentIds: List<String>
+    ): Flow<Set<String>> = callbackFlow {
+        if (uid.isBlank() || commentIds.isEmpty()) {
+            trySend(emptySet())
+            close()
+            return@callbackFlow
+        }
+        val liked = mutableSetOf<String>()
+        val registrations = commentIds.map { commentId ->
+            db.collection("commentVotes")
+                .document("${episodeId}_${commentId}_$uid")
                 .addSnapshotListener { snap, _ ->
                     if (snap != null && snap.exists()) {
                         liked.add(commentId)

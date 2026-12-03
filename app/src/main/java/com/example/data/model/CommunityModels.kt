@@ -109,6 +109,27 @@ data class PostComment(
     @ServerTimestamp val createdAt: Timestamp? = null
 )
 
+/**
+ * A comment on one episode (1.4.7): episodes/{episodeId}/comments/{commentId}.
+ * Same field shape as [PostComment] — rules v12 mirrors the posts comments
+ * block inside episodes. Likes ride the shared commentVotes collection with
+ * the EPISODE id in the postId slot (doc id {episodeId}_{commentId}_{uid}).
+ */
+@Keep
+@IgnoreExtraProperties
+data class EpisodeComment(
+    @DocumentId val id: String = "",
+    val authorId: String = "",
+    val authorName: String = "",
+    val authorPhotoUrl: String = "",
+    val body: String = "",
+    // parentId is written for future one-level replies (same convention as
+    // post comments); the 1.4.7 UI renders a flat newest-first list.
+    val parentId: String = "",
+    val likeCount: Long = 0L,
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
 /** One doc per user per comment: commentVotes/{postId}_{commentId}_{uid}, value always 1. */
 @Keep
 @IgnoreExtraProperties
