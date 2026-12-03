@@ -15,15 +15,20 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -68,6 +73,8 @@ import com.example.ui.screens.AnimeDetailScreen
 import com.example.ui.screens.AnimeLibraryScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ContinueWatchingScreen
+import com.example.ui.screens.DiscoverScreen
+import com.example.ui.screens.LibraryHubScreen
 import com.example.ui.screens.DownloadsScreen
 import com.example.ui.screens.EditProfileScreen
 import com.example.ui.screens.EpisodesListScreen
@@ -105,6 +112,7 @@ import com.example.ui.viewmodel.PostComposerViewModel
 import com.example.ui.viewmodel.PostDetailViewModel
 import com.example.ui.viewmodel.HomeViewModel
 import com.example.ui.viewmodel.LibraryViewModel
+import com.example.ui.viewmodel.LibraryHubViewModel
 import com.example.ui.viewmodel.MyListViewModel
 import com.example.ui.viewmodel.PlayerViewModel
 import com.example.ui.viewmodel.ProfileSettingsViewModel
@@ -263,7 +271,7 @@ private fun AppShell(
     val topLevelTabs = remember {
         listOf(
             TopLevelTab(HomeRoute, "Home", Icons.Filled.Home, Icons.Outlined.Home),
-            TopLevelTab(GenresRoute, "Discover", Icons.Filled.Explore, Icons.Outlined.Explore),
+            TopLevelTab(SearchRoute, "Discover", Icons.Filled.Search, Icons.Outlined.Search),
             TopLevelTab(CommunityRoute, "Community", Icons.Filled.Forum, Icons.Outlined.Forum),
             TopLevelTab(MyListRoute(), "Library", Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary),
             TopLevelTab(ProfileRoute, "Profile", Icons.Filled.Person, Icons.Outlined.Person)
@@ -401,35 +409,34 @@ private fun AppShell(
                         }
                     }
                 )
-                SearchScreen(
+                DiscoverScreen(
                     viewModel = searchVm,
-                    widthSizeClass = widthSizeClass,
                     onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) }
                 )
             }
 
-            composable<MyListRoute> { entry ->
-                val args = entry.toRoute<MyListRoute>()
-                val myListVm: MyListViewModel = viewModel(
-                    key = "mylist_$userKey",
+            composable<MyListRoute> {
+                val libraryVm: LibraryHubViewModel = viewModel(
+                    key = "library_$userKey",
                     factory = viewModelFactory {
                         initializer {
                             val app = checkNotNull(this[APPLICATION_KEY])
                             val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
-                            MyListViewModel(UserDataRepository(db), currentUserId)
+                            LibraryHubViewModel(
+                                UserDataRepository(db),
+                                preferencesDataStore,
+                                currentUserId
+                            )
                         }
                     }
                 )
-                MyListHubScreen(
-                    viewModel = myListVm,
-                    isSignedIn = isSignedIn,
-                    onSignInClick = { navController.navigate(AuthRoute) },
-                    initialTab = args.initialTab,
+                LibraryHubScreen(
+                    viewModel = libraryVm,
                     onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
                     onPlayEpisode = { animeId, episodeId, posMs ->
                         navController.navigate(PlayerRoute(animeId, episodeId, posMs))
                     },
-                    onExploreLibrary = { navigateTopLevel(LibraryRoute()) }
+                    onSignInClick = { navController.navigate(AuthRoute) }
                 )
             }
 
@@ -451,17 +458,12 @@ private fun AppShell(
                 )
                 ProfileScreen(
                     viewModel = profileVm,
-                    isSignedIn = isSignedIn,
-                    onOpenAuth = { navController.navigate(AuthRoute) },
-                    onOpenWatchlist = { navController.navigate(WatchlistRoute) },
-                    onOpenFavorites = { navController.navigate(FavoritesRoute) },
-                    onOpenContinueWatching = { navController.navigate(ContinueWatchingRoute) },
-                    onOpenWatchHistory = { navController.navigate(WatchHistoryRoute) },
+                    onSignOutClick = onSignedOut,
+                    onSignInClick = { navController.navigate(AuthRoute) },
                     onOpenDownloads = { navController.navigate(DownloadsRoute) },
+                    onOpenNotifications = { navController.navigate(NotificationsRoute) },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
-                    onOpenAbout = { navController.navigate(AboutRoute) },
-                    onOpenEditProfile = { navController.navigate(EditProfileRoute) },
-                    onSignedOut = onSignedOut
+                    onOpenAbout = { navController.navigate(AboutRoute) }
                 )
             }
 
@@ -598,7 +600,8 @@ private fun AppShell(
                                 CatalogRepository(db),
                                 UserDataRepository(db),
                                 currentUserId,
-                                args.animeId
+                                args.animeId,
+                                preferencesDataStore = preferencesDataStore
                             )
                         }
                     }
@@ -611,7 +614,10 @@ private fun AppShell(
                     onOpenEpisodesScreen = { animeId, seasonId ->
                         navController.navigate(EpisodesRoute(animeId, seasonId))
                     },
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onAnimeClick = { animeId ->
+                        navController.navigate(AnimeDetailRoute(animeId))
+                    }
                 )
             }
 
@@ -628,7 +634,8 @@ private fun AppShell(
                                 UserDataRepository(db),
                                 currentUserId,
                                 args.animeId,
-                                args.seasonId
+                                args.seasonId,
+                                preferencesDataStore
                             )
                         }
                     }
@@ -901,63 +908,39 @@ private fun AppShell(
         Scaffold(
             bottomBar = {
                 if (showNavigationChrome) {
-                    // Floating pill navigation (1.5.0, made "Classic
-                    // Light" in 1.5.1, kept by the 1.6.0 violet theme): a
-                    // SOLID opaque surface
-                    // capsule — no translucency or glass effect, so it
-                    // costs one flat fill on low-end phones. The selected
-                    // tab is a filled accent capsule with icon + label, the
-                    // rest are icon-only. It lives in the Scaffold
-                    // bottomBar slot so screen content keeps clear of it.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(28.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 4.dp,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                topLevelTabs.forEach { tab ->
-                                    val selected = currentDest?.hierarchy?.any {
-                                        it.hasRoute(tab.route::class)
-                                    } == true
-                                    Surface(
-                                        onClick = { navigateTopLevel(tab.route) },
-                                        shape = RoundedCornerShape(20.dp),
-                                        color = if (selected) KairoxAccent else Color.Transparent
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = tab.label,
-                                                tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                            if (selected) {
-                                                Text(
-                                                    text = tab.label,
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = Color.White
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                    // Bottom navigation (1.7.0, spec section 16): a standard
+                    // Material 3 NavigationBar with all five labels always
+                    // visible \u2014 Home / Discover / Community / Library /
+                    // Profile. Replaces the 1.5.0-1.6.0 floating pill.
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                        topLevelTabs.forEach { tab ->
+                            val selected = currentDest?.hierarchy?.any {
+                                it.hasRoute(tab.route::class)
+                            } == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { navigateTopLevel(tab.route) },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) {
+                                            tab.selectedIcon
+                                        } else {
+                                            tab.unselectedIcon
+                                        },
+                                        contentDescription = tab.label
+                                    )
+                                },
+                                label = { Text(tab.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = KairoxAccent,
+                                    selectedTextColor = KairoxAccent,
+                                    indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    unselectedIconColor =
+                                        MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor =
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            )
                         }
                     }
                 }

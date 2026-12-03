@@ -10,6 +10,7 @@ import com.example.data.model.UiState
 import com.example.data.model.WatchHistoryEntry
 import com.example.data.model.WatchlistEntry
 import com.example.data.model.WatchlistStatus
+import com.example.data.local.UserPreferencesDataStore
 import com.example.data.remote.CatalogRepository
 import com.example.data.remote.UserDataRepository
 import com.example.data.remote.unwrapFirestoreError
@@ -22,7 +23,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -50,8 +54,10 @@ class AnimeDetailViewModel(
     private val userDataRepository: UserDataRepository,
     private val currentUserId: String,
     private val animeId: String,
-    initialSeasonId: String? = null
+    initialSeasonId: String? = null,
+    private val preferencesDataStore: UserPreferencesDataStore? = null
 ) : ViewModel() {
+
 
     private val _episodesState = MutableStateFlow(EpisodesPaginationState(selectedSeasonId = initialSeasonId))
     val episodesState: StateFlow<EpisodesPaginationState> = _episodesState.asStateFlow()
@@ -165,6 +171,77 @@ class AnimeDetailViewModel(
         initialValue = UiState.Loading
     )
 
+    /**
+     * Related titles (1.7.0): published catalog entries sharing at least
+     * one genre with this title, ranked by shared-genre count then
+     * popularity. Empty until the detail loads.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val relatedState: StateFlow<List<Anime>> = detailState
+        .map { (it as? UiState.Success)?.data?.anime }
+        .distinctUntilChanged { a, b -> a?.id == b?.id }
+        .flatMapLatest { anime ->
+            if (anime == null) {
+                flowOf(emptyList())
+            } else {
+                catalogRepository.observePublishedAnime(200L).map { all ->
+                    val myGenres = anime.genreNames.map { it.lowercase() }.toSet()
+                    all.filter { other ->
+                        other.id != anime.id &&
+                            other.genreNames.any { it.lowercase() in myGenres }
+                    }.map { other ->
+                        other to other.genreNames.count { it.lowercase() in myGenres }
+                    }.sortedWith(
+                        compareByDescending<Pair<Anime, Int>> { it.second }
+                            .thenByDescending { it.first.popularityScore }
+                    ).map { it.first }.take(12)
+                }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = emptyList()
+        )
+
+    /** Local shelf status for this title ("on_hold" / "dropped"), or null. */
+    val localShelfStatus: StateFlow<String?> =
+        (preferencesDataStore?.preferencesFlow?.map { prefs ->
+            prefs.localShelves.firstOrNull { it.animeId == animeId }?.status
+        } ?: flowOf(null))
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000L),
+                initialValue = null
+            )
+
+    /**
+     * Moves this title to a local shelf (On Hold / Dropped). These two
+     * statuses cannot be written to Firestore (rules permit only the
+     * three watchlist statuses), so the title leaves the Firestore
+     * watchlist and lives on the device shelf instead — one source of
+     * truth per title.
+     */
+    fun setLocalShelf(anime: Anime, status: String) {
+        val store = preferencesDataStore ?: return
+        viewModelScope.launch {
+            store.setLocalShelf(anime.id, status, anime.title, anime.posterUrl)
+            if (currentUserId.isNotBlank()) {
+                userDataRepository.removeFromWatchlist(currentUserId, anime.id)
+            }
+            _actionMessage.value = when (status) {
+                "on_hold" -> "Saved to Library (On Hold)"
+                "dropped" -> "Saved to Library (Dropped)"
+                else -> "Saved to Library"
+            }
+        }
+    }
+
+    fun clearLocalShelf() {
+        val store = preferencesDataStore ?: return
+        viewModelScope.launch { store.removeLocalShelf(animeId) }
+    }
+
     init {
         loadInitialEpisodes(initialSeasonId)
     }
@@ -250,6 +327,7 @@ class AnimeDetailViewModel(
             return
         }
         viewModelScope.launch {
+            preferencesDataStore?.removeLocalShelf(anime.id)
             userDataRepository.setWatchlistStatus(currentUserId, anime, status)
                 .onSuccess { _actionMessage.value = "Saved to Watchlist (${status.label})" }
                 .onFailure { _actionMessage.value = it.localizedMessage ?: "Watchlist update failed" }

@@ -107,6 +107,12 @@ data class Episode(
     val thumbnailUrl: String = "",
     val hlsUrl: String = "",
     val videoUrl: String = "",
+    // Catalog programme metadata (written per episode since the expansion
+    // waves): "dub"/"sub" audio classification and subtitle kind
+    // ("embedded"/"hardsub"/"none"). Blank = not recorded. Used by the
+    // details screen's language/subtitle availability rows — never derived.
+    val audioType: String = "",
+    val subtitleType: String = "",
     val durationSeconds: Long = 0L,
     val introStartSec: Long? = null,
     val introEndSec: Long? = null,

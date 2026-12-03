@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -49,7 +50,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,28 +60,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.R
 import com.example.data.model.Anime
 import com.example.data.model.AppSettings
 import com.example.data.model.Episode
 import com.example.data.model.Genre
 import com.example.data.model.UiState
-import com.example.data.model.WatchHistoryEntry
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.AnifamErrorState
-import com.example.ui.components.AnifamLogoBadge
-import com.example.ui.components.AnimePosterCard
-import com.example.ui.components.ContinueWatchingCard
-import com.example.ui.components.EpisodeRailCard
-import com.example.ui.components.RankedPosterCard
+import com.example.ui.components.KaiRoxContinueCard
+import com.example.ui.components.KaiRoxEpisodeCard
+import com.example.ui.components.KaiRoxPosterCard
+import com.example.ui.components.KaiRoxRankedCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.ShimmerLoadingRow
 import com.example.ui.theme.AnifamAmber
@@ -89,7 +84,16 @@ import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.HomeData
 import com.example.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.delay
+import java.util.Locale
 
+/**
+ * Home (1.7.0 rebuild, spec §2): brand top bar, featured hero carousel,
+ * then the spec's rails in order — Trending, Popular, Recently Added,
+ * Latest Episodes, Continue Watching, Recommended For You, Top Rated,
+ * Top 10, Upcoming, Popular Genres, per-genre rails, Editor's Picks.
+ * Every rail is driven by HomeViewModel's real Firestore data; rails
+ * with no data are not rendered.
+ */
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
@@ -120,81 +124,74 @@ fun HomeScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        HomeTopBar(
-            onOpenSearch = onOpenSearch,
-            onOpenSchedule = onOpenSchedule,
-            onOpenDownloads = onOpenDownloads,
-            onOpenNotifications = onOpenNotifications,
-            notificationUnread = notificationUnread,
-            isSignedIn = isSignedIn
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            KaiRoxTopBar(
+                onOpenSearch = onOpenSearch,
+                onOpenSchedule = onOpenSchedule,
+                onOpenDownloads = onOpenDownloads,
+                onOpenNotifications = onOpenNotifications,
+                notificationUnread = notificationUnread
+            )
 
-        when (val current = state) {
-            is UiState.Loading -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .height(260.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
+            when (val current = state) {
+                is UiState.Loading -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp)
+                                    .height(280.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                            )
+                        }
+                        items(3) { ShimmerLoadingRow() }
+                    }
+                }
+
+                is UiState.Error -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        AnifamErrorState(
+                            message = current.message,
+                            onRetry = viewModel::refresh
                         )
                     }
-                    items(3) {
-                        ShimmerLoadingRow()
+                }
+
+                is UiState.Success -> {
+                    val settings = current.data.appSettings
+                    if (settings?.maintenanceMode == true) {
+                        MaintenanceScreen(
+                            message = settings.maintenanceMessage.ifBlank {
+                                "KaiRox is temporarily unavailable while we fix a few things. Please check back soon."
+                            },
+                            onRetry = viewModel::refresh
+                        )
+                    } else {
+                        HomeContent(
+                            data = current.data,
+                            onAnimeClick = onAnimeClick,
+                            onPlayEpisode = onPlayEpisode,
+                            onOpenTrending = onOpenTrending,
+                            onOpenLatestReleases = onOpenLatestReleases,
+                            onOpenGenres = onOpenGenres,
+                            onOpenGenreFilter = onOpenGenreFilter,
+                            onOpenContinueWatching = onOpenContinueWatching,
+                            onToggleMyList = viewModel::toggleHeroMyList
+                        )
                     }
-                }
-            }
-
-            is UiState.Error -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    AnifamErrorState(
-                        message = current.message,
-                        onRetry = viewModel::refresh
-                    )
-                }
-            }
-
-            is UiState.Success -> {
-                val settings = current.data.appSettings
-                if (settings?.maintenanceMode == true) {
-                    // Maintenance gate (1.4.5): the panel's maintenance mode
-                    // replaces the whole Home content with the admin's
-                    // message until it is switched off again.
-                    MaintenanceScreen(
-                        message = settings.maintenanceMessage.ifBlank {
-                            "KaiRox is temporarily unavailable while we fix a few things. Please check back soon."
-                        },
-                        onRetry = viewModel::refresh
-                    )
-                } else {
-                    HomeContent(
-                        data = current.data,
-                        onAnimeClick = onAnimeClick,
-                        onPlayEpisode = onPlayEpisode,
-                        onOpenTrending = onOpenTrending,
-                        onOpenLatestReleases = onOpenLatestReleases,
-                        onOpenGenres = onOpenGenres,
-                        onOpenGenreFilter = onOpenGenreFilter,
-                        onOpenContinueWatching = onOpenContinueWatching,
-                        onRefresh = viewModel::refresh,
-                        onToggleMyList = viewModel::toggleHeroMyList
-                    )
                 }
             }
         }
-    }
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
@@ -205,96 +202,57 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeTopBar(
+private fun KaiRoxTopBar(
     onOpenSearch: () -> Unit,
     onOpenSchedule: () -> Unit,
     onOpenDownloads: () -> Unit,
-    onOpenNotifications: () -> Unit = {},
-    notificationUnread: Int = 0,
-    isSignedIn: Boolean = false
+    onOpenNotifications: () -> Unit,
+    notificationUnread: Int
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        AnifamLogoBadge(showSubtitle = false)
         Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .weight(1f),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onOpenSearch,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("home_search_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Search,
-                    contentDescription = "Search anime",
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            IconButton(
-                onClick = onOpenSchedule,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("home_schedule_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.DateRange,
-                    contentDescription = "Weekly schedule",
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            IconButton(
-                onClick = onOpenDownloads,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("home_downloads_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Download,
-                    contentDescription = "Downloads",
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            // Notifications bell (1.4.4): signed-in users only — guests
-            // have no inbox and never see it. The badge is the real
-            // unread count from the notifications listener.
-            if (isSignedIn) {
-                IconButton(
-                    onClick = onOpenNotifications,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("home_notifications_button")
-                ) {
-                    BadgedBox(
-                        badge = {
-                            if (notificationUnread > 0) {
-                                Badge(containerColor = KairoxAccent) {
-                                    Text(
-                                        text = if (notificationUnread > 99) {
-                                            "99+"
-                                        } else {
-                                            notificationUnread.toString()
-                                        },
-                                        color = Color.White
-                                    )
-                                }
-                            }
+            Text(
+                text = "kai",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Text(
+                text = "Rox",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
+                color = KairoxAccent
+            )
+        }
+        IconButton(onClick = onOpenSearch) {
+            Icon(Icons.Filled.Search, contentDescription = "Search", tint = MaterialTheme.colorScheme.onBackground)
+        }
+        IconButton(onClick = onOpenSchedule) {
+            Icon(Icons.Filled.DateRange, contentDescription = "Schedule", tint = MaterialTheme.colorScheme.onBackground)
+        }
+        IconButton(onClick = onOpenDownloads) {
+            Icon(Icons.Filled.Download, contentDescription = "Downloads", tint = MaterialTheme.colorScheme.onBackground)
+        }
+        IconButton(onClick = onOpenNotifications) {
+            BadgedBox(
+                badge = {
+                    if (notificationUnread > 0) {
+                        Badge(containerColor = KairoxAccent) {
+                            Text(if (notificationUnread > 9) "9+" else notificationUnread.toString())
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Notifications,
-                            contentDescription = "Notifications",
-                            tint = MaterialTheme.colorScheme.onBackground
-                        )
                     }
                 }
+            ) {
+                Icon(Icons.Filled.Notifications, contentDescription = "Notifications", tint = MaterialTheme.colorScheme.onBackground)
             }
         }
     }
@@ -310,79 +268,60 @@ private fun HomeContent(
     onOpenGenres: () -> Unit,
     onOpenGenreFilter: (String) -> Unit,
     onOpenContinueWatching: () -> Unit,
-    onRefresh: () -> Unit,
     onToggleMyList: (Anime) -> Unit
 ) {
-    val hasNoCatalog = data.featuredAnime.isEmpty() &&
-        data.trendingAnime.isEmpty() &&
-        data.latestEpisodes.isEmpty() &&
-        data.recentlyAddedAnime.isEmpty()
-
-    if (hasNoCatalog) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 32.dp)
-        ) {
-            if (data.appSettings?.bannerActive == true && !data.appSettings?.announcement.isNullOrBlank()) {
-                item {
-                    AnnouncementBanner(settings = data.appSettings!!)
-                }
-            }
-            item {
-                AnifamEmptyState(
-                    title = stringResource(R.string.empty_catalog_title),
-                    subtitle = stringResource(R.string.empty_catalog_subtitle),
-                    actionLabel = "Refresh Catalog",
-                    onActionClick = onRefresh
-                )
-            }
-        }
-        return
-    }
-
+    val catalogEmpty = data.featuredAnime.isEmpty() && data.trendingAnime.isEmpty() &&
+        data.popularAnime.isEmpty() && data.recentlyAddedAnime.isEmpty()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        contentPadding = PaddingValues(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-        if (data.appSettings?.bannerActive == true && !data.appSettings?.announcement.isNullOrBlank()) {
-            item {
-                AnnouncementBanner(settings = data.appSettings!!)
-            }
+        if (data.appSettings?.bannerActive == true &&
+            !data.appSettings?.announcement.isNullOrBlank()
+        ) {
+            item { AnnouncementBanner(settings = data.appSettings!!) }
         }
 
         if (data.featuredAnime.isNotEmpty()) {
             item {
-                FeaturedHeroBanner(
+                FeaturedHero(
                     featured = data.featuredAnime,
                     playTargets = data.featuredPlayTargets,
                     myListAnimeIds = data.myListAnimeIds,
                     onAnimeClick = onAnimeClick,
-                    onPlayEpisode = { anime, episode ->
-                        onPlayEpisode(anime.id, episode.id, -1L)
-                    },
+                    onPlayEpisode = onPlayEpisode,
                     onToggleMyList = onToggleMyList
+                )
+            }
+        }
+
+        if (catalogEmpty) {
+            item {
+                AnifamEmptyState(
+                    title = "No anime yet",
+                    subtitle = "The catalog is empty right now. New titles are added from the admin panel — please check back soon."
                 )
             }
         }
 
         if (data.trendingAnime.isNotEmpty()) {
             item {
-                RankedPosterRail(
-                    title = "Trending",
-                    animeList = data.trendingAnime,
-                    onAnimeClick = onAnimeClick,
+                AnimeRail(
+                    title = "Trending Anime",
+                    anime = data.trendingAnime,
                     actionLabel = "See all",
-                    onActionClick = onOpenTrending
+                    onAction = onOpenTrending,
+                    onAnimeClick = onAnimeClick
                 )
             }
         }
 
         if (data.popularAnime.isNotEmpty()) {
             item {
-                AnimePosterRail(
-                    title = "Popular on KaiRox",
-                    animeList = data.popularAnime,
+                AnimeRail(
+                    title = "Popular Anime",
+                    anime = data.popularAnime,
                     onAnimeClick = onAnimeClick
                 )
             }
@@ -390,9 +329,9 @@ private fun HomeContent(
 
         if (data.recentlyAddedAnime.isNotEmpty()) {
             item {
-                AnimePosterRail(
+                AnimeRail(
                     title = "Recently Added",
-                    animeList = data.recentlyAddedAnime,
+                    anime = data.recentlyAddedAnime,
                     onAnimeClick = onAnimeClick
                 )
             }
@@ -400,30 +339,68 @@ private fun HomeContent(
 
         if (data.latestEpisodes.isNotEmpty()) {
             item {
-                LatestEpisodesRail(
-                    episodes = data.latestEpisodes,
-                    onEpisodeClick = { ep -> onPlayEpisode(ep.animeId, ep.id, -1L) },
-                    onSeeAll = onOpenLatestReleases
-                )
+                Column {
+                    SectionHeader(
+                        title = "Latest Episodes",
+                        actionLabel = "See all",
+                        onActionClick = onOpenLatestReleases
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(data.latestEpisodes, key = { it.id }) { episode ->
+                            KaiRoxEpisodeCard(
+                                episode = episode,
+                                onClick = { onPlayEpisode(episode.animeId, episode.id, -1L) }
+                            )
+                        }
+                    }
+                }
             }
         }
 
         if (data.continueWatching.isNotEmpty()) {
             item {
-                ContinueWatchingSection(
-                    items = data.continueWatching,
-                    animeTypes = data.continueWatchingTypes,
-                    onPlayEpisode = onPlayEpisode,
-                    onSeeAll = onOpenContinueWatching
+                Column {
+                    SectionHeader(
+                        title = "Continue Watching",
+                        actionLabel = "See all",
+                        onActionClick = onOpenContinueWatching
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(data.continueWatching, key = { it.id }) { entry ->
+                            KaiRoxContinueCard(
+                                entry = entry,
+                                animeType = data.continueWatchingTypes[entry.animeId] ?: "",
+                                onClick = {
+                                    onPlayEpisode(entry.animeId, entry.episodeId, entry.positionMs)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (data.recommendedAnime.isNotEmpty()) {
+            item {
+                AnimeRail(
+                    title = "Recommended For You",
+                    anime = data.recommendedAnime,
+                    onAnimeClick = onAnimeClick
                 )
             }
         }
 
         if (data.topRatedAnime.isNotEmpty()) {
             item {
-                AnimePosterRail(
-                    title = "Top Rated",
-                    animeList = data.topRatedAnime,
+                AnimeRail(
+                    title = "Top Rated Anime",
+                    anime = data.topRatedAnime,
                     onAnimeClick = onAnimeClick
                 )
             }
@@ -431,9 +408,29 @@ private fun HomeContent(
 
         if (data.top10Anime.isNotEmpty()) {
             item {
-                RankedPosterRail(
-                    title = "Top 10",
-                    animeList = data.top10Anime,
+                Column {
+                    SectionHeader(title = "Top 10 This Week")
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        items(data.top10Anime.size) { index ->
+                            KaiRoxRankedCard(
+                                rank = index + 1,
+                                anime = data.top10Anime[index],
+                                onClick = { onAnimeClick(data.top10Anime[index].id) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (data.upcomingAnime.isNotEmpty()) {
+            item {
+                AnimeRail(
+                    title = "Upcoming Anime",
+                    anime = data.upcomingAnime,
                     onAnimeClick = onAnimeClick
                 )
             }
@@ -441,35 +438,340 @@ private fun HomeContent(
 
         if (data.genres.isNotEmpty()) {
             item {
-                GenresStrip(
-                    genres = data.genres,
-                    onGenreClick = onOpenGenreFilter,
-                    onSeeAll = onOpenGenres
+                Column {
+                    SectionHeader(
+                        title = "Popular Genres",
+                        actionLabel = "See all",
+                        onActionClick = onOpenGenres
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(data.genres, key = { it.id }) { genre ->
+                            GenreCard(
+                                genre = genre,
+                                onClick = { onOpenGenreFilter(genre.id) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        data.genreSections.forEach { (genre, anime) ->
+            item {
+                AnimeRail(
+                    title = genre.name,
+                    anime = anime,
+                    actionLabel = "Explore",
+                    onAction = { onOpenGenreFilter(genre.id) },
+                    onAnimeClick = onAnimeClick
                 )
             }
         }
 
-        data.genreSections.forEach { (genre, list) ->
-            item(key = "genre_section_${genre.id}") {
-                AnimePosterRail(
-                    title = genre.name,
-                    animeList = list,
-                    onAnimeClick = onAnimeClick,
-                    actionLabel = "Explore",
-                    onActionClick = { onOpenGenreFilter(genre.id) }
+        if (data.featuredAnime.isNotEmpty()) {
+            item {
+                AnimeRail(
+                    title = "Editor's Picks",
+                    anime = data.featuredAnime,
+                    onAnimeClick = onAnimeClick
                 )
             }
         }
     }
 }
 
-/**
- * Home announcement banner (1.4.5), driven by appSettings/mobile fields the
- * admin panel's ঘোষণা / Banner section writes. Shows only when the panel
- * has bannerActive = true (HomeContent enforces that plus a non-blank
- * announcement). "info" uses the red accent; "warning" uses amber. When
- * bannerLink is set the whole banner is tappable and opens the link.
- */
+@Composable
+private fun AnimeRail(
+    title: String,
+    anime: List<Anime>,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    onAnimeClick: (String) -> Unit
+) {
+    Column {
+        SectionHeader(title = title, actionLabel = actionLabel, onActionClick = onAction)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(anime, key = { it.id }) { item ->
+                KaiRoxPosterCard(anime = item, onClick = { onAnimeClick(item.id) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun GenreCard(genre: Genre, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier.size(width = 148.dp, height = 84.dp)
+    ) {
+        Box {
+            if (genre.imageUrl.isNotBlank()) {
+                AnifamAsyncImage(
+                    url = genre.imageUrl,
+                    contentDescription = genre.name,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.45f))
+                )
+            }
+            Text(
+                text = genre.name,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeaturedHero(
+    featured: List<Anime>,
+    playTargets: Map<String, Episode>,
+    myListAnimeIds: Set<String>,
+    onAnimeClick: (String) -> Unit,
+    onPlayEpisode: (animeId: String, episodeId: String, positionMs: Long) -> Unit,
+    onToggleMyList: (Anime) -> Unit
+) {
+    val pagerState = rememberPagerState(pageCount = { featured.size })
+
+    LaunchedEffect(featured.size) {
+        if (featured.size > 1) {
+            while (true) {
+                delay(6_000)
+                pagerState.animateScrollToPage(
+                    (pagerState.currentPage + 1) % featured.size
+                )
+            }
+        }
+    }
+
+    Column {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .aspectRatio(16f / 10.5f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                val anime = featured[page]
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AnifamAsyncImage(
+                        url = anime.bannerUrl.ifBlank { anime.posterUrl },
+                        contentDescription = anime.title,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = 0.55f),
+                                        Color.Black.copy(alpha = 0.92f)
+                                    ),
+                                    startY = 120f
+                                )
+                            )
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        Surface(
+                            color = KairoxAccent,
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = "FEATURED",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = anime.title,
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = Color.White,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        HeroMetaRow(anime = anime)
+                        if (anime.synopsis.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = anime.synopsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.85f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            val target = playTargets[anime.id]
+                            Button(
+                                onClick = {
+                                    if (target != null) {
+                                        onPlayEpisode(anime.id, target.id, -1L)
+                                    } else {
+                                        onAnimeClick(anime.id)
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = KairoxAccent,
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Watch Now")
+                            }
+                            OutlinedButton(
+                                onClick = { onToggleMyList(anime) },
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f))
+                            ) {
+                                Icon(
+                                    imageVector = if (anime.id in myListAnimeIds) {
+                                        Icons.Filled.Check
+                                    } else {
+                                        Icons.Filled.Add
+                                    },
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("My List", color = Color.White)
+                            }
+                            IconButton(onClick = { onAnimeClick(anime.id) }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Info,
+                                    contentDescription = "Details",
+                                    tint = Color.White
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (featured.size > 1) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                repeat(featured.size) { index ->
+                    val selected = pagerState.currentPage == index
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .size(if (selected) 8.dp else 6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (selected) KairoxAccent
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                            )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroMetaRow(anime: Anime) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (anime.rating > 0.0) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Star,
+                    contentDescription = null,
+                    tint = AnifamAmber,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(3.dp))
+                Text(
+                    text = String.format(Locale.US, "%.1f", anime.rating),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White
+                )
+            }
+        }
+        if (anime.releaseYear > 0L) {
+            Text(
+                text = anime.releaseYear.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.85f)
+            )
+        }
+        if (anime.type.isNotBlank()) {
+            Text(
+                text = anime.type.uppercase(Locale.US),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.85f)
+            )
+        }
+        if (anime.episodeCount > 0L) {
+            Text(
+                text = "${anime.episodeCount} Episodes",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.85f)
+            )
+        }
+        if (anime.genreNames.isNotEmpty()) {
+            Text(
+                text = anime.genreNames.take(3).joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.85f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+        }
+    }
+}
+
 @Composable
 private fun AnnouncementBanner(settings: AppSettings) {
     val text = settings.announcement.trim()
@@ -543,11 +845,6 @@ private fun AnnouncementBanner(settings: AppSettings) {
     }
 }
 
-/**
- * Full-screen maintenance state (1.4.5): shown instead of the Home content
- * while the panel's maintenanceMode is on. [message] is the admin's text
- * (HomeScreen substitutes a default when the panel left it blank).
- */
 @Composable
 private fun MaintenanceScreen(message: String, onRetry: () -> Unit) {
     Box(
@@ -581,356 +878,6 @@ private fun MaintenanceScreen(message: String, onRetry: () -> Unit) {
             )
             OutlinedButton(onClick = onRetry) {
                 Text("Try again")
-            }
-        }
-    }
-}
-
-@Composable
-private fun FeaturedHeroBanner(
-    featured: List<Anime>,
-    playTargets: Map<String, Episode>,
-    myListAnimeIds: Set<String>,
-    onAnimeClick: (String) -> Unit,
-    onPlayEpisode: (Anime, Episode) -> Unit,
-    onToggleMyList: (Anime) -> Unit
-) {
-    val pagerState = rememberPagerState(pageCount = { featured.size })
-
-    // Auto-scroll the hero every 5 s (Netflix-style slider, 1.5.0); the
-    // pager still accepts manual swipes and wraps back to the first item.
-    LaunchedEffect(featured.size) {
-        if (featured.size > 1) {
-            while (true) {
-                delay(5_000)
-                pagerState.animateScrollToPage(
-                    (pagerState.currentPage + 1) % featured.size
-                )
-            }
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxWidth()) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxWidth()
-        ) { index ->
-            val anime = featured[index]
-            val target = playTargets[anime.id]
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(420.dp)
-                    .clickable { onAnimeClick(anime.id) }
-                    .testTag("featured_banner_${anime.id}")
-            ) {
-                AnifamAsyncImage(
-                    url = anime.bannerUrl.ifBlank { anime.posterUrl },
-                    contentDescription = "${anime.title} banner",
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color(0x100B0B0E),
-                                    Color(0x550B0B0E),
-                                    Color(0xF20B0B0E)
-                                )
-                            )
-                        )
-                )
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 20.dp)
-                ) {
-                    Text(
-                        text = anime.title,
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontWeight = FontWeight.ExtraBold
-                        ),
-                        color = Color.White,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    // Meta row (1.5.0): gold rating, year, episode count —
-                    // every value comes from the real catalog doc.
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        if (anime.rating > 0.0) {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = null,
-                                tint = AnifamAmber,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = String.format(java.util.Locale.US, "%.1f", anime.rating),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.White
-                            )
-                        }
-                        if (anime.releaseYear > 0) {
-                            Text(
-                                text = anime.releaseYear.toString(),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color(0xFFB3B3B3)
-                            )
-                        }
-                        if (anime.episodeCount > 0L) {
-                            Text(
-                                text = "${anime.episodeCount} Episodes",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color(0xFFB3B3B3)
-                            )
-                        }
-                    }
-                    if (anime.genreNames.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = anime.genreNames.take(3).joinToString(", "),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFB3B3B3),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Button(
-                            onClick = {
-                                if (target != null) onPlayEpisode(anime, target)
-                                else onAnimeClick(anime.id)
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = KairoxAccent,
-                                contentColor = Color.White
-                            ),
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 12.dp),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("featured_play_button_${anime.id}")
-                        ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Play", fontWeight = FontWeight.Bold)
-                        }
-                        // Outlined "My List" pill (AniFam reference shape,
-                        // 1.5.1) — it replaces both the 1.5.0 circular
-                        // icon-only toggle and the "More Info" button;
-                        // tapping the hero image itself still opens the
-                        // detail screen, which is where "More Info" pointed.
-                        val inList = anime.id in myListAnimeIds
-                        OutlinedButton(
-                            onClick = { onToggleMyList(anime) },
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = Color.Black.copy(alpha = 0.30f),
-                                contentColor = Color.White
-                            ),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.85f)),
-                            shape = CircleShape,
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("featured_my_list_button_${anime.id}")
-                        ) {
-                            Icon(
-                                imageVector = if (inList) Icons.Filled.Check else Icons.Filled.Add,
-                                contentDescription = if (inList) "In My List" else "Add to My List",
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("My List", fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-            }
-        }
-
-        if (featured.size > 1) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 24.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(featured.size) { idx ->
-                    val selected = pagerState.currentPage == idx
-                    // Simple round dots (AniFam reference, 1.5.1) — the
-                    // 1.5.0 elongated selected pill is gone.
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 3.dp)
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (selected) KairoxAccent
-                                else Color.White.copy(alpha = 0.4f)
-                            )
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RankedPosterRail(
-    title: String,
-    animeList: List<Anime>,
-    onAnimeClick: (String) -> Unit,
-    actionLabel: String? = null,
-    onActionClick: (() -> Unit)? = null
-) {
-    Column {
-        SectionHeader(
-            title = title,
-            actionLabel = actionLabel,
-            onActionClick = onActionClick
-        )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            itemsIndexed(animeList.take(10), key = { _, anime -> anime.id }) { index, anime ->
-                RankedPosterCard(
-                    rank = index + 1,
-                    anime = anime,
-                    onClick = { onAnimeClick(anime.id) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ContinueWatchingSection(
-    items: List<WatchHistoryEntry>,
-    animeTypes: Map<String, String>,
-    onPlayEpisode: (animeId: String, episodeId: String, positionMs: Long) -> Unit,
-    onSeeAll: () -> Unit
-) {
-    Column {
-        SectionHeader(
-            title = "Continue Watching",
-            actionLabel = "See all",
-            onActionClick = onSeeAll
-        )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(items, key = { it.episodeId }) { entry ->
-                ContinueWatchingCard(
-                    entry = entry,
-                    animeType = animeTypes[entry.animeId].orEmpty(),
-                    onClick = { onPlayEpisode(entry.animeId, entry.episodeId, entry.positionMs) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AnimePosterRail(
-    title: String,
-    animeList: List<Anime>,
-    onAnimeClick: (String) -> Unit,
-    actionLabel: String? = null,
-    onActionClick: (() -> Unit)? = null
-) {
-    Column {
-        SectionHeader(
-            title = title,
-            actionLabel = actionLabel,
-            onActionClick = onActionClick
-        )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(animeList, key = { it.id }) { anime ->
-                AnimePosterCard(
-                    anime = anime,
-                    onClick = { onAnimeClick(anime.id) },
-                    modifier = Modifier.width(142.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LatestEpisodesRail(
-    episodes: List<Episode>,
-    onEpisodeClick: (Episode) -> Unit,
-    onSeeAll: () -> Unit
-) {
-    Column {
-        SectionHeader(
-            title = "Latest Episodes",
-            actionLabel = "See All",
-            onActionClick = onSeeAll
-        )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(episodes, key = { it.id }) { ep ->
-                EpisodeRailCard(
-                    episode = ep,
-                    onClick = { onEpisodeClick(ep) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun GenresStrip(
-    genres: List<Genre>,
-    onGenreClick: (String) -> Unit,
-    onSeeAll: () -> Unit
-) {
-    Column {
-        SectionHeader(
-            title = "Browse Genres",
-            actionLabel = "See all",
-            onActionClick = onSeeAll
-        )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(genres, key = { it.id }) { genre ->
-                Surface(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { onGenreClick(genre.id) }
-                        .minimumInteractiveComponentSize()
-                        .testTag("home_genre_chip_${genre.id}"),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Text(
-                        text = genre.name,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                    )
-                }
             }
         }
     }

@@ -773,7 +773,13 @@ fun CommunityScreen(
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp)
+            )
+            Text(
+                text = "Posts, polls, matchups and tier lists from KaiRox fans",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
             )
 
             LazyRow(

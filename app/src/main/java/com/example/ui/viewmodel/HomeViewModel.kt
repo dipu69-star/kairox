@@ -32,6 +32,13 @@ data class HomeData(
     // Top Rated rail (1.6.0): published anime with a rating, best first.
     val topRatedAnime: List<Anime> = emptyList(),
     val popularAnime: List<Anime> = emptyList(),
+    // Recommended For You (1.7.0): titles sharing genres with the user's
+    // watch history (unwatched first); for guests / no history it falls
+    // back to the highest-rated unwatched-feeling picks by popularity.
+    val recommendedAnime: List<Anime> = emptyList(),
+    // Upcoming (1.7.0): published catalog titles with no episodes yet —
+    // announced entries the user can already browse and list.
+    val upcomingAnime: List<Anime> = emptyList(),
     val recentlyAddedAnime: List<Anime> = emptyList(),
     val latestEpisodes: List<Episode> = emptyList(),
     val continueWatching: List<WatchHistoryEntry> = emptyList(),
@@ -132,6 +139,38 @@ class HomeViewModel(
                     .sortedByDescending { (it.createdAt ?: it.updatedAt)?.seconds ?: 0L }
                     .take(12)
                 val continueWatching = history.filter { !it.completed && it.positionMs > 0L }.take(12)
+                val watchedIds = history.map { it.animeId }.toSet()
+                val watchedGenres = animeList
+                    .filter { it.id in watchedIds }
+                    .flatMap { it.genreNames.map { g -> g.lowercase() } }
+                    .groupingBy { it }
+                    .eachCount()
+                val recommended = if (watchedGenres.isEmpty()) {
+                    animeList
+                        .filter { it.id !in watchedIds && it.episodeCount > 0L }
+                        .sortedByDescending { it.popularityScore }
+                        .take(12)
+                } else {
+                    animeList
+                        .filter { it.id !in watchedIds && it.episodeCount > 0L }
+                        .map { anime ->
+                            val score = anime.genreNames.sumOf {
+                                watchedGenres[it.lowercase()] ?: 0
+                            }
+                            anime to score
+                        }
+                        .filter { it.second > 0 }
+                        .sortedWith(
+                            compareByDescending<Pair<Anime, Int>> { it.second }
+                                .thenByDescending { it.first.popularityScore }
+                        )
+                        .map { it.first }
+                        .take(12)
+                }
+                val upcoming = animeList
+                    .filter { it.episodeCount == 0L }
+                    .sortedByDescending { it.popularityScore }
+                    .take(12)
 
                 // Resolve the first playable episode for each featured title so the
                 // hero Play button can start playback directly (one small read each).
@@ -170,6 +209,8 @@ class HomeViewModel(
                         top10Anime = top10,
                         topRatedAnime = topRated,
                         popularAnime = popular,
+                        recommendedAnime = recommended,
+                        upcomingAnime = upcoming,
                         recentlyAddedAnime = recentlyAdded,
                         latestEpisodes = latestEpisodes,
                         continueWatching = continueWatching,

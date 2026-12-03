@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#0B0B0E" />
+    <!-- Matches the official logo artwork's own near-black background
+         (#090A0F, sampled from the image) so the foreground blends in
+         seamlessly inside the adaptive-icon mask. -->
+    <solid android:color="#090A0F" />
 </shape>
