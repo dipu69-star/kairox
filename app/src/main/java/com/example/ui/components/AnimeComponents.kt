@@ -1,15 +1,9 @@
 package com.example.ui.components
 
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,13 +38,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -284,23 +275,14 @@ fun AnimePosterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Netflix-style press feedback (1.5.0): the card scales to 0.96 while
-    // pressed instead of showing a ripple.
-    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        label = "poster_card_press"
-    )
+    // Classic press feedback (1.5.1): a plain ripple. The 1.5.0
+    // press-scale animation was removed — every card in a rail ran its
+    // own float animation on touch, which is wasted work on low-end
+    // phones; the standard ripple is effectively free.
     Card(
         modifier = modifier
-            .scale(pressScale)
             .clip(MaterialTheme.shapes.medium)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            )
+            .clickable(onClick = onClick)
             .testTag("anime_poster_card_${anime.id}"),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -693,22 +675,13 @@ fun ContinueWatchingCard(
     } else {
         (entry.progressPercent.toFloat() / 100f).coerceIn(0f, 1f)
     }
-    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.96f else 1f,
-        label = "continue_watching_press"
-    )
+    // Press feedback is the classic ripple (1.5.1) — the 1.5.0
+    // press-scale animation was removed, see AnimePosterCard.
     Column(
         modifier = modifier
             .width(150.dp)
-            .scale(pressScale)
             .clip(MaterialTheme.shapes.medium)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            )
+            .clickable(onClick = onClick)
             .testTag("continue_watching_card_${entry.episodeId}")
     ) {
         Box(
@@ -872,22 +845,11 @@ fun AnifamErrorState(
 
 @Composable
 fun ShimmerLoadingRow(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    val shift by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(tween(1100)),
-        label = "shimmer_offset"
-    )
-    val brush = Brush.linearGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.surfaceContainerHigh,
-            MaterialTheme.colorScheme.surfaceVariant
-        ),
-        start = Offset(shift - 300f, 0f),
-        end = Offset(shift, 300f)
-    )
+    // Static skeleton placeholders (1.5.1 "Classic Light"): the 1.5.0
+    // version animated an infinite shimmer sweep, which kept the GPU busy
+    // for the whole loading state. Flat surface blocks read the same at a
+    // glance and cost nothing per frame on low-end phones. (The name is
+    // kept so existing call sites don't change.)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -900,7 +862,7 @@ fun ShimmerLoadingRow(modifier: Modifier = Modifier) {
                     .width(136.dp)
                     .height(210.dp)
                     .clip(MaterialTheme.shapes.medium)
-                    .background(brush)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
             )
         }
     }

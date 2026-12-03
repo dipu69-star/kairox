@@ -1,10 +1,38 @@
 package com.example.ui.theme
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 
-// KaiRox Brand Accents — Netflix-style red design system (1.5.0)
-val KairoxRed = Color(0xFFE50914)
-val KairoxRedDim = Color(0xFFB00610)
+// KaiRox Brand Accents — Netflix-style red design system (1.5.0).
+//
+// The app accent is user-customizable since 1.5.1 (Settings → Appearance →
+// Accent colour). [KairoxRed] is no longer a fixed constant: it reads the
+// live accent from [AppAccentState], so every existing call site follows
+// the chosen colour immediately — buttons, selected pills/chips/tabs,
+// progress bars, badges and player accents — with no restart and no
+// animation cost (a plain snapshot-state read). [KairoxRedDefault] stays
+// as the fixed Netflix red: it is the fallback when the user has never
+// picked an accent, and it pins surfaces that must NOT follow the app
+// accent (the profile accentKey presets in ProfileAccents.kt).
+val KairoxRedDefault = Color(0xFFE50914)
+
+object AppAccentState {
+    var current: Color by mutableStateOf(KairoxRedDefault)
+}
+
+val KairoxRed: Color
+    get() = AppAccentState.current
+
+val KairoxRedDim: Color
+    get() = lerp(AppAccentState.current, Color.Black, 0.22f)
+
+/** Resolves a persisted accent ARGB (0 = never chosen) to a [Color]. */
+fun accentColorFromArgb(argb: Long): Color =
+    if (argb == 0L) KairoxRedDefault else Color(argb.toInt())
+
 val AnifamViolet = Color(0xFF9D5CFF)
 val AnifamVioletDeep = Color(0xFF6B2CF5)
 val AnifamRose = Color(0xFFFF4D8D)

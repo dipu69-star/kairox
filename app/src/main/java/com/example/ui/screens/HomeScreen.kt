@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -707,8 +706,8 @@ private fun FeaturedHeroBanner(
                                 containerColor = KairoxRed,
                                 contentColor = Color.White
                             ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("featured_play_button_${anime.id}")
@@ -717,40 +716,32 @@ private fun FeaturedHeroBanner(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Play", fontWeight = FontWeight.Bold)
                         }
-                        Button(
-                            onClick = { onAnimeClick(anime.id) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF2A2A35).copy(alpha = 0.85f),
+                        // Outlined "My List" pill (AniFam reference shape,
+                        // 1.5.1) — it replaces both the 1.5.0 circular
+                        // icon-only toggle and the "More Info" button;
+                        // tapping the hero image itself still opens the
+                        // detail screen, which is where "More Info" pointed.
+                        val inList = anime.id in myListAnimeIds
+                        OutlinedButton(
+                            onClick = { onToggleMyList(anime) },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.Black.copy(alpha = 0.30f),
                                 contentColor = Color.White
                             ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.85f)),
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
-                                .testTag("featured_more_info_button_${anime.id}")
-                        ) {
-                            Icon(Icons.Filled.Info, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("More Info")
-                        }
-                        val inList = anime.id in myListAnimeIds
-                        Surface(
-                            onClick = { onToggleMyList(anime) },
-                            shape = CircleShape,
-                            color = Color(0xFF2A2A35).copy(alpha = 0.85f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
-                            modifier = Modifier
-                                .size(44.dp)
                                 .testTag("featured_my_list_button_${anime.id}")
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (inList) Icons.Filled.Check else Icons.Filled.Add,
-                                    contentDescription = if (inList) "In My List" else "Add to My List",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = if (inList) Icons.Filled.Check else Icons.Filled.Add,
+                                contentDescription = if (inList) "In My List" else "Add to My List",
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("My List", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -766,11 +757,12 @@ private fun FeaturedHeroBanner(
             ) {
                 repeat(featured.size) { idx ->
                     val selected = pagerState.currentPage == idx
+                    // Simple round dots (AniFam reference, 1.5.1) — the
+                    // 1.5.0 elongated selected pill is gone.
                     Box(
                         modifier = Modifier
                             .padding(horizontal = 3.dp)
-                            .height(6.dp)
-                            .width(if (selected) 22.dp else 6.dp)
+                            .size(6.dp)
                             .clip(CircleShape)
                             .background(
                                 if (selected) KairoxRed
@@ -904,7 +896,7 @@ private fun GenresStrip(
     Column {
         SectionHeader(
             title = "Browse Genres",
-            actionLabel = "All Genres",
+            actionLabel = "See all",
             onActionClick = onSeeAll
         )
         LazyRow(

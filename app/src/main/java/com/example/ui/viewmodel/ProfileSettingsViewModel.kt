@@ -184,6 +184,18 @@ class ProfileSettingsViewModel(
         refreshTrigger.value += 1
     }
 
+    /**
+     * Accent colour (1.5.1): local-only preference — it is a device-level
+     * display choice, so unlike quality/subtitle/theme it is not synced to
+     * the user doc. MainActivity observes the same preferences flow and
+     * re-themes the whole app live when this value lands.
+     */
+    fun updateAccentColor(argb: Long) {
+        viewModelScope.launch {
+            preferencesDataStore.setAccentColorArgb(argb)
+        }
+    }
+
     fun updateThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             preferencesDataStore.setThemeMode(mode)

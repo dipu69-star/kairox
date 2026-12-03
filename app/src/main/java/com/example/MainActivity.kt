@@ -16,6 +16,7 @@ import com.example.data.local.LocalPreferences
 import com.example.data.local.UserPreferencesDataStore
 import com.example.ui.navigation.AnifamRootApp
 import com.example.ui.theme.AnifamTheme
+import com.example.ui.theme.accentColorFromArgb
 
 /**
  * Set by PlayerScreen while an episode is loaded and playable, so that
@@ -54,7 +55,10 @@ class MainActivity : ComponentActivity() {
             )
             val windowSizeClass = calculateWindowSizeClass(this)
 
-            AnifamTheme(themeMode = prefs.themeMode) {
+            AnifamTheme(
+                themeMode = prefs.themeMode,
+                accentColor = accentColorFromArgb(prefs.accentColorArgb)
+            ) {
                 AnifamRootApp(
                     widthSizeClass = windowSizeClass.widthSizeClass,
                     preferencesDataStore = prefsDataStore

@@ -19,6 +19,9 @@ private val Context.anifamDataStore: DataStore<Preferences> by preferencesDataSt
 data class LocalPreferences(
     val onboardingCompleted: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.DARK,
+    // User-chosen app accent (1.5.1), stored as an ARGB Long.
+    // 0L = never chosen -> the default Netflix red applies.
+    val accentColorArgb: Long = 0L,
     val preferredQuality: String = "Auto",
     val preferredSubtitleLang: String = "off",
     val autoPlayNext: Boolean = true,
@@ -31,6 +34,7 @@ class UserPreferencesDataStore(context: Context) {
     private object Keys {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val ACCENT_COLOR_ARGB = longPreferencesKey("accent_color_argb")
         val PREFERRED_QUALITY = stringPreferencesKey("preferred_quality")
         val PREFERRED_SUBTITLE_LANG = stringPreferencesKey("preferred_subtitle_lang")
         val AUTO_PLAY_NEXT = booleanPreferencesKey("auto_play_next")
@@ -44,6 +48,7 @@ class UserPreferencesDataStore(context: Context) {
         LocalPreferences(
             onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
             themeMode = ThemeMode.fromSerialized(prefs[Keys.THEME_MODE]),
+            accentColorArgb = prefs[Keys.ACCENT_COLOR_ARGB] ?: 0L,
             preferredQuality = prefs[Keys.PREFERRED_QUALITY] ?: "Auto",
             preferredSubtitleLang = prefs[Keys.PREFERRED_SUBTITLE_LANG] ?: "off",
             autoPlayNext = prefs[Keys.AUTO_PLAY_NEXT] ?: true,
@@ -57,6 +62,10 @@ class UserPreferencesDataStore(context: Context) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[Keys.THEME_MODE] = mode.serialized }
+    }
+
+    suspend fun setAccentColorArgb(argb: Long) {
+        dataStore.edit { it[Keys.ACCENT_COLOR_ARGB] = argb }
     }
 
     suspend fun setPreferredQuality(quality: String) {

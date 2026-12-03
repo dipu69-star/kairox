@@ -119,8 +119,9 @@ fun AnimeDetailScreen(
     ) { padding ->
         when (val current = detailState) {
             is UiState.Loading -> {
-                // Skeleton shimmer (1.5.0): backdrop block + poster rows
-                // instead of a bare spinner while the detail loads.
+                // Static skeleton (1.5.0, de-animated in 1.5.1): backdrop
+                // block + poster rows instead of a bare spinner while the
+                // detail loads — flat placeholders, no shimmer animation.
                 Column(
                     modifier = Modifier
                         .fillMaxSize()

@@ -6,12 +6,16 @@ import androidx.compose.ui.graphics.Color
  * Preset profile accents (1.4.2). The chosen key is stored on the user doc
  * as users/{uid}.accentKey and drives the profile banner gradient (when no
  * bannerUrl image is set), the initial-letter avatar tint and the profile
- * header accents. This is per-user profile decoration only; the app-wide
- * accent is the Netflix-style red (1.5.0). The first preset keeps its
- * stored key "cyan" for backward compatibility with existing user docs,
- * but it now renders as the red default — so users who never picked an
- * accent (or picked the old default) get red, while explicit choices
- * (violet / crimson / emerald / amber / rose) keep working unchanged.
+ * header accents. This is per-user profile decoration only. The first
+ * preset keeps its stored key "cyan" for backward compatibility with
+ * existing user docs, but it renders as the fixed Netflix red default —
+ * it is deliberately pinned to [KairoxRedDefault] and does NOT follow the
+ * user-customizable app-wide accent (Settings → Appearance → Accent
+ * colour, 1.5.1), which drives the Material primary and every [KairoxRed]
+ * call site everywhere else in the app. Users who never picked a profile
+ * accent (or picked the old default) get the red preset here, while
+ * explicit choices (violet / crimson / emerald / amber / rose) keep
+ * working unchanged.
  */
 data class ProfileAccent(
     val key: String,
@@ -24,8 +28,8 @@ val PROFILE_ACCENTS: List<ProfileAccent> = listOf(
     ProfileAccent(
         key = "cyan",
         label = "Netflix Red",
-        gradient = listOf(KairoxRed, Color(0xFF7A040B)),
-        solid = KairoxRed
+        gradient = listOf(KairoxRedDefault, Color(0xFF7A040B)),
+        solid = KairoxRedDefault
     ),
     ProfileAccent(
         key = "violet",

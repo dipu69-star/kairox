@@ -901,10 +901,12 @@ private fun AppShell(
         Scaffold(
             bottomBar = {
                 if (showNavigationChrome) {
-                    // Floating glass pill navigation (Netflix style, 1.5.0):
-                    // a translucent surface capsule floats over the content;
-                    // the selected tab is a filled red capsule with icon +
-                    // label, the rest are icon-only. It lives in the Scaffold
+                    // Floating pill navigation (Netflix style 1.5.0, made
+                    // "Classic Light" in 1.5.1): a SOLID opaque surface
+                    // capsule — no translucency or glass effect, so it
+                    // costs one flat fill on low-end phones. The selected
+                    // tab is a filled accent capsule with icon + label, the
+                    // rest are icon-only. It lives in the Scaffold
                     // bottomBar slot so screen content keeps clear of it.
                     Box(
                         modifier = Modifier
@@ -915,8 +917,8 @@ private fun AppShell(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(28.dp),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                            shadowElevation = 10.dp,
+                            color = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 4.dp,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Row(
