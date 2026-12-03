@@ -32,9 +32,11 @@ import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -84,10 +86,10 @@ import com.example.ui.components.RankedPosterCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.ShimmerLoadingRow
 import com.example.ui.theme.AnifamAmber
-import com.example.ui.theme.AnifamCyan
-import com.example.ui.theme.AnifamViolet
+import com.example.ui.theme.KairoxRed
 import com.example.ui.viewmodel.HomeData
 import com.example.ui.viewmodel.HomeViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(
@@ -146,7 +148,7 @@ fun HomeScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                                 .height(260.dp)
-                                .clip(RoundedCornerShape(22.dp))
+                                .clip(RoundedCornerShape(18.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
                         )
                     }
@@ -274,14 +276,14 @@ private fun HomeTopBar(
                     BadgedBox(
                         badge = {
                             if (notificationUnread > 0) {
-                                Badge(containerColor = AnifamCyan) {
+                                Badge(containerColor = KairoxRed) {
                                     Text(
                                         text = if (notificationUnread > 99) {
                                             "99+"
                                         } else {
                                             notificationUnread.toString()
                                         },
-                                        color = Color(0xFF04131B)
+                                        color = Color.White
                                     )
                                 }
                             }
@@ -456,7 +458,7 @@ private fun HomeContent(
  * Home announcement banner (1.4.5), driven by appSettings/mobile fields the
  * admin panel's ঘোষণা / Banner section writes. Shows only when the panel
  * has bannerActive = true (HomeContent enforces that plus a non-blank
- * announcement). "info" uses the cyan accent; "warning" uses amber. When
+ * announcement). "info" uses the red accent; "warning" uses amber. When
  * bannerLink is set the whole banner is tappable and opens the link.
  */
 @Composable
@@ -465,7 +467,7 @@ private fun AnnouncementBanner(settings: AppSettings) {
     if (text.isBlank()) return
     val context = LocalContext.current
     val warning = settings.bannerType.equals("warning", ignoreCase = true)
-    val accent = if (warning) AnifamAmber else AnifamCyan
+    val accent = if (warning) AnifamAmber else KairoxRed
     val link = settings.bannerLink.trim()
     val content: @Composable () -> Unit = {
         Row(
@@ -586,6 +588,19 @@ private fun FeaturedHeroBanner(
 ) {
     val pagerState = rememberPagerState(pageCount = { featured.size })
 
+    // Auto-scroll the hero every 5 s (Netflix-style slider, 1.5.0); the
+    // pager still accepts manual swipes and wraps back to the first item.
+    LaunchedEffect(featured.size) {
+        if (featured.size > 1) {
+            while (true) {
+                delay(5_000)
+                pagerState.animateScrollToPage(
+                    (pagerState.currentPage + 1) % featured.size
+                )
+            }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxWidth()) {
         HorizontalPager(
             state = pagerState,
@@ -596,7 +611,7 @@ private fun FeaturedHeroBanner(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(430.dp)
+                    .height(420.dp)
                     .clickable { onAnimeClick(anime.id) }
                     .testTag("featured_banner_${anime.id}")
             ) {
@@ -611,9 +626,9 @@ private fun FeaturedHeroBanner(
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color(0x10070B14),
-                                    Color(0x55070B14),
-                                    Color(0xF2070B14)
+                                    Color(0x100B0B0F),
+                                    Color(0x550B0B0F),
+                                    Color(0xF20B0B0F)
                                 )
                             )
                         )
@@ -633,29 +648,67 @@ private fun FeaturedHeroBanner(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    // Meta row (1.5.0): gold rating, year, episode count —
+                    // every value comes from the real catalog doc.
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (anime.rating > 0.0) {
+                            Icon(
+                                imageVector = Icons.Filled.Star,
+                                contentDescription = null,
+                                tint = AnifamAmber,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = String.format(java.util.Locale.US, "%.1f", anime.rating),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White
+                            )
+                        }
+                        if (anime.releaseYear > 0) {
+                            Text(
+                                text = anime.releaseYear.toString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color(0xFFB3B3B3)
+                            )
+                        }
+                        if (anime.episodeCount > 0L) {
+                            Text(
+                                text = "${anime.episodeCount} Episodes",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color(0xFFB3B3B3)
+                            )
+                        }
+                    }
                     if (anime.genreNames.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = anime.genreNames.take(3).joinToString(", "),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFD0D9EE),
+                            color = Color(0xFFB3B3B3),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     Spacer(modifier = Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Button(
                             onClick = {
                                 if (target != null) onPlayEpisode(anime, target)
                                 else onAnimeClick(anime.id)
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = AnifamCyan,
-                                contentColor = Color(0xFF04131B)
+                                containerColor = KairoxRed,
+                                contentColor = Color.White
                             ),
-                            shape = RoundedCornerShape(50),
-                            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("featured_play_button_${anime.id}")
@@ -664,24 +717,40 @@ private fun FeaturedHeroBanner(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Play", fontWeight = FontWeight.Bold)
                         }
-                        val inList = anime.id in myListAnimeIds
-                        OutlinedButton(
-                            onClick = { onToggleMyList(anime) },
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
-                            shape = RoundedCornerShape(50),
-                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                        Button(
+                            onClick = { onAnimeClick(anime.id) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF2A2A35).copy(alpha = 0.85f),
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
+                                .testTag("featured_more_info_button_${anime.id}")
+                        ) {
+                            Icon(Icons.Filled.Info, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("More Info")
+                        }
+                        val inList = anime.id in myListAnimeIds
+                        Surface(
+                            onClick = { onToggleMyList(anime) },
+                            shape = CircleShape,
+                            color = Color(0xFF2A2A35).copy(alpha = 0.85f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                            modifier = Modifier
+                                .size(44.dp)
                                 .testTag("featured_my_list_button_${anime.id}")
                         ) {
-                            Icon(
-                                imageVector = if (inList) Icons.Filled.Check else Icons.Filled.Add,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (inList) "In My List" else "My List", color = Color.White)
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (inList) Icons.Filled.Check else Icons.Filled.Add,
+                                    contentDescription = if (inList) "In My List" else "Add to My List",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -704,7 +773,7 @@ private fun FeaturedHeroBanner(
                             .width(if (selected) 22.dp else 6.dp)
                             .clip(CircleShape)
                             .background(
-                                if (selected) AnifamCyan
+                                if (selected) KairoxRed
                                 else Color.White.copy(alpha = 0.4f)
                             )
                     )
@@ -851,7 +920,7 @@ private fun GenresStrip(
                         .testTag("home_genre_chip_${genre.id}"),
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, AnifamViolet.copy(alpha = 0.45f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Text(
                         text = genre.name,

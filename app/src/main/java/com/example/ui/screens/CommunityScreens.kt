@@ -89,8 +89,7 @@ import com.example.data.model.PostComment
 import com.example.data.model.TierRow
 import com.example.data.model.communityPostTypeLabel
 import com.example.ui.components.AnifamAsyncImage
-import com.example.ui.theme.AnifamCyan
-import com.example.ui.theme.AnifamRose
+import com.example.ui.theme.KairoxRed
 import com.example.ui.viewmodel.CommunityViewModel
 import com.example.ui.viewmodel.FeedSort
 import com.example.ui.viewmodel.PostComposerViewModel
@@ -135,7 +134,7 @@ private fun AuthorAvatar(name: String, photoUrl: String, size: Int = 40) {
                 Text(
                     text = name.trim().firstOrNull()?.uppercase() ?: "?",
                     style = MaterialTheme.typography.titleSmall,
-                    color = AnifamCyan
+                    color = KairoxRed
                 )
             }
         }
@@ -161,12 +160,12 @@ private fun AdminBadge() {
 private fun TypeTag(type: String) {
     Surface(
         shape = RoundedCornerShape(6.dp),
-        color = AnifamCyan.copy(alpha = 0.15f)
+        color = KairoxRed.copy(alpha = 0.15f)
     ) {
         Text(
             text = communityPostTypeLabel(type),
             style = MaterialTheme.typography.labelSmall,
-            color = AnifamCyan,
+            color = KairoxRed,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
     }
@@ -192,7 +191,7 @@ private fun VotePill(
                 Icon(
                     imageVector = Icons.Filled.KeyboardArrowUp,
                     contentDescription = "Upvote",
-                    tint = if (ownVote == 1L) AnifamCyan else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (ownVote == 1L) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
@@ -207,7 +206,7 @@ private fun VotePill(
                 Icon(
                     imageVector = Icons.Filled.KeyboardArrowDown,
                     contentDescription = "Downvote",
-                    tint = if (ownVote == -1L) AnifamCyan else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (ownVote == -1L) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -253,7 +252,7 @@ private fun AttachedAnimeCard(
                 Text(
                     text = "View anime",
                     style = MaterialTheme.typography.labelSmall,
-                    color = AnifamCyan
+                    color = KairoxRed
                 )
             }
         }
@@ -291,7 +290,7 @@ private fun PollSection(
                     .clip(RoundedCornerShape(10.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .then(
-                        if (selected) Modifier.background(AnifamCyan.copy(alpha = 0.14f))
+                        if (selected) Modifier.background(KairoxRed.copy(alpha = 0.14f))
                         else Modifier
                     )
                     .clickable { onChoice(index.toString()) }
@@ -303,7 +302,7 @@ private fun PollSection(
                             .fillMaxHeight()
                             .fillMaxWidth(pct / 100f)
                             .background(
-                                if (selected) AnifamCyan.copy(alpha = 0.40f)
+                                if (selected) KairoxRed.copy(alpha = 0.40f)
                                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
                             )
                     )
@@ -327,7 +326,7 @@ private fun PollSection(
                     Text(
                         text = "$pct%",
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) AnifamCyan else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (selected) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -377,7 +376,7 @@ private fun MatchupSection(
             }
             Surface(
                 shape = CircleShape,
-                color = AnifamCyan,
+                color = KairoxRed,
                 modifier = Modifier
                     .size(40.dp)
                     .align(Alignment.Center)
@@ -386,7 +385,7 @@ private fun MatchupSection(
                     Text(
                         text = "VS",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color(0xFF04131B)
+                        color = Color.White
                     )
                 }
             }
@@ -407,7 +406,7 @@ private fun MatchupSection(
                     modifier = Modifier
                         .fillMaxHeight()
                         .weight(aWeight)
-                        .background(AnifamCyan)
+                        .background(KairoxRed)
                 )
             }
             if (bWeight > 0f) {
@@ -440,7 +439,7 @@ private fun MatchupSide(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = if (selected) BorderStroke(2.dp, AnifamCyan) else null,
+        border = if (selected) BorderStroke(2.dp, KairoxRed) else null,
         modifier = modifier.clickable { onVote() }
     ) {
         Column(
@@ -469,7 +468,7 @@ private fun MatchupSide(
             Text(
                 text = if (pct != null) "$pct% · $votes" else "$votes votes",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (selected) AnifamCyan else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (selected) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -632,7 +631,7 @@ private fun PostHeader(
                 Icon(
                     imageVector = Icons.Filled.PushPin,
                     contentDescription = "Pinned",
-                    tint = AnifamCyan,
+                    tint = KairoxRed,
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -787,8 +786,8 @@ fun CommunityScreen(
                         onClick = { viewModel.selectType(null) },
                         label = { Text("All") },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AnifamCyan,
-                            selectedLabelColor = Color(0xFF04131B)
+                            selectedContainerColor = KairoxRed,
+                            selectedLabelColor = Color.White
                         )
                     )
                 }
@@ -798,8 +797,8 @@ fun CommunityScreen(
                         onClick = { viewModel.selectType(value) },
                         label = { Text(label) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AnifamCyan,
-                            selectedLabelColor = Color(0xFF04131B)
+                            selectedContainerColor = KairoxRed,
+                            selectedLabelColor = Color.White
                         )
                     )
                 }
@@ -821,8 +820,8 @@ fun CommunityScreen(
                     onClick = { viewModel.setSort(FeedSort.NEWEST) },
                     label = { Text("Newest") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AnifamCyan,
-                        selectedLabelColor = Color(0xFF04131B)
+                        selectedContainerColor = KairoxRed,
+                        selectedLabelColor = Color.White
                     ),
                     modifier = Modifier.testTag("community_sort_newest")
                 )
@@ -831,8 +830,8 @@ fun CommunityScreen(
                     onClick = { viewModel.setSort(FeedSort.TOP) },
                     label = { Text("Top") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AnifamCyan,
-                        selectedLabelColor = Color(0xFF04131B)
+                        selectedContainerColor = KairoxRed,
+                        selectedLabelColor = Color.White
                     ),
                     modifier = Modifier.testTag("community_sort_top")
                 )
@@ -903,8 +902,8 @@ fun CommunityScreen(
 
         ExtendedFloatingActionButton(
             onClick = { if (signedIn) onCompose() else onSignInRequired() },
-            containerColor = AnifamCyan,
-            contentColor = Color(0xFF04131B),
+            containerColor = KairoxRed,
+            contentColor = Color.White,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
@@ -972,7 +971,7 @@ fun PostDetailScreen(
         val currentPost = post
         if (currentPost == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = AnifamCyan)
+                CircularProgressIndicator(color = KairoxRed)
             }
             return@Column
         }
@@ -1143,7 +1142,7 @@ fun PostDetailScreen(
                         Text(
                             text = "Replying to ${replyTarget.authorName}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = AnifamCyan,
+                            color = KairoxRed,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -1191,7 +1190,7 @@ fun PostDetailScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
                             contentDescription = "Send comment",
-                            tint = if (commentText.isNotBlank()) AnifamCyan
+                            tint = if (commentText.isNotBlank()) KairoxRed
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -1201,8 +1200,8 @@ fun PostDetailScreen(
             Button(
                 onClick = onSignInRequired,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = AnifamCyan,
-                    contentColor = Color(0xFF04131B)
+                    containerColor = KairoxRed,
+                    contentColor = Color.White
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1257,7 +1256,7 @@ private fun CommentRow(
                 Text(
                     text = "Replying to $replyingToName",
                     style = MaterialTheme.typography.labelSmall,
-                    color = AnifamCyan,
+                    color = KairoxRed,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1280,7 +1279,7 @@ private fun CommentRow(
                     Icon(
                         imageVector = if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         contentDescription = if (liked) "Unlike comment" else "Like comment",
-                        tint = if (liked) AnifamRose else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (liked) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp)
                     )
                 }
@@ -1288,7 +1287,7 @@ private fun CommentRow(
                     Text(
                         text = comment.likeCount.toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (liked) AnifamRose else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (liked) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 if (onReply != null) {
@@ -1479,8 +1478,8 @@ fun PostComposerScreen(
                 },
                 enabled = canPublish,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = AnifamCyan,
-                    contentColor = Color(0xFF04131B)
+                    containerColor = KairoxRed,
+                    contentColor = Color.White
                 ),
                 modifier = Modifier
                     .padding(end = 12.dp)
@@ -1515,8 +1514,8 @@ fun PostComposerScreen(
                         enabled = !isEditMode,
                         label = { Text(label) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AnifamCyan,
-                            selectedLabelColor = Color(0xFF04131B)
+                            selectedContainerColor = KairoxRed,
+                            selectedLabelColor = Color.White
                         )
                     )
                 }
@@ -1647,7 +1646,7 @@ fun PostComposerScreen(
                     Text(
                         text = "VS",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = AnifamCyan,
+                        color = KairoxRed,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
@@ -1851,8 +1850,8 @@ fun PostComposerScreen(
                         Button(
                             onClick = { pickerTarget = null },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = AnifamCyan,
-                                contentColor = Color(0xFF04131B)
+                                containerColor = KairoxRed,
+                                contentColor = Color.White
                             )
                         ) {
                             Text("Done")
@@ -1945,7 +1944,7 @@ fun PostComposerScreen(
                                     Icon(
                                         imageVector = Icons.Filled.Check,
                                         contentDescription = "Added",
-                                        tint = AnifamCyan,
+                                        tint = KairoxRed,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -2004,7 +2003,7 @@ private fun MatchupPickRow(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = AnifamCyan
+                        color = KairoxRed
                     )
                     Text(
                         text = anime.title,

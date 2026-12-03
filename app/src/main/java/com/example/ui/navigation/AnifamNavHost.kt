@@ -96,7 +96,7 @@ import com.example.ui.screens.CommunityScreen
 import com.example.ui.screens.NotificationsScreen
 import com.example.ui.screens.PostComposerScreen
 import com.example.ui.screens.PostDetailScreen
-import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.KairoxRed
 import com.example.ui.viewmodel.AnimeDetailViewModel
 import com.example.ui.viewmodel.CommunityViewModel
 import com.example.ui.viewmodel.DownloadsViewModel
@@ -216,7 +216,7 @@ fun AnifamRootApp(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = AnifamCyan)
+                CircularProgressIndicator(color = KairoxRed)
             }
 
             else -> key(currentUser?.uid ?: "guest") {
@@ -901,10 +901,11 @@ private fun AppShell(
         Scaffold(
             bottomBar = {
                 if (showNavigationChrome) {
-                    // Floating pill navigation (reference style): the selected
-                    // tab is a filled cyan capsule with icon + label, the rest
-                    // are icon-only. It lives in the Scaffold bottomBar slot so
-                    // screen content keeps clear of it.
+                    // Floating glass pill navigation (Netflix style, 1.5.0):
+                    // a translucent surface capsule floats over the content;
+                    // the selected tab is a filled red capsule with icon +
+                    // label, the rest are icon-only. It lives in the Scaffold
+                    // bottomBar slot so screen content keeps clear of it.
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -914,7 +915,7 @@ private fun AppShell(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(28.dp),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
                             shadowElevation = 10.dp,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
@@ -930,7 +931,7 @@ private fun AppShell(
                                     Surface(
                                         onClick = { navigateTopLevel(tab.route) },
                                         shape = RoundedCornerShape(20.dp),
-                                        color = if (selected) AnifamCyan else Color.Transparent
+                                        color = if (selected) KairoxRed else Color.Transparent
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -940,14 +941,14 @@ private fun AppShell(
                                             Icon(
                                                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                                 contentDescription = tab.label,
-                                                tint = if (selected) Color(0xFF04131B) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                             if (selected) {
                                                 Text(
                                                     text = tab.label,
                                                     style = MaterialTheme.typography.labelLarge,
-                                                    color = Color(0xFF04131B)
+                                                    color = Color.White
                                                 )
                                             }
                                         }

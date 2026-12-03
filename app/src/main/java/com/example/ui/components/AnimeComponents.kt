@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -8,6 +9,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -66,9 +69,8 @@ import com.example.data.model.Anime
 import com.example.data.model.Episode
 import com.example.data.model.WatchHistoryEntry
 import com.example.ui.theme.AnifamAmber
-import com.example.ui.theme.AnifamCyan
-import com.example.ui.theme.AnifamViolet
-import com.example.ui.theme.DarkOutline
+import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxRedDim
 import java.util.Locale
 
 @Composable
@@ -86,14 +88,14 @@ fun AnifamLogoBadge(
                 .size(34.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(
-                    Brush.linearGradient(listOf(AnifamCyan, AnifamViolet))
+                    Brush.linearGradient(listOf(KairoxRed, KairoxRedDim))
                 ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.PlayArrow,
                 contentDescription = "KaiRox emblem",
-                tint = Color(0xFF041019),
+                tint = Color.White,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -244,7 +246,7 @@ fun SectionHeader(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = AnifamCyan
+                    color = KairoxRed
                 )
             }
         }
@@ -263,14 +265,14 @@ fun AnimeMetaBadge(
 ) {
     Surface(
         modifier = modifier,
-        color = Color(0xCC070B14),
+        color = Color(0xCC0B0B0F),
         shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, AnifamCyan.copy(alpha = 0.7f))
+        border = BorderStroke(1.dp, KairoxRed.copy(alpha = 0.7f))
     ) {
         Text(
             text = text.uppercase(Locale.US),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = AnifamCyan,
+            color = KairoxRed,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
         )
     }
@@ -282,10 +284,23 @@ fun AnimePosterCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Netflix-style press feedback (1.5.0): the card scales to 0.96 while
+    // pressed instead of showing a ripple.
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        label = "poster_card_press"
+    )
     Card(
         modifier = modifier
+            .scale(pressScale)
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .testTag("anime_poster_card_${anime.id}"),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -317,7 +332,7 @@ fun AnimePosterCard(
                         .align(Alignment.BottomCenter)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color(0xCC070B14))
+                                colors = listOf(Color.Transparent, Color(0xCC0B0B0F))
                             )
                         )
                 )
@@ -326,7 +341,7 @@ fun AnimePosterCard(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp),
-                        color = Color(0xCC070B14),
+                        color = Color(0xCC0B0B0F),
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, AnifamAmber.copy(alpha = 0.5f))
                     ) {
@@ -421,7 +436,13 @@ fun RankedPosterCard(
             text = rank.toString(),
             fontSize = 118.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = DarkOutline,
+            color = Color(0xFF8E8E99),
+            style = androidx.compose.ui.text.TextStyle(
+                drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 7f,
+                    join = androidx.compose.ui.graphics.StrokeJoin.Round
+                )
+            ),
             maxLines = 1,
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -467,21 +488,21 @@ fun EpisodeRailCard(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0x33070B14))
+                        .background(Color(0x330B0B0F))
                 )
                 Surface(
                     modifier = Modifier
                         .align(Alignment.Center)
                         .size(40.dp),
                     shape = CircleShape,
-                    color = Color(0xCC070B14),
-                    border = BorderStroke(1.5.dp, AnifamCyan)
+                    color = Color(0xCC0B0B0F),
+                    border = BorderStroke(1.5.dp, KairoxRed)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = "Play episode",
-                            tint = AnifamCyan,
+                            tint = KairoxRed,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -490,13 +511,13 @@ fun EpisodeRailCard(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(8.dp),
-                    color = Color(0xCC070B14),
+                    color = Color(0xCC0B0B0F),
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
                         text = "S${episode.seasonNumber} • EP ${episode.episodeNumber}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = AnifamCyan,
+                        color = KairoxRed,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                     )
                 }
@@ -573,7 +594,7 @@ fun EpisodeThumbnailCard(
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.Transparent, Color(0xAA070B14))
+                                listOf(Color.Transparent, Color(0xAA0B0B0F))
                             )
                         )
                 )
@@ -582,14 +603,14 @@ fun EpisodeThumbnailCard(
                         .align(Alignment.Center)
                         .size(40.dp),
                     shape = CircleShape,
-                    color = Color(0xCC070B14),
-                    border = BorderStroke(1.5.dp, AnifamCyan)
+                    color = Color(0xCC0B0B0F),
+                    border = BorderStroke(1.5.dp, KairoxRed)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = "Play episode",
-                            tint = AnifamCyan,
+                            tint = KairoxRed,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -610,7 +631,7 @@ fun EpisodeThumbnailCard(
                         .padding(6.dp)
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color(0x99070B14)),
+                        .background(Color(0x990B0B0F)),
                     contentAlignment = Alignment.Center
                 ) {
                     EpisodeDownloadButton(
@@ -628,7 +649,7 @@ fun EpisodeThumbnailCard(
                             .fillMaxWidth()
                             .height(4.dp)
                             .align(Alignment.BottomCenter),
-                        color = AnifamCyan,
+                        color = KairoxRed,
                         trackColor = Color.White.copy(alpha = 0.25f)
                     )
                 }
@@ -646,7 +667,7 @@ fun EpisodeThumbnailCard(
             Text(
                 text = "Watched",
                 style = MaterialTheme.typography.labelSmall,
-                color = AnifamCyan
+                color = KairoxRed
             )
         }
     }
@@ -672,11 +693,22 @@ fun ContinueWatchingCard(
     } else {
         (entry.progressPercent.toFloat() / 100f).coerceIn(0f, 1f)
     }
+    val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        label = "continue_watching_press"
+    )
     Column(
         modifier = modifier
             .width(150.dp)
+            .scale(pressScale)
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .testTag("continue_watching_card_${entry.episodeId}")
     ) {
         Box(
@@ -706,7 +738,7 @@ fun ContinueWatchingCard(
                         .fillMaxWidth()
                         .height(3.dp)
                         .align(Alignment.BottomCenter),
-                    color = AnifamCyan,
+                    color = KairoxRed,
                     trackColor = Color.White.copy(alpha = 0.25f)
                 )
             }

@@ -85,10 +85,10 @@ import com.example.ui.components.AnimeMetaBadge
 import com.example.ui.components.EpisodeDownloadButton
 import com.example.ui.components.EpisodeThumbnailCard
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.ShimmerLoadingRow
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.AnifamAmber
-import com.example.ui.theme.AnifamCyan
-import com.example.ui.theme.AnifamRose
+import com.example.ui.theme.KairoxRed
 import com.example.ui.viewmodel.AnimeDetailViewModel
 import java.util.Locale
 
@@ -119,13 +119,22 @@ fun AnimeDetailScreen(
     ) { padding ->
         when (val current = detailState) {
             is UiState.Loading -> {
-                Box(
+                // Skeleton shimmer (1.5.0): backdrop block + poster rows
+                // instead of a bare spinner while the detail loads.
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding),
-                    contentAlignment = Alignment.Center
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    CircularProgressIndicator(color = AnifamCyan)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(280.dp)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                    )
+                    ShimmerLoadingRow()
+                    ShimmerLoadingRow()
                 }
             }
 
@@ -181,8 +190,8 @@ fun AnimeDetailScreen(
                                     .background(
                                         Brush.verticalGradient(
                                             colors = listOf(
-                                                Color(0x66070B14),
-                                                Color(0x99070B14),
+                                                Color(0x660B0B0F),
+                                                Color(0x990B0B0F),
                                                 MaterialTheme.colorScheme.background
                                             )
                                         )
@@ -194,7 +203,7 @@ fun AnimeDetailScreen(
                                     .statusBarsPadding()
                                     .padding(12.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0x99070B14))
+                                    .background(Color(0x990B0B0F))
                                     .minimumInteractiveComponentSize()
                                     .testTag("anime_detail_back_button")
                             ) {
@@ -250,7 +259,7 @@ fun AnimeDetailScreen(
                                         Icon(
                                             imageVector = if (data.watchlistStatus != null) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
                                             contentDescription = "Watchlist: ${data.watchlistStatus?.label ?: "not saved"}",
-                                            tint = if (data.watchlistStatus != null) AnifamCyan else MaterialTheme.colorScheme.onBackground
+                                            tint = if (data.watchlistStatus != null) KairoxRed else MaterialTheme.colorScheme.onBackground
                                         )
                                     }
 
@@ -263,7 +272,7 @@ fun AnimeDetailScreen(
                                                 text = { Text(status.label) },
                                                 leadingIcon = {
                                                     if (data.watchlistStatus == status) {
-                                                        Icon(Icons.Filled.Check, contentDescription = null, tint = AnifamCyan)
+                                                        Icon(Icons.Filled.Check, contentDescription = null, tint = KairoxRed)
                                                     }
                                                 },
                                                 onClick = {
@@ -286,10 +295,10 @@ fun AnimeDetailScreen(
 
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (data.isFavorite) AnifamRose.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
+                                    color = if (data.isFavorite) KairoxRed.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant,
                                     border = BorderStroke(
                                         1.dp,
-                                        if (data.isFavorite) AnifamRose else MaterialTheme.colorScheme.outline
+                                        if (data.isFavorite) KairoxRed else MaterialTheme.colorScheme.outline
                                     ),
                                     modifier = Modifier.size(44.dp)
                                 ) {
@@ -302,7 +311,7 @@ fun AnimeDetailScreen(
                                         Icon(
                                             imageVector = if (data.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                                             contentDescription = if (data.isFavorite) "Remove favorite" else "Add favorite",
-                                            tint = if (data.isFavorite) AnifamRose else MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (data.isFavorite) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -400,10 +409,10 @@ fun AnimeDetailScreen(
                                 },
                                 enabled = targetEpisodeId != null,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = AnifamCyan,
-                                    contentColor = Color(0xFF04131B)
+                                    containerColor = KairoxRed,
+                                    contentColor = Color.White
                                 ),
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(52.dp)
@@ -519,7 +528,7 @@ fun AnimeDetailScreen(
                                         .padding(32.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    CircularProgressIndicator(color = AnifamCyan)
+                                    CircularProgressIndicator(color = KairoxRed)
                                 }
                             }
                         }
@@ -620,7 +629,7 @@ fun EpisodesListScreen(
                         Text(
                             text = "Seasons & Episodes",
                             style = MaterialTheme.typography.labelSmall,
-                            color = AnifamCyan
+                            color = KairoxRed
                         )
                     }
                 },
@@ -663,7 +672,7 @@ fun EpisodesListScreen(
             when {
                 episodesState.isLoading -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = AnifamCyan)
+                        CircularProgressIndicator(color = KairoxRed)
                     }
                 }
 
@@ -758,13 +767,13 @@ fun EpisodeListRow(
                         .align(Alignment.Center)
                         .size(34.dp),
                     shape = CircleShape,
-                    color = Color(0xBB070B14)
+                    color = Color(0xBB0B0B0F)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = "Play",
-                            tint = AnifamCyan,
+                            tint = KairoxRed,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -776,7 +785,7 @@ fun EpisodeListRow(
                             .fillMaxWidth()
                             .height(3.dp)
                             .align(Alignment.BottomCenter),
-                        color = AnifamCyan,
+                        color = KairoxRed,
                         trackColor = Color.White.copy(alpha = 0.2f)
                     )
                 }
@@ -786,7 +795,7 @@ fun EpisodeListRow(
                 Text(
                     text = "S${episode.seasonNumber} • Episode ${episode.episodeNumber}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = AnifamCyan
+                    color = KairoxRed
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
@@ -809,7 +818,7 @@ fun EpisodeListRow(
                         Text(
                             text = "Watched",
                             style = MaterialTheme.typography.labelSmall,
-                            color = AnifamCyan
+                            color = KairoxRed
                         )
                     }
                 }

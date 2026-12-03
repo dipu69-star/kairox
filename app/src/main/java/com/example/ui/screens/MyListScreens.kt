@@ -65,7 +65,7 @@ import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.formatDurationMs
-import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.KairoxRed
 import com.example.ui.viewmodel.MyListData
 import com.example.ui.viewmodel.MyListViewModel
 
@@ -143,7 +143,7 @@ fun MyListHubScreen(
             ScrollableTabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = MaterialTheme.colorScheme.background,
-                contentColor = AnifamCyan,
+                contentColor = KairoxRed,
                 edgePadding = 16.dp
             ) {
                 tabs.forEachIndexed { idx, label ->
@@ -161,7 +161,7 @@ fun MyListHubScreen(
             } else when (val current = state) {
                 is UiState.Loading -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = AnifamCyan)
+                        CircularProgressIndicator(color = KairoxRed)
                     }
                 }
                 is UiState.Error -> {
@@ -235,7 +235,7 @@ fun WatchlistScreen(
             if (!isSignedIn) {
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
-                is UiState.Loading -> CircularProgressIndicator(color = AnifamCyan, modifier = Modifier.align(Alignment.Center))
+                is UiState.Loading -> CircularProgressIndicator(color = KairoxRed, modifier = Modifier.align(Alignment.Center))
                 is UiState.Error -> AnifamErrorState(message = current.message, onRetry = viewModel::retry, modifier = Modifier.align(Alignment.Center))
                 is UiState.Success -> WatchlistListContent(
                     entries = current.data.watchlist,
@@ -276,7 +276,7 @@ fun FavoritesScreen(
             if (!isSignedIn) {
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
-                is UiState.Loading -> CircularProgressIndicator(color = AnifamCyan, modifier = Modifier.align(Alignment.Center))
+                is UiState.Loading -> CircularProgressIndicator(color = KairoxRed, modifier = Modifier.align(Alignment.Center))
                 is UiState.Error -> AnifamErrorState(message = current.message, onRetry = viewModel::retry, modifier = Modifier.align(Alignment.Center))
                 is UiState.Success -> FavoritesListContent(
                     entries = current.data.favorites,
@@ -324,7 +324,7 @@ fun WatchHistoryScreen(
             if (!isSignedIn) {
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
-                is UiState.Loading -> CircularProgressIndicator(color = AnifamCyan, modifier = Modifier.align(Alignment.Center))
+                is UiState.Loading -> CircularProgressIndicator(color = KairoxRed, modifier = Modifier.align(Alignment.Center))
                 is UiState.Error -> AnifamErrorState(message = current.message, onRetry = viewModel::retry, modifier = Modifier.align(Alignment.Center))
                 is UiState.Success -> WatchHistoryListContent(
                     entries = current.data.watchHistory,
@@ -367,7 +367,7 @@ fun ContinueWatchingScreen(
             if (!isSignedIn) {
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
-                is UiState.Loading -> CircularProgressIndicator(color = AnifamCyan, modifier = Modifier.align(Alignment.Center))
+                is UiState.Loading -> CircularProgressIndicator(color = KairoxRed, modifier = Modifier.align(Alignment.Center))
                 is UiState.Error -> AnifamErrorState(message = current.message, onRetry = viewModel::retry, modifier = Modifier.align(Alignment.Center))
                 is UiState.Success -> WatchHistoryListContent(
                     entries = current.data.continueWatching,
@@ -600,7 +600,7 @@ private fun WatchHistoryListContent(
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = "Resume",
-                            tint = AnifamCyan,
+                            tint = KairoxRed,
                             modifier = Modifier.align(Alignment.Center).size(28.dp)
                         )
                         LinearProgressIndicator(
@@ -609,7 +609,7 @@ private fun WatchHistoryListContent(
                                 .fillMaxWidth()
                                 .height(3.dp)
                                 .align(Alignment.BottomCenter),
-                            color = AnifamCyan
+                            color = KairoxRed
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
@@ -631,7 +631,7 @@ private fun WatchHistoryListContent(
                         Text(
                             text = if (entry.completed) "Completed" else "${formatDurationMs(entry.positionMs)} watched",
                             style = MaterialTheme.typography.labelSmall,
-                            color = AnifamCyan
+                            color = KairoxRed
                         )
                     }
                     IconButton(

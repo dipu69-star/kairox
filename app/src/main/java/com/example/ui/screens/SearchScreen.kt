@@ -49,7 +49,7 @@ import com.example.data.model.UiState
 import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.AnimePosterCard
-import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.KairoxRed
 import com.example.ui.viewmodel.SearchViewModel
 
 @Composable
@@ -86,7 +86,7 @@ fun SearchScreen(
                 onValueChange = viewModel::updateQuery,
                 placeholder = { Text("Search titles, alternate names, genres...") },
                 leadingIcon = {
-                    Icon(Icons.Filled.Search, contentDescription = "Search", tint = AnifamCyan)
+                    Icon(Icons.Filled.Search, contentDescription = "Search", tint = KairoxRed)
                 },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
@@ -99,7 +99,7 @@ fun SearchScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(28.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
@@ -108,7 +108,7 @@ fun SearchScreen(
                     }
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = AnifamCyan,
+                    focusedBorderColor = KairoxRed,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -122,7 +122,7 @@ fun SearchScreen(
         when (val current = uiState) {
             is UiState.Loading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = AnifamCyan)
+                    CircularProgressIndicator(color = KairoxRed)
                 }
             }
 

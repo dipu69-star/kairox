@@ -35,8 +35,7 @@ import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.local.UserPreferencesDataStore
 import com.example.data.remote.attemptAutoSignIn
-import com.example.ui.theme.AnifamCyan
-import com.example.ui.theme.AnifamViolet
+import com.example.ui.theme.KairoxRed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
 
@@ -82,9 +81,9 @@ fun SplashScreen(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            Color(0x99070B14),
-                            Color(0xCC070B14),
-                            Color(0xF5070B14)
+                            Color(0x990B0B0F),
+                            Color(0xCC0B0B0F),
+                            Color(0xF50B0B0F)
                         )
                     )
                 )
@@ -115,11 +114,11 @@ fun SplashScreen(
             Text(
                 text = "ANIME STREAMING",
                 style = MaterialTheme.typography.labelMedium,
-                color = AnifamCyan
+                color = KairoxRed
             )
             Spacer(modifier = Modifier.height(32.dp))
             CircularProgressIndicator(
-                color = AnifamViolet,
+                color = KairoxRed,
                 strokeWidth = 2.5.dp,
                 modifier = Modifier.size(28.dp)
             )

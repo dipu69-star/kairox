@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.data.remote.signOut
-import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.KairoxRed
 
 /**
  * Full-screen gate shown instead of the whole app when the signed-in
@@ -97,8 +97,8 @@ fun BlockedScreen(
                 )
             },
             colors = ButtonDefaults.buttonColors(
-                containerColor = AnifamCyan,
-                contentColor = Color(0xFF04131B)
+                containerColor = KairoxRed,
+                contentColor = Color.White
             ),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier

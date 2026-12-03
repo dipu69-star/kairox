@@ -67,10 +67,9 @@ import com.example.data.remote.signOut
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.decodeProfileImage
-import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.AnifamAmber
+import com.example.ui.theme.KairoxRed
 import com.example.ui.theme.profileAccent
-import com.example.ui.theme.AnifamRose
-import com.example.ui.theme.AnifamViolet
 import com.example.ui.viewmodel.ProfileSettingsViewModel
 
 @Composable
@@ -115,7 +114,7 @@ fun ProfileScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = AnifamCyan)
+                    CircularProgressIndicator(color = KairoxRed)
                 }
             }
 
@@ -278,21 +277,21 @@ fun ProfileScreen(
                             StatCard(
                                 label = "Watchlist",
                                 count = data.watchlistCount,
-                                accent = AnifamCyan,
+                                accent = KairoxRed,
                                 onClick = onOpenWatchlist,
                                 modifier = Modifier.weight(1f)
                             )
                             StatCard(
                                 label = "Favorites",
                                 count = data.favoritesCount,
-                                accent = AnifamRose,
+                                accent = KairoxRed,
                                 onClick = onOpenFavorites,
                                 modifier = Modifier.weight(1f)
                             )
                             StatCard(
                                 label = "Watched",
                                 count = data.watchedCount,
-                                accent = AnifamViolet,
+                                accent = AnifamAmber,
                                 onClick = onOpenWatchHistory,
                                 modifier = Modifier.weight(1f)
                             )
@@ -520,7 +519,7 @@ private fun ProfileMenuRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = AnifamCyan, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = KairoxRed, modifier = Modifier.size(22.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

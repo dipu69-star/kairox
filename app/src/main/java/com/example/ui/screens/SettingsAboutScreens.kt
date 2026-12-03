@@ -45,7 +45,7 @@ import com.example.BuildConfig
 import com.example.R
 import com.example.data.model.ThemeMode
 import com.example.data.model.UiState
-import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.KairoxRed
 import com.example.ui.viewmodel.ProfileSettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -92,7 +92,7 @@ fun SettingsScreen(
                         Text(
                             text = "Appearance",
                             style = MaterialTheme.typography.titleMedium,
-                            color = AnifamCyan
+                            color = KairoxRed
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         ThemeMode.entries.forEach { mode ->
@@ -131,7 +131,7 @@ fun SettingsScreen(
                         Text(
                             text = "Preferred Video Quality",
                             style = MaterialTheme.typography.titleMedium,
-                            color = AnifamCyan
+                            color = KairoxRed
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -159,7 +159,7 @@ fun SettingsScreen(
                         Text(
                             text = "Preferred Subtitle Language",
                             style = MaterialTheme.typography.titleMedium,
-                            color = AnifamCyan
+                            color = KairoxRed
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -255,7 +255,7 @@ fun AboutScreen(
                 Text(
                     text = "KaiRox Native Android Edition • v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = AnifamCyan
+                    color = KairoxRed
                 )
             }
 
@@ -285,7 +285,7 @@ fun AboutScreen(
 @Composable
 private fun AboutInfoRow(label: String, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = AnifamCyan)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = KairoxRed)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }

@@ -55,8 +55,7 @@ import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.remote.onGoogleSignInClicked
 import com.example.ui.components.AnifamLogoBadge
-import com.example.ui.theme.AnifamCyan
-import com.example.ui.theme.AnifamViolet
+import com.example.ui.theme.KairoxRed
 
 @Composable
 fun AuthScreen(
@@ -89,8 +88,8 @@ fun AuthScreen(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0xBB070B14),
-                            Color(0xEE070B14),
+                            Color(0xBB0B0B0F),
+                            Color(0xEE0B0B0F),
                             MaterialTheme.colorScheme.background
                         )
                     )
@@ -242,8 +241,8 @@ fun AuthScreen(
                         },
                         enabled = !isLoading,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AnifamCyan,
-                            contentColor = Color(0xFF04131B)
+                            containerColor = KairoxRed,
+                            contentColor = Color.White
                         ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
@@ -254,7 +253,7 @@ fun AuthScreen(
                         if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
-                                color = Color(0xFF04131B),
+                                color = Color.White,
                                 strokeWidth = 2.5.dp
                             )
                         } else {
@@ -277,7 +276,7 @@ fun AuthScreen(
             Text(
                 text = "Powered by KaiRox & Firebase Auth",
                 style = MaterialTheme.typography.labelSmall,
-                color = AnifamViolet
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -292,7 +291,7 @@ private fun AuthBenefitRow(text: String) {
         Icon(
             imageVector = Icons.Filled.CheckCircle,
             contentDescription = null,
-            tint = AnifamCyan,
+            tint = KairoxRed,
             modifier = Modifier.size(16.dp)
         )
         Text(

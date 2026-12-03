@@ -54,7 +54,7 @@ import com.example.data.model.UiState
 import com.example.data.remote.AiringEntry
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
-import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.KairoxRed
 import com.example.ui.viewmodel.ScheduleViewModel
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -97,7 +97,7 @@ fun ScheduleScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Filled.DateRange, contentDescription = null, tint = AnifamCyan)
+                        Icon(Icons.Filled.DateRange, contentDescription = null, tint = KairoxRed)
                         Text("Schedule")
                     }
                 },
@@ -129,8 +129,8 @@ fun ScheduleScreen(
                     onClick = { tab = 0 },
                     label = { Text("Live") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AnifamCyan,
-                        selectedLabelColor = Color(0xFF04131B)
+                        selectedContainerColor = KairoxRed,
+                        selectedLabelColor = Color.White
                     )
                 )
                 FilterChip(
@@ -138,8 +138,8 @@ fun ScheduleScreen(
                     onClick = { tab = 1 },
                     label = { Text("Catalog") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AnifamCyan,
-                        selectedLabelColor = Color(0xFF04131B)
+                        selectedContainerColor = KairoxRed,
+                        selectedLabelColor = Color.White
                     )
                 )
             }
@@ -209,8 +209,8 @@ private fun LiveScheduleContent(viewModel: ScheduleViewModel) {
                     },
                     label = { Text(liveDayLabel(offset)) },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AnifamCyan,
-                        selectedLabelColor = Color(0xFF04131B)
+                        selectedContainerColor = KairoxRed,
+                        selectedLabelColor = Color.White
                     )
                 )
             }
@@ -222,7 +222,7 @@ private fun LiveScheduleContent(viewModel: ScheduleViewModel) {
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = AnifamCyan)
+                    CircularProgressIndicator(color = KairoxRed)
                 }
             }
 
@@ -341,7 +341,7 @@ private fun LiveAiringRow(
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Bold
                 ),
-                color = if (aired) MaterialTheme.colorScheme.onSurfaceVariant else AnifamCyan,
+                color = if (aired) MaterialTheme.colorScheme.onSurfaceVariant else KairoxRed,
                 maxLines = 1
             )
         }
@@ -371,8 +371,8 @@ private fun CatalogScheduleContent(
                     onClick = { selectedDay = day },
                     label = { Text(SCHEDULE_DAY_SHORT[day]) },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AnifamCyan,
-                        selectedLabelColor = Color(0xFF04131B)
+                        selectedContainerColor = KairoxRed,
+                        selectedLabelColor = Color.White
                     )
                 )
             }
@@ -384,7 +384,7 @@ private fun CatalogScheduleContent(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = AnifamCyan)
+                    CircularProgressIndicator(color = KairoxRed)
                 }
             }
 

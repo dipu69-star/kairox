@@ -67,7 +67,7 @@ import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.decodeProfileImage
 import com.example.ui.components.encodeGalleryImage
-import com.example.ui.theme.AnifamCyan
+import com.example.ui.theme.KairoxRed
 import com.example.ui.theme.PROFILE_ACCENTS
 import com.example.ui.theme.profileAccent
 import com.example.ui.viewmodel.ProfileSettingsViewModel
@@ -238,8 +238,8 @@ fun EditProfileScreen(
                     Button(
                         onClick = onOpenAuth,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AnifamCyan,
-                            contentColor = Color(0xFF04131B)
+                            containerColor = KairoxRed,
+                            contentColor = Color.White
                         )
                     ) {
                         Text("Sign In")
@@ -268,7 +268,7 @@ fun EditProfileScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = AnifamCyan)
+                    CircularProgressIndicator(color = KairoxRed)
                 }
             }
 
@@ -404,7 +404,7 @@ fun EditProfileScreen(
                         ) {
                             if (processingImage) {
                                 CircularProgressIndicator(
-                                    color = AnifamCyan,
+                                    color = KairoxRed,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -574,8 +574,8 @@ fun EditProfileScreen(
                         },
                         enabled = !saving && !processingImage && displayName.isNotBlank(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = AnifamCyan,
-                            contentColor = Color(0xFF04131B)
+                            containerColor = KairoxRed,
+                            contentColor = Color.White
                         ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier

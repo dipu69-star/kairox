@@ -48,8 +48,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.AnifamLogoBadge
-import com.example.ui.theme.AnifamCyan
-import com.example.ui.theme.AnifamViolet
+import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxRedDim
 import kotlinx.coroutines.launch
 
 private data class OnboardingPage(
@@ -161,7 +161,7 @@ fun OnboardingScreen(
                                 .fillMaxSize()
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color.Transparent, Color(0xBB070B14))
+                                        listOf(Color.Transparent, Color(0xBB0B0B0F))
                                     )
                                 )
                         )
@@ -169,7 +169,7 @@ fun OnboardingScreen(
                             modifier = Modifier
                                 .align(Alignment.BottomStart)
                                 .padding(14.dp),
-                            color = Color(0xCC070B14),
+                            color = Color(0xCC0B0B0F),
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Row(
@@ -180,13 +180,13 @@ fun OnboardingScreen(
                                 Icon(
                                     imageVector = page.icon,
                                     contentDescription = null,
-                                    tint = AnifamCyan,
+                                    tint = KairoxRed,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = page.badge,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = AnifamCyan
+                                    color = KairoxRed
                                 )
                             }
                         }
@@ -221,7 +221,7 @@ fun OnboardingScreen(
                             .width(if (active) 28.dp else 8.dp)
                             .clip(CircleShape)
                             .background(
-                                if (active) Brush.horizontalGradient(listOf(AnifamCyan, AnifamViolet))
+                                if (active) Brush.horizontalGradient(listOf(KairoxRed, KairoxRedDim))
                                 else Brush.horizontalGradient(
                                     listOf(
                                         MaterialTheme.colorScheme.outline,

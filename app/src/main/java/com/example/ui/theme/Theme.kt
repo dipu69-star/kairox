@@ -16,14 +16,14 @@ import androidx.core.view.WindowCompat
 import com.example.data.model.ThemeMode
 
 private val AnifamDarkColorScheme = darkColorScheme(
-    primary = AnifamCyan,
-    onPrimary = Color(0xFF04131B),
-    primaryContainer = Color(0xFF0A3245),
-    onPrimaryContainer = Color(0xFF9DF2FF),
+    primary = KairoxRed,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF3D0508),
+    onPrimaryContainer = Color(0xFFFFD9DB),
     secondary = AnifamViolet,
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFF28194E),
-    onSecondaryContainer = Color(0xFFE0CEFF),
+    secondaryContainer = Color(0xFF23232F),
+    onSecondaryContainer = Color(0xFFFFFFFF),
     tertiary = AnifamRose,
     onTertiary = Color(0xFFFFFFFF),
     background = DarkBackground,
@@ -36,7 +36,7 @@ private val AnifamDarkColorScheme = darkColorScheme(
     surfaceContainer = DarkSurfaceVariant,
     surfaceContainerHigh = DarkSurfaceElevated,
     outline = DarkOutline,
-    outlineVariant = Color(0xFF1A2540),
+    outlineVariant = Color(0xFF23232F),
     error = Color(0xFFFF6B81),
     onError = Color(0xFF2B0007)
 )
@@ -44,8 +44,8 @@ private val AnifamDarkColorScheme = darkColorScheme(
 private val AnifamLightColorScheme = lightColorScheme(
     primary = LightCyanPrimary,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD0F4FC),
-    onPrimaryContainer = Color(0xFF002630),
+    primaryContainer = Color(0xFFFBD5D7),
+    onPrimaryContainer = Color(0xFF410003),
     secondary = LightVioletSecondary,
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFEDE2FF),
@@ -62,7 +62,7 @@ private val AnifamLightColorScheme = lightColorScheme(
     surfaceContainer = LightSurfaceVariant,
     surfaceContainerHigh = LightSurfaceElevated,
     outline = LightOutline,
-    outlineVariant = Color(0xFFD8E1F2),
+    outlineVariant = Color(0xFFE3E3E8),
     error = Color(0xFFBA1A1A),
     onError = Color.White
 )
@@ -70,9 +70,9 @@ private val AnifamLightColorScheme = lightColorScheme(
 val AnifamShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(18.dp),
+    extraLarge = RoundedCornerShape(24.dp)
 )
 
 @Composable
