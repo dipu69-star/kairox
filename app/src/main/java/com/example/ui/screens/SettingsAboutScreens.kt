@@ -63,7 +63,7 @@ import com.example.R
 import com.example.data.model.ThemeMode
 import com.example.data.model.UiState
 import com.example.ui.theme.ACCENT_PRESETS
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.theme.accentColorFromArgb
 import com.example.ui.viewmodel.ProfileSettingsViewModel
 
@@ -112,7 +112,7 @@ fun SettingsScreen(
                         Text(
                             text = "Appearance",
                             style = MaterialTheme.typography.titleMedium,
-                            color = KairoxRed
+                            color = KairoxAccent
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         ThemeMode.entries.forEach { mode ->
@@ -138,7 +138,7 @@ fun SettingsScreen(
                         // Accent colour (1.5.1): presets + a fully custom
                         // picker. Applies live across the whole app and is
                         // stored locally (DataStore), so it survives
-                        // restarts. Netflix Red is the default.
+                        // restarts. Electric Violet is the default.
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = "Accent colour",
@@ -174,7 +174,7 @@ fun SettingsScreen(
                         Text(
                             text = "Preferred Video Quality",
                             style = MaterialTheme.typography.titleMedium,
-                            color = KairoxRed
+                            color = KairoxAccent
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -202,7 +202,7 @@ fun SettingsScreen(
                         Text(
                             text = "Preferred Subtitle Language",
                             style = MaterialTheme.typography.titleMedium,
-                            color = KairoxRed
+                            color = KairoxAccent
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -298,7 +298,7 @@ fun AboutScreen(
                 Text(
                     text = "KaiRox Native Android Edition • v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = KairoxRed
+                    color = KairoxAccent
                 )
             }
 
@@ -328,7 +328,7 @@ fun AboutScreen(
 @Composable
 private fun AboutInfoRow(label: String, value: String) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = KairoxRed)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = KairoxAccent)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }

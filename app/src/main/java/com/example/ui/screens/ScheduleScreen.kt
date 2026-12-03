@@ -54,7 +54,7 @@ import com.example.data.model.UiState
 import com.example.data.remote.AiringEntry
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.ScheduleViewModel
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -97,7 +97,7 @@ fun ScheduleScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Filled.DateRange, contentDescription = null, tint = KairoxRed)
+                        Icon(Icons.Filled.DateRange, contentDescription = null, tint = KairoxAccent)
                         Text("Schedule")
                     }
                 },
@@ -129,7 +129,7 @@ fun ScheduleScreen(
                     onClick = { tab = 0 },
                     label = { Text("Live") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxRed,
+                        selectedContainerColor = KairoxAccent,
                         selectedLabelColor = Color.White
                     )
                 )
@@ -138,7 +138,7 @@ fun ScheduleScreen(
                     onClick = { tab = 1 },
                     label = { Text("Catalog") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxRed,
+                        selectedContainerColor = KairoxAccent,
                         selectedLabelColor = Color.White
                     )
                 )
@@ -209,7 +209,7 @@ private fun LiveScheduleContent(viewModel: ScheduleViewModel) {
                     },
                     label = { Text(liveDayLabel(offset)) },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxRed,
+                        selectedContainerColor = KairoxAccent,
                         selectedLabelColor = Color.White
                     )
                 )
@@ -222,7 +222,7 @@ private fun LiveScheduleContent(viewModel: ScheduleViewModel) {
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = KairoxRed)
+                    CircularProgressIndicator(color = KairoxAccent)
                 }
             }
 
@@ -341,7 +341,7 @@ private fun LiveAiringRow(
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Bold
                 ),
-                color = if (aired) MaterialTheme.colorScheme.onSurfaceVariant else KairoxRed,
+                color = if (aired) MaterialTheme.colorScheme.onSurfaceVariant else KairoxAccent,
                 maxLines = 1
             )
         }
@@ -371,7 +371,7 @@ private fun CatalogScheduleContent(
                     onClick = { selectedDay = day },
                     label = { Text(SCHEDULE_DAY_SHORT[day]) },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxRed,
+                        selectedContainerColor = KairoxAccent,
                         selectedLabelColor = Color.White
                     )
                 )
@@ -384,7 +384,7 @@ private fun CatalogScheduleContent(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = KairoxRed)
+                    CircularProgressIndicator(color = KairoxAccent)
                 }
             }
 

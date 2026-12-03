@@ -11,16 +11,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmarks
-import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.Bookmarks
-import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -96,7 +96,7 @@ import com.example.ui.screens.CommunityScreen
 import com.example.ui.screens.NotificationsScreen
 import com.example.ui.screens.PostComposerScreen
 import com.example.ui.screens.PostDetailScreen
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.AnimeDetailViewModel
 import com.example.ui.viewmodel.CommunityViewModel
 import com.example.ui.viewmodel.DownloadsViewModel
@@ -216,7 +216,7 @@ fun AnifamRootApp(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = KairoxRed)
+                CircularProgressIndicator(color = KairoxAccent)
             }
 
             else -> key(currentUser?.uid ?: "guest") {
@@ -263,9 +263,9 @@ private fun AppShell(
     val topLevelTabs = remember {
         listOf(
             TopLevelTab(HomeRoute, "Home", Icons.Filled.Home, Icons.Outlined.Home),
-            TopLevelTab(GenresRoute, "Genres", Icons.Filled.Category, Icons.Outlined.Category),
+            TopLevelTab(GenresRoute, "Discover", Icons.Filled.Explore, Icons.Outlined.Explore),
             TopLevelTab(CommunityRoute, "Community", Icons.Filled.Forum, Icons.Outlined.Forum),
-            TopLevelTab(MyListRoute(), "My List", Icons.Filled.Bookmarks, Icons.Outlined.Bookmarks),
+            TopLevelTab(MyListRoute(), "Library", Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary),
             TopLevelTab(ProfileRoute, "Profile", Icons.Filled.Person, Icons.Outlined.Person)
         )
     }
@@ -901,8 +901,9 @@ private fun AppShell(
         Scaffold(
             bottomBar = {
                 if (showNavigationChrome) {
-                    // Floating pill navigation (Netflix style 1.5.0, made
-                    // "Classic Light" in 1.5.1): a SOLID opaque surface
+                    // Floating pill navigation (1.5.0, made "Classic
+                    // Light" in 1.5.1, kept by the 1.6.0 violet theme): a
+                    // SOLID opaque surface
                     // capsule — no translucency or glass effect, so it
                     // costs one flat fill on low-end phones. The selected
                     // tab is a filled accent capsule with icon + label, the
@@ -933,7 +934,7 @@ private fun AppShell(
                                     Surface(
                                         onClick = { navigateTopLevel(tab.route) },
                                         shape = RoundedCornerShape(20.dp),
-                                        color = if (selected) KairoxRed else Color.Transparent
+                                        color = if (selected) KairoxAccent else Color.Transparent
                                     ) {
                                         Row(
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

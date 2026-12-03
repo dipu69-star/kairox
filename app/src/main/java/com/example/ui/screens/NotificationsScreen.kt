@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.AppNotification
 import com.example.data.model.NotificationTypes
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.NotificationsViewModel
 import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
@@ -159,12 +159,12 @@ private fun NotificationRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(KairoxRed.copy(alpha = 0.14f))
+                .background(KairoxAccent.copy(alpha = 0.14f))
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = KairoxRed,
+                tint = KairoxAccent,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -200,7 +200,7 @@ private fun NotificationRow(
                 modifier = Modifier
                     .size(9.dp)
                     .clip(CircleShape)
-                    .background(KairoxRed)
+                    .background(KairoxAccent)
             )
         }
     }

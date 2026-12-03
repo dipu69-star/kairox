@@ -85,7 +85,7 @@ import com.example.ui.components.RankedPosterCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.ShimmerLoadingRow
 import com.example.ui.theme.AnifamAmber
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.HomeData
 import com.example.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.delay
@@ -275,7 +275,7 @@ private fun HomeTopBar(
                     BadgedBox(
                         badge = {
                             if (notificationUnread > 0) {
-                                Badge(containerColor = KairoxRed) {
+                                Badge(containerColor = KairoxAccent) {
                                     Text(
                                         text = if (notificationUnread > 99) {
                                             "99+"
@@ -366,17 +366,6 @@ private fun HomeContent(
             }
         }
 
-        if (data.continueWatching.isNotEmpty()) {
-            item {
-                ContinueWatchingSection(
-                    items = data.continueWatching,
-                    animeTypes = data.continueWatchingTypes,
-                    onPlayEpisode = onPlayEpisode,
-                    onSeeAll = onOpenContinueWatching
-                )
-            }
-        }
-
         if (data.trendingAnime.isNotEmpty()) {
             item {
                 RankedPosterRail(
@@ -385,26 +374,6 @@ private fun HomeContent(
                     onAnimeClick = onAnimeClick,
                     actionLabel = "See all",
                     onActionClick = onOpenTrending
-                )
-            }
-        }
-
-        if (data.top10Anime.isNotEmpty()) {
-            item {
-                RankedPosterRail(
-                    title = "Top 10",
-                    animeList = data.top10Anime,
-                    onAnimeClick = onAnimeClick
-                )
-            }
-        }
-
-        if (data.latestEpisodes.isNotEmpty()) {
-            item {
-                LatestEpisodesRail(
-                    episodes = data.latestEpisodes,
-                    onEpisodeClick = { ep -> onPlayEpisode(ep.animeId, ep.id, -1L) },
-                    onSeeAll = onOpenLatestReleases
                 )
             }
         }
@@ -424,6 +393,47 @@ private fun HomeContent(
                 AnimePosterRail(
                     title = "Recently Added",
                     animeList = data.recentlyAddedAnime,
+                    onAnimeClick = onAnimeClick
+                )
+            }
+        }
+
+        if (data.latestEpisodes.isNotEmpty()) {
+            item {
+                LatestEpisodesRail(
+                    episodes = data.latestEpisodes,
+                    onEpisodeClick = { ep -> onPlayEpisode(ep.animeId, ep.id, -1L) },
+                    onSeeAll = onOpenLatestReleases
+                )
+            }
+        }
+
+        if (data.continueWatching.isNotEmpty()) {
+            item {
+                ContinueWatchingSection(
+                    items = data.continueWatching,
+                    animeTypes = data.continueWatchingTypes,
+                    onPlayEpisode = onPlayEpisode,
+                    onSeeAll = onOpenContinueWatching
+                )
+            }
+        }
+
+        if (data.topRatedAnime.isNotEmpty()) {
+            item {
+                AnimePosterRail(
+                    title = "Top Rated",
+                    animeList = data.topRatedAnime,
+                    onAnimeClick = onAnimeClick
+                )
+            }
+        }
+
+        if (data.top10Anime.isNotEmpty()) {
+            item {
+                RankedPosterRail(
+                    title = "Top 10",
+                    animeList = data.top10Anime,
                     onAnimeClick = onAnimeClick
                 )
             }
@@ -466,7 +476,7 @@ private fun AnnouncementBanner(settings: AppSettings) {
     if (text.isBlank()) return
     val context = LocalContext.current
     val warning = settings.bannerType.equals("warning", ignoreCase = true)
-    val accent = if (warning) AnifamAmber else KairoxRed
+    val accent = if (warning) AnifamAmber else KairoxAccent
     val link = settings.bannerLink.trim()
     val content: @Composable () -> Unit = {
         Row(
@@ -625,9 +635,9 @@ private fun FeaturedHeroBanner(
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    Color(0x100B0B0F),
-                                    Color(0x550B0B0F),
-                                    Color(0xF20B0B0F)
+                                    Color(0x100B0B0E),
+                                    Color(0x550B0B0E),
+                                    Color(0xF20B0B0E)
                                 )
                             )
                         )
@@ -703,7 +713,7 @@ private fun FeaturedHeroBanner(
                                 else onAnimeClick(anime.id)
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = KairoxRed,
+                                containerColor = KairoxAccent,
                                 contentColor = Color.White
                             ),
                             shape = CircleShape,
@@ -765,7 +775,7 @@ private fun FeaturedHeroBanner(
                             .size(6.dp)
                             .clip(CircleShape)
                             .background(
-                                if (selected) KairoxRed
+                                if (selected) KairoxAccent
                                 else Color.White.copy(alpha = 0.4f)
                             )
                     )

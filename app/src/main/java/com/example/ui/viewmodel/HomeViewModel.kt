@@ -29,6 +29,8 @@ data class HomeData(
     val trendingAnime: List<Anime> = emptyList(),
     // Top 10 chart: published anime ranked by popularityScore (existing field).
     val top10Anime: List<Anime> = emptyList(),
+    // Top Rated rail (1.6.0): published anime with a rating, best first.
+    val topRatedAnime: List<Anime> = emptyList(),
     val popularAnime: List<Anime> = emptyList(),
     val recentlyAddedAnime: List<Anime> = emptyList(),
     val latestEpisodes: List<Episode> = emptyList(),
@@ -120,6 +122,10 @@ class HomeViewModel(
                 val top10 = animeList
                     .sortedByDescending { it.popularityScore }
                     .take(10)
+                val topRated = animeList
+                    .filter { it.rating > 0.0 }
+                    .sortedByDescending { it.rating }
+                    .take(12)
                 val popular = animeList.filter { it.popular }
                     .ifEmpty { animeList.sortedByDescending { it.rating }.take(12) }
                 val recentlyAdded = animeList
@@ -162,6 +168,7 @@ class HomeViewModel(
                         featuredAnime = featured,
                         trendingAnime = trending,
                         top10Anime = top10,
+                        topRatedAnime = topRated,
                         popularAnime = popular,
                         recentlyAddedAnime = recentlyAdded,
                         latestEpisodes = latestEpisodes,

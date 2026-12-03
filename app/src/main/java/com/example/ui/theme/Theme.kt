@@ -22,8 +22,8 @@ import com.example.data.model.ThemeMode
  * (1.5.1): [accent] becomes the Material primary in both schemes, with
  * the container tones derived by blending toward black/white so any
  * chosen colour — preset or fully custom — keeps readable containers.
- * With the default Netflix red the derived values match the hand-tuned
- * 1.5.0 constants (#3D0508 / #FFD9DB dark, #FBD5D7 / #410003 light).
+ * The default accent is the 1.6.0 electric violet (#8B5CF6) on charcoal
+ * neutrals; the derivation logic is unchanged from 1.5.1.
  */
 private fun anifamDarkColorScheme(accent: Color) = darkColorScheme(
     primary = accent,
@@ -32,7 +32,7 @@ private fun anifamDarkColorScheme(accent: Color) = darkColorScheme(
     onPrimaryContainer = lerp(accent, Color.White, 0.83f),
     secondary = AnifamViolet,
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFF23232F),
+    secondaryContainer = DarkSurfaceElevated,
     onSecondaryContainer = Color(0xFFFFFFFF),
     tertiary = AnifamRose,
     onTertiary = Color(0xFFFFFFFF),
@@ -46,7 +46,7 @@ private fun anifamDarkColorScheme(accent: Color) = darkColorScheme(
     surfaceContainer = DarkSurfaceVariant,
     surfaceContainerHigh = DarkSurfaceElevated,
     outline = DarkOutline,
-    outlineVariant = Color(0xFF23232F),
+    outlineVariant = DarkSurfaceElevated,
     error = Color(0xFFFF6B81),
     onError = Color(0xFF2B0007)
 )
@@ -93,7 +93,7 @@ val AnifamShapes = Shapes(
 @Composable
 fun AnifamTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
-    accentColor: Color = KairoxRedDefault,
+    accentColor: Color = KairoxAccentDefault,
     content: @Composable () -> Unit
 ) {
     val useDark = when (themeMode) {
@@ -107,7 +107,7 @@ fun AnifamTheme(
         anifamLightColorScheme(accentColor)
     }
 
-    // Keep the global accent state in sync so the many direct KairoxRed
+    // Keep the global accent state in sync so the many direct KairoxAccent
     // call sites (progress bars, badges, player seekbar, selected pills)
     // follow the same chosen colour as the Material scheme — live, with
     // no restart.

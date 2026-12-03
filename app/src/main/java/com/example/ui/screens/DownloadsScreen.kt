@@ -52,7 +52,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.offline.Download
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.DownloadItemUi
 import com.example.ui.viewmodel.DownloadsViewModel
 import java.util.Locale
@@ -86,7 +86,7 @@ fun DownloadsScreen(
                                 "${state.items.size} saved · ${formatDownloadBytes(state.totalBytes)}"
                             },
                             style = MaterialTheme.typography.labelSmall,
-                            color = KairoxRed
+                            color = KairoxAccent
                         )
                     }
                 },
@@ -112,7 +112,7 @@ fun DownloadsScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = KairoxRed)
+                    CircularProgressIndicator(color = KairoxAccent)
                 }
             }
 
@@ -208,7 +208,7 @@ private fun DownloadRow(
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
                         contentDescription = "Downloaded",
-                        tint = KairoxRed,
+                        tint = KairoxAccent,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(4.dp)
@@ -222,7 +222,7 @@ private fun DownloadRow(
                     Text(
                         text = meta.animeTitle,
                         style = MaterialTheme.typography.labelMedium,
-                        color = KairoxRed,
+                        color = KairoxAccent,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -256,12 +256,12 @@ private fun DownloadRow(
                         LinearProgressIndicator(
                             progress = { (percent / 100f).coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth(),
-                            color = KairoxRed
+                            color = KairoxAccent
                         )
                     } else {
                         LinearProgressIndicator(
                             modifier = Modifier.fillMaxWidth(),
-                            color = KairoxRed
+                            color = KairoxAccent
                         )
                     }
                 }

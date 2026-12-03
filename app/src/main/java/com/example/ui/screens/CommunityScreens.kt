@@ -89,7 +89,7 @@ import com.example.data.model.PostComment
 import com.example.data.model.TierRow
 import com.example.data.model.communityPostTypeLabel
 import com.example.ui.components.AnifamAsyncImage
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.CommunityViewModel
 import com.example.ui.viewmodel.FeedSort
 import com.example.ui.viewmodel.PostComposerViewModel
@@ -98,7 +98,7 @@ import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-private val AdminBadgeColor = Color(0xFFD32F2F)
+private val AdminBadgeColor = Color(0xFF7C3AED)
 
 private fun formatRelativeTime(timestamp: Timestamp?): String {
     if (timestamp == null) return "now"
@@ -134,7 +134,7 @@ private fun AuthorAvatar(name: String, photoUrl: String, size: Int = 40) {
                 Text(
                     text = name.trim().firstOrNull()?.uppercase() ?: "?",
                     style = MaterialTheme.typography.titleSmall,
-                    color = KairoxRed
+                    color = KairoxAccent
                 )
             }
         }
@@ -160,12 +160,12 @@ private fun AdminBadge() {
 private fun TypeTag(type: String) {
     Surface(
         shape = RoundedCornerShape(6.dp),
-        color = KairoxRed.copy(alpha = 0.15f)
+        color = KairoxAccent.copy(alpha = 0.15f)
     ) {
         Text(
             text = communityPostTypeLabel(type),
             style = MaterialTheme.typography.labelSmall,
-            color = KairoxRed,
+            color = KairoxAccent,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
         )
     }
@@ -191,7 +191,7 @@ private fun VotePill(
                 Icon(
                     imageVector = Icons.Filled.KeyboardArrowUp,
                     contentDescription = "Upvote",
-                    tint = if (ownVote == 1L) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (ownVote == 1L) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
@@ -206,7 +206,7 @@ private fun VotePill(
                 Icon(
                     imageVector = Icons.Filled.KeyboardArrowDown,
                     contentDescription = "Downvote",
-                    tint = if (ownVote == -1L) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = if (ownVote == -1L) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -252,7 +252,7 @@ private fun AttachedAnimeCard(
                 Text(
                     text = "View anime",
                     style = MaterialTheme.typography.labelSmall,
-                    color = KairoxRed
+                    color = KairoxAccent
                 )
             }
         }
@@ -290,7 +290,7 @@ private fun PollSection(
                     .clip(RoundedCornerShape(10.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
                     .then(
-                        if (selected) Modifier.background(KairoxRed.copy(alpha = 0.14f))
+                        if (selected) Modifier.background(KairoxAccent.copy(alpha = 0.14f))
                         else Modifier
                     )
                     .clickable { onChoice(index.toString()) }
@@ -302,7 +302,7 @@ private fun PollSection(
                             .fillMaxHeight()
                             .fillMaxWidth(pct / 100f)
                             .background(
-                                if (selected) KairoxRed.copy(alpha = 0.40f)
+                                if (selected) KairoxAccent.copy(alpha = 0.40f)
                                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
                             )
                     )
@@ -326,7 +326,7 @@ private fun PollSection(
                     Text(
                         text = "$pct%",
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (selected) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -376,7 +376,7 @@ private fun MatchupSection(
             }
             Surface(
                 shape = CircleShape,
-                color = KairoxRed,
+                color = KairoxAccent,
                 modifier = Modifier
                     .size(40.dp)
                     .align(Alignment.Center)
@@ -406,7 +406,7 @@ private fun MatchupSection(
                     modifier = Modifier
                         .fillMaxHeight()
                         .weight(aWeight)
-                        .background(KairoxRed)
+                        .background(KairoxAccent)
                 )
             }
             if (bWeight > 0f) {
@@ -439,7 +439,7 @@ private fun MatchupSide(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = if (selected) BorderStroke(2.dp, KairoxRed) else null,
+        border = if (selected) BorderStroke(2.dp, KairoxAccent) else null,
         modifier = modifier.clickable { onVote() }
     ) {
         Column(
@@ -468,7 +468,7 @@ private fun MatchupSide(
             Text(
                 text = if (pct != null) "$pct% · $votes" else "$votes votes",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (selected) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (selected) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -631,7 +631,7 @@ private fun PostHeader(
                 Icon(
                     imageVector = Icons.Filled.PushPin,
                     contentDescription = "Pinned",
-                    tint = KairoxRed,
+                    tint = KairoxAccent,
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -786,7 +786,7 @@ fun CommunityScreen(
                         onClick = { viewModel.selectType(null) },
                         label = { Text("All") },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = KairoxRed,
+                            selectedContainerColor = KairoxAccent,
                             selectedLabelColor = Color.White
                         )
                     )
@@ -797,7 +797,7 @@ fun CommunityScreen(
                         onClick = { viewModel.selectType(value) },
                         label = { Text(label) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = KairoxRed,
+                            selectedContainerColor = KairoxAccent,
                             selectedLabelColor = Color.White
                         )
                     )
@@ -820,7 +820,7 @@ fun CommunityScreen(
                     onClick = { viewModel.setSort(FeedSort.NEWEST) },
                     label = { Text("Newest") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxRed,
+                        selectedContainerColor = KairoxAccent,
                         selectedLabelColor = Color.White
                     ),
                     modifier = Modifier.testTag("community_sort_newest")
@@ -830,7 +830,7 @@ fun CommunityScreen(
                     onClick = { viewModel.setSort(FeedSort.TOP) },
                     label = { Text("Top") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxRed,
+                        selectedContainerColor = KairoxAccent,
                         selectedLabelColor = Color.White
                     ),
                     modifier = Modifier.testTag("community_sort_top")
@@ -902,7 +902,7 @@ fun CommunityScreen(
 
         ExtendedFloatingActionButton(
             onClick = { if (signedIn) onCompose() else onSignInRequired() },
-            containerColor = KairoxRed,
+            containerColor = KairoxAccent,
             contentColor = Color.White,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -971,7 +971,7 @@ fun PostDetailScreen(
         val currentPost = post
         if (currentPost == null) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = KairoxRed)
+                CircularProgressIndicator(color = KairoxAccent)
             }
             return@Column
         }
@@ -1142,7 +1142,7 @@ fun PostDetailScreen(
                         Text(
                             text = "Replying to ${replyTarget.authorName}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = KairoxRed,
+                            color = KairoxAccent,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -1190,7 +1190,7 @@ fun PostDetailScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
                             contentDescription = "Send comment",
-                            tint = if (commentText.isNotBlank()) KairoxRed
+                            tint = if (commentText.isNotBlank()) KairoxAccent
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -1200,7 +1200,7 @@ fun PostDetailScreen(
             Button(
                 onClick = onSignInRequired,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = KairoxRed,
+                    containerColor = KairoxAccent,
                     contentColor = Color.White
                 ),
                 modifier = Modifier
@@ -1256,7 +1256,7 @@ private fun CommentRow(
                 Text(
                     text = "Replying to $replyingToName",
                     style = MaterialTheme.typography.labelSmall,
-                    color = KairoxRed,
+                    color = KairoxAccent,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1279,7 +1279,7 @@ private fun CommentRow(
                     Icon(
                         imageVector = if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         contentDescription = if (liked) "Unlike comment" else "Like comment",
-                        tint = if (liked) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (liked) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp)
                     )
                 }
@@ -1287,7 +1287,7 @@ private fun CommentRow(
                     Text(
                         text = comment.likeCount.toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (liked) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (liked) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 if (onReply != null) {
@@ -1478,7 +1478,7 @@ fun PostComposerScreen(
                 },
                 enabled = canPublish,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = KairoxRed,
+                    containerColor = KairoxAccent,
                     contentColor = Color.White
                 ),
                 modifier = Modifier
@@ -1514,7 +1514,7 @@ fun PostComposerScreen(
                         enabled = !isEditMode,
                         label = { Text(label) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = KairoxRed,
+                            selectedContainerColor = KairoxAccent,
                             selectedLabelColor = Color.White
                         )
                     )
@@ -1646,7 +1646,7 @@ fun PostComposerScreen(
                     Text(
                         text = "VS",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = KairoxRed,
+                        color = KairoxAccent,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
@@ -1850,7 +1850,7 @@ fun PostComposerScreen(
                         Button(
                             onClick = { pickerTarget = null },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = KairoxRed,
+                                containerColor = KairoxAccent,
                                 contentColor = Color.White
                             )
                         ) {
@@ -1944,7 +1944,7 @@ fun PostComposerScreen(
                                     Icon(
                                         imageVector = Icons.Filled.Check,
                                         contentDescription = "Added",
-                                        tint = KairoxRed,
+                                        tint = KairoxAccent,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
@@ -2003,7 +2003,7 @@ private fun MatchupPickRow(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = KairoxRed
+                        color = KairoxAccent
                     )
                     Text(
                         text = anime.title,

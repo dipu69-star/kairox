@@ -68,7 +68,7 @@ import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.decodeProfileImage
 import com.example.ui.theme.AnifamAmber
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.theme.profileAccent
 import com.example.ui.viewmodel.ProfileSettingsViewModel
 
@@ -114,7 +114,7 @@ fun ProfileScreen(
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = KairoxRed)
+                    CircularProgressIndicator(color = KairoxAccent)
                 }
             }
 
@@ -277,14 +277,14 @@ fun ProfileScreen(
                             StatCard(
                                 label = "Watchlist",
                                 count = data.watchlistCount,
-                                accent = KairoxRed,
+                                accent = KairoxAccent,
                                 onClick = onOpenWatchlist,
                                 modifier = Modifier.weight(1f)
                             )
                             StatCard(
                                 label = "Favorites",
                                 count = data.favoritesCount,
-                                accent = KairoxRed,
+                                accent = KairoxAccent,
                                 onClick = onOpenFavorites,
                                 modifier = Modifier.weight(1f)
                             )
@@ -519,7 +519,7 @@ private fun ProfileMenuRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = KairoxRed, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = KairoxAccent, modifier = Modifier.size(22.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

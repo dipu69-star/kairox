@@ -55,7 +55,7 @@ import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.remote.onGoogleSignInClicked
 import com.example.ui.components.AnifamLogoBadge
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 
 @Composable
 fun AuthScreen(
@@ -88,8 +88,8 @@ fun AuthScreen(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0xBB0B0B0F),
-                            Color(0xEE0B0B0F),
+                            Color(0xBB0B0B0E),
+                            Color(0xEE0B0B0E),
                             MaterialTheme.colorScheme.background
                         )
                     )
@@ -241,7 +241,7 @@ fun AuthScreen(
                         },
                         enabled = !isLoading,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = KairoxRed,
+                            containerColor = KairoxAccent,
                             contentColor = Color.White
                         ),
                         shape = RoundedCornerShape(14.dp),
@@ -291,7 +291,7 @@ private fun AuthBenefitRow(text: String) {
         Icon(
             imageVector = Icons.Filled.CheckCircle,
             contentDescription = null,
-            tint = KairoxRed,
+            tint = KairoxAccent,
             modifier = Modifier.size(16.dp)
         )
         Text(

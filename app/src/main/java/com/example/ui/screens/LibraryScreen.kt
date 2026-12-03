@@ -73,7 +73,7 @@ import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.AnimePosterCard
 import com.example.ui.components.EpisodeRailCard
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.LibrarySort
 import com.example.ui.viewmodel.LibraryViewModel
 
@@ -200,7 +200,7 @@ fun AnimeLibraryScreen(
         when {
             state.isInitialLoading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = KairoxRed)
+                    CircularProgressIndicator(color = KairoxAccent)
                 }
             }
 
@@ -335,7 +335,7 @@ private fun GenreCard(
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color.Transparent, Color(0xCC0B0B0F))
+                            listOf(Color.Transparent, Color(0xCC0B0B0E))
                         )
                     )
             )
@@ -491,7 +491,7 @@ fun TrendingScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Filled.Whatshot, contentDescription = null, tint = KairoxRed)
+                        Icon(Icons.Filled.Whatshot, contentDescription = null, tint = KairoxAccent)
                         Text("Trending Anime")
                     }
                 },
@@ -506,7 +506,7 @@ fun TrendingScreen(
     ) { padding ->
         if (state.isInitialLoading) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = KairoxRed)
+                CircularProgressIndicator(color = KairoxAccent)
             }
         } else if (trendingList.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -561,7 +561,7 @@ fun LatestReleasesScreen(
         when (val current = episodesState) {
             is UiState.Loading -> {
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = KairoxRed)
+                    CircularProgressIndicator(color = KairoxAccent)
                 }
             }
             is UiState.Error -> {
@@ -611,7 +611,7 @@ fun LatestReleasesScreen(
                                         Text(
                                             text = ep.animeTitle.ifBlank { "KaiRox" },
                                             style = MaterialTheme.typography.labelMedium,
-                                            color = KairoxRed,
+                                            color = KairoxAccent,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -633,7 +633,7 @@ fun LatestReleasesScreen(
                                         Text(
                                             text = "View Series →",
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = KairoxRed,
+                                            color = KairoxAccent,
                                             modifier = Modifier
                                                 .clickable { onAnimeClick(ep.animeId) }
                                                 .padding(vertical = 4.dp)

@@ -20,7 +20,7 @@ data class LocalPreferences(
     val onboardingCompleted: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.DARK,
     // User-chosen app accent (1.5.1), stored as an ARGB Long.
-    // 0L = never chosen -> the default Netflix red applies.
+    // 0L = never chosen -> the default electric violet applies (1.6.0).
     val accentColorArgb: Long = 0L,
     val preferredQuality: String = "Auto",
     val preferredSubtitleLang: String = "off",

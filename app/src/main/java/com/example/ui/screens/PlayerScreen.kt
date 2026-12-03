@@ -140,7 +140,7 @@ import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.EpisodeDownloadButton
 import com.example.ui.components.formatDurationMs
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.PlayerViewModel
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.delay
@@ -618,7 +618,7 @@ fun PlayerScreen(
             when {
                 state.isLoading -> {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = KairoxRed)
+                        CircularProgressIndicator(color = KairoxAccent)
                     }
                 }
 
@@ -786,7 +786,7 @@ fun PlayerScreen(
 
                     if (isBuffering && playerErrorMessage == null) {
                         CircularProgressIndicator(
-                            color = KairoxRed,
+                            color = KairoxAccent,
                             modifier = Modifier.align(Alignment.Center)
                         )
                     }
@@ -795,7 +795,7 @@ fun PlayerScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Color(0xCC0B0B0F)),
+                                .background(Color(0xCC0B0B0E)),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
@@ -1052,7 +1052,7 @@ fun PlayerScreen(
                                     PlayerControlButton(
                                         icon = Icons.Filled.Speed,
                                         label = "Speed (${if (playbackSpeed % 1f == 0f) "${playbackSpeed.toInt()}x" else "${playbackSpeed}x"})",
-                                        tint = if (playbackSpeed != 1.0f) KairoxRed else Color.White,
+                                        tint = if (playbackSpeed != 1.0f) KairoxAccent else Color.White,
                                         onClick = { showSpeedDialog = true; controlsTouchTick += 1 },
                                         modifier = Modifier.testTag("player_speed_button")
                                     )
@@ -1083,14 +1083,14 @@ fun PlayerScreen(
                                     PlayerControlButton(
                                         icon = Icons.Filled.Subtitles,
                                         label = "Audio & Subtitles",
-                                        tint = if (selectedSubtitleLabel != "Off" || selectedAudioLabel != "Default") KairoxRed else Color.White,
+                                        tint = if (selectedSubtitleLabel != "Off" || selectedAudioLabel != "Default") KairoxAccent else Color.White,
                                         onClick = { showAudioSubtitleDialog = true; controlsTouchTick += 1 },
                                         modifier = Modifier.testTag("player_subtitle_button")
                                     )
                                     PlayerControlButton(
                                         icon = Icons.Filled.HighQuality,
                                         label = "Quality",
-                                        tint = if (selectedQualityLabel != "Auto") KairoxRed else Color.White,
+                                        tint = if (selectedQualityLabel != "Auto") KairoxAccent else Color.White,
                                         onClick = { showQualityDialog = true; controlsTouchTick += 1 },
                                         modifier = Modifier.testTag("player_quality_button")
                                     )
@@ -1147,7 +1147,7 @@ fun PlayerScreen(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .clip(CircleShape)
-                                    .background(Color(0x990B0B0F))
+                                    .background(Color(0x990B0B0E))
                                     .minimumInteractiveComponentSize()
                                     .testTag("player_unlock_button")
                             ) {
@@ -1190,7 +1190,7 @@ fun PlayerScreen(
                             .fillMaxWidth(0.62f)
                     ) {
                         Surface(
-                            color = Color(0xF514141C),
+                            color = Color(0xF515151B),
                             modifier = Modifier
                                 .fillMaxSize()
                                 // Swallow taps on panel dead space so they
@@ -1258,7 +1258,7 @@ fun PlayerScreen(
                                                     color = if (isCurrent) {
                                                         MaterialTheme.colorScheme.onPrimaryContainer
                                                     } else {
-                                                        KairoxRed
+                                                        KairoxAccent
                                                     }
                                                 )
                                                 Text(
@@ -1308,7 +1308,7 @@ fun PlayerScreen(
                             Text(
                                 text = state.anime?.title ?: ep.animeTitle,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = KairoxRed
+                                color = KairoxAccent
                             )
                             Text(
                                 text = "Episode ${ep.episodeNumber}: ${ep.title}",
@@ -1377,7 +1377,7 @@ fun PlayerScreen(
                             color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                             border = BorderStroke(
                                 1.dp,
-                                if (isCurrent) KairoxRed else MaterialTheme.colorScheme.outlineVariant
+                                if (isCurrent) KairoxAccent else MaterialTheme.colorScheme.outlineVariant
                             )
                         ) {
                             Row(
@@ -1388,7 +1388,7 @@ fun PlayerScreen(
                                 Text(
                                     text = "EP ${sibling.episodeNumber}",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else KairoxRed
+                                    color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer else KairoxAccent
                                 )
                                 Text(
                                     text = sibling.title,
@@ -1431,7 +1431,7 @@ fun PlayerScreen(
                                     .padding(vertical = 16.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                CircularProgressIndicator(color = KairoxRed)
+                                CircularProgressIndicator(color = KairoxAccent)
                             }
                         }
                     }
@@ -1445,7 +1445,7 @@ fun PlayerScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 TextButton(onClick = { viewModel.retryComments() }) {
-                                    Text("Retry", color = KairoxRed)
+                                    Text("Retry", color = KairoxAccent)
                                 }
                             }
                         }
@@ -1511,7 +1511,7 @@ fun PlayerScreen(
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Filled.Send,
                                         contentDescription = "Send comment",
-                                        tint = if (episodeCommentText.isNotBlank()) KairoxRed
+                                        tint = if (episodeCommentText.isNotBlank()) KairoxAccent
                                         else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
@@ -1529,7 +1529,7 @@ fun PlayerScreen(
                         Button(
                             onClick = onSignInClick,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = KairoxRed,
+                                containerColor = KairoxAccent,
                                 contentColor = Color.White
                             ),
                             modifier = Modifier.fillMaxWidth()
@@ -1602,7 +1602,7 @@ fun PlayerScreen(
                     Text(
                         text = "Audio",
                         style = MaterialTheme.typography.titleSmall,
-                        color = KairoxRed
+                        color = KairoxAccent
                     )
                     audioOptions.forEach { option ->
                         Row(
@@ -1641,7 +1641,7 @@ fun PlayerScreen(
                     Text(
                         text = "Subtitles",
                         style = MaterialTheme.typography.titleSmall,
-                        color = KairoxRed
+                        color = KairoxAccent
                     )
                     subtitleOptions.forEach { option ->
                         Row(
@@ -1776,8 +1776,8 @@ private fun SkipRangePill(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(50),
-        color = Color(0xCC14141C),
-        border = BorderStroke(1.dp, KairoxRed),
+        color = Color(0xCC15151B),
+        border = BorderStroke(1.dp, KairoxAccent),
         modifier = modifier
     ) {
         Row(
@@ -1793,7 +1793,7 @@ private fun SkipRangePill(
             Icon(
                 imageVector = Icons.Filled.SkipNext,
                 contentDescription = null,
-                tint = KairoxRed,
+                tint = KairoxAccent,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -1866,8 +1866,8 @@ private fun PlayerSeekBar(
                 isSeeking = false
             },
             colors = SliderDefaults.colors(
-                thumbColor = KairoxRed,
-                activeTrackColor = KairoxRed,
+                thumbColor = KairoxAccent,
+                activeTrackColor = KairoxAccent,
                 inactiveTrackColor = Color.White.copy(alpha = 0.3f)
             ),
             thumb = {
@@ -1875,7 +1875,7 @@ private fun PlayerSeekBar(
                     modifier = Modifier
                         .size(14.dp)
                         .clip(CircleShape)
-                        .background(KairoxRed)
+                        .background(KairoxAccent)
                 )
             },
             track = { sliderState ->
@@ -1890,7 +1890,7 @@ private fun PlayerSeekBar(
                         modifier = Modifier
                             .fillMaxWidth(sliderState.value.coerceIn(0f, 1f))
                             .fillMaxHeight()
-                            .background(KairoxRed)
+                            .background(KairoxAccent)
                     )
                 }
             },
@@ -2089,7 +2089,7 @@ private fun EpisodeCommentRow(
                     Icon(
                         imageVector = if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         contentDescription = if (liked) "Unlike comment" else "Like comment",
-                        tint = if (liked) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (liked) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp)
                     )
                 }
@@ -2097,7 +2097,7 @@ private fun EpisodeCommentRow(
                     Text(
                         text = comment.likeCount.toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (liked) KairoxRed else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (liked) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -2139,7 +2139,7 @@ private fun EpisodeCommentAvatar(name: String, photoUrl: String) {
                 Text(
                     text = name.trim().firstOrNull()?.uppercase() ?: "?",
                     style = MaterialTheme.typography.titleSmall,
-                    color = KairoxRed
+                    color = KairoxAccent
                 )
             }
         }

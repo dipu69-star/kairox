@@ -49,7 +49,7 @@ import com.example.data.model.UiState
 import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.AnimePosterCard
-import com.example.ui.theme.KairoxRed
+import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.SearchViewModel
 
 @Composable
@@ -86,7 +86,7 @@ fun SearchScreen(
                 onValueChange = viewModel::updateQuery,
                 placeholder = { Text("Search titles, alternate names, genres...") },
                 leadingIcon = {
-                    Icon(Icons.Filled.Search, contentDescription = "Search", tint = KairoxRed)
+                    Icon(Icons.Filled.Search, contentDescription = "Search", tint = KairoxAccent)
                 },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
@@ -108,7 +108,7 @@ fun SearchScreen(
                     }
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = KairoxRed,
+                    focusedBorderColor = KairoxAccent,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -122,7 +122,7 @@ fun SearchScreen(
         when (val current = uiState) {
             is UiState.Loading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = KairoxRed)
+                    CircularProgressIndicator(color = KairoxAccent)
                 }
             }
 

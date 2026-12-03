@@ -60,8 +60,8 @@ import com.example.data.model.Anime
 import com.example.data.model.Episode
 import com.example.data.model.WatchHistoryEntry
 import com.example.ui.theme.AnifamAmber
-import com.example.ui.theme.KairoxRed
-import com.example.ui.theme.KairoxRedDim
+import com.example.ui.theme.KairoxAccent
+import com.example.ui.theme.KairoxAccentDim
 import java.util.Locale
 
 @Composable
@@ -79,7 +79,7 @@ fun AnifamLogoBadge(
                 .size(34.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(
-                    Brush.linearGradient(listOf(KairoxRed, KairoxRedDim))
+                    Brush.linearGradient(listOf(KairoxAccent, KairoxAccentDim))
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -237,7 +237,7 @@ fun SectionHeader(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = KairoxRed
+                    color = KairoxAccent
                 )
             }
         }
@@ -256,14 +256,14 @@ fun AnimeMetaBadge(
 ) {
     Surface(
         modifier = modifier,
-        color = Color(0xCC0B0B0F),
+        color = Color(0xCC0B0B0E),
         shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, KairoxRed.copy(alpha = 0.7f))
+        border = BorderStroke(1.dp, KairoxAccent.copy(alpha = 0.7f))
     ) {
         Text(
             text = text.uppercase(Locale.US),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = KairoxRed,
+            color = KairoxAccent,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
         )
     }
@@ -314,7 +314,7 @@ fun AnimePosterCard(
                         .align(Alignment.BottomCenter)
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color(0xCC0B0B0F))
+                                colors = listOf(Color.Transparent, Color(0xCC0B0B0E))
                             )
                         )
                 )
@@ -323,7 +323,7 @@ fun AnimePosterCard(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(8.dp),
-                        color = Color(0xCC0B0B0F),
+                        color = Color(0xCC0B0B0E),
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, AnifamAmber.copy(alpha = 0.5f))
                     ) {
@@ -470,21 +470,21 @@ fun EpisodeRailCard(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0x330B0B0F))
+                        .background(Color(0x330B0B0E))
                 )
                 Surface(
                     modifier = Modifier
                         .align(Alignment.Center)
                         .size(40.dp),
                     shape = CircleShape,
-                    color = Color(0xCC0B0B0F),
-                    border = BorderStroke(1.5.dp, KairoxRed)
+                    color = Color(0xCC0B0B0E),
+                    border = BorderStroke(1.5.dp, KairoxAccent)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = "Play episode",
-                            tint = KairoxRed,
+                            tint = KairoxAccent,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -493,13 +493,13 @@ fun EpisodeRailCard(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(8.dp),
-                    color = Color(0xCC0B0B0F),
+                    color = Color(0xCC0B0B0E),
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
                         text = "S${episode.seasonNumber} • EP ${episode.episodeNumber}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = KairoxRed,
+                        color = KairoxAccent,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                     )
                 }
@@ -576,7 +576,7 @@ fun EpisodeThumbnailCard(
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                listOf(Color.Transparent, Color(0xAA0B0B0F))
+                                listOf(Color.Transparent, Color(0xAA0B0B0E))
                             )
                         )
                 )
@@ -585,14 +585,14 @@ fun EpisodeThumbnailCard(
                         .align(Alignment.Center)
                         .size(40.dp),
                     shape = CircleShape,
-                    color = Color(0xCC0B0B0F),
-                    border = BorderStroke(1.5.dp, KairoxRed)
+                    color = Color(0xCC0B0B0E),
+                    border = BorderStroke(1.5.dp, KairoxAccent)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = "Play episode",
-                            tint = KairoxRed,
+                            tint = KairoxAccent,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -613,7 +613,7 @@ fun EpisodeThumbnailCard(
                         .padding(6.dp)
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color(0x990B0B0F)),
+                        .background(Color(0x990B0B0E)),
                     contentAlignment = Alignment.Center
                 ) {
                     EpisodeDownloadButton(
@@ -631,7 +631,7 @@ fun EpisodeThumbnailCard(
                             .fillMaxWidth()
                             .height(4.dp)
                             .align(Alignment.BottomCenter),
-                        color = KairoxRed,
+                        color = KairoxAccent,
                         trackColor = Color.White.copy(alpha = 0.25f)
                     )
                 }
@@ -649,7 +649,7 @@ fun EpisodeThumbnailCard(
             Text(
                 text = "Watched",
                 style = MaterialTheme.typography.labelSmall,
-                color = KairoxRed
+                color = KairoxAccent
             )
         }
     }
@@ -711,7 +711,7 @@ fun ContinueWatchingCard(
                         .fillMaxWidth()
                         .height(3.dp)
                         .align(Alignment.BottomCenter),
-                    color = KairoxRed,
+                    color = KairoxAccent,
                     trackColor = Color.White.copy(alpha = 0.25f)
                 )
             }
