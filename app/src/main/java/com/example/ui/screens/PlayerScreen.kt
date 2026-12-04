@@ -248,7 +248,19 @@ fun PlayerScreen(
         }
     }
 
-    val trackSelector = remember(context) { DefaultTrackSelector(context) }
+    val trackSelector = remember(context) {
+        DefaultTrackSelector(context).apply {
+            // Start in English whenever an English audio track exists, even
+            // when the file's first/default-flagged track is another
+            // language (e.g. New Saga, whose first track is Hindi). A manual
+            // pick in the audio dialog overrides this preference; when no
+            // English track exists the selector falls back to the file's
+            // own default track.
+            parameters = buildUponParameters()
+                .setPreferredAudioLanguage("eng")
+                .build()
+        }
+    }
     val exoPlayer = remember(context, trackSelector) {
         // Fast start, steady stream: 500ms of buffer is enough for the
         // first frame, 2s to recover after a rebuffer, 10–30s buffered
@@ -420,6 +432,7 @@ fun PlayerScreen(
                 )
                 var activeAudio = "Default"
                 var selectedAudioCandidate: String? = null
+                val audioLabelCounts = mutableMapOf<String, Int>()
 
                 for (group in tracks.groups) {
                     if (group.type == C.TRACK_TYPE_VIDEO && group.isSupported) {
@@ -474,12 +487,19 @@ fun PlayerScreen(
                                         .getOrNull()
                                         ?.takeIf { it.isNotBlank() }
                                 }
-                            val label = when {
-                                !fmt.label.isNullOrBlank() -> fmt.label!!
+                            // List audio tracks by language first so the
+                            // choices read clearly ("Hindi", "English", …);
+                            // duplicate languages get a number suffix so
+                            // each row stays individually selectable.
+                            val baseLabel = when {
                                 langName != null -> langName
+                                !fmt.label.isNullOrBlank() -> fmt.label!!
                                 fmt.channelCount > 0 -> "Audio ${i + 1} (${fmt.channelCount}ch)"
                                 else -> "Audio ${i + 1}"
                             }
+                            val seen = (audioLabelCounts[baseLabel] ?: 0) + 1
+                            audioLabelCounts[baseLabel] = seen
+                            val label = if (seen > 1) "$baseLabel $seen" else baseLabel
                             builtAudio.add(
                                 AudioTrackOption(
                                     id = "audio_${group.hashCode()}_$i",

@@ -112,6 +112,11 @@ data class Episode(
     // ("embedded"/"hardsub"/"none"). Blank = not recorded. Used by the
     // details screen's language/subtitle availability rows — never derived.
     val audioType: String = "",
+    // Real audio language codes probed from the file itself (e.g.
+    // ["hin","eng","jpn"]), written by the catalog programme for
+    // multi-audio episodes. Empty = not probed. The details screen lists
+    // these languages in its Audio availability row.
+    val audioLanguages: List<String> = emptyList(),
     val subtitleType: String = "",
     val durationSeconds: Long = 0L,
     val introStartSec: Long? = null,

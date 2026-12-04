@@ -699,12 +699,35 @@ private fun ExpandableSynopsis(text: String) {
 private fun FactsGrid(anime: Anime, episodes: List<Episode>) {
     val audioKinds = episodes.map { it.audioType.trim().lowercase() }
         .filter { it.isNotBlank() }.distinct()
-    val audioLabel = when {
+    val baseAudioLabel = when {
         audioKinds.any { it.contains("dub") } && audioKinds.any { it.contains("sub") } ->
             "Dub & Sub"
 
         audioKinds.any { it.contains("dub") } -> "English Dub"
         audioKinds.any { it.contains("sub") } -> "Subtitled (Japanese audio)"
+        else -> null
+    }
+    // Extra audio languages probed from the actual episode files
+    // (audioLanguages), beyond the English/Japanese pair the dub/sub
+    // classification above already implies — e.g. Hindi on multi-audio
+    // episodes. Names only; a language is listed when at least one
+    // episode's file really carries it.
+    val extraLanguageNames = episodes.flatMap { it.audioLanguages }
+        .map { it.trim().lowercase() }
+        .filter { it.isNotBlank() && it != "eng" && it != "jpn" }
+        .distinct()
+        .mapNotNull { code ->
+            runCatching { Locale(code).displayLanguage }
+                .getOrNull()?.takeIf { it.isNotBlank() }
+                ?.replaceFirstChar { c -> c.uppercase() }
+        }
+        .distinct()
+    val audioLabel = when {
+        baseAudioLabel != null && extraLanguageNames.isNotEmpty() ->
+            "$baseAudioLabel · ${extraLanguageNames.joinToString(", ")}"
+
+        baseAudioLabel != null -> baseAudioLabel
+        extraLanguageNames.isNotEmpty() -> extraLanguageNames.joinToString(", ")
         else -> null
     }
     val subKinds = episodes.map { it.subtitleType.trim().lowercase() }
