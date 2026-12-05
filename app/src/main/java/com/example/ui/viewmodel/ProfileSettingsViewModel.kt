@@ -13,6 +13,7 @@ import com.example.data.model.WatchHistoryEntry
 import com.example.data.model.WatchlistEntry
 import com.example.data.remote.CatalogRepository
 import com.example.data.remote.UserDataRepository
+import com.example.ui.components.GalleryEncodeResult
 import com.example.data.remote.unwrapFirestoreError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -180,17 +181,32 @@ class ProfileSettingsViewModel(
     }
 
     /**
-     * Saves a gallery photo picked from the Profile header (1.7.3). A
-     * null [encoded] means the pick could not be decoded/compressed —
-     * that is reported as an error and nothing is written, never faked
-     * as a success.
+     * Saves a gallery photo picked from the Profile header (1.7.3;
+     * failure reporting split 1.7.4). The pick arrives as a typed
+     * [GalleryEncodeResult]: a decode failure shows its own specific
+     * message and nothing is written, while a Firestore failure shows a
+     * DIFFERENT message ("could not be saved") so the two failure kinds
+     * can never be confused in a user report again. A null result is a
+     * defensive fallback and is never faked as a success.
      */
-    fun savePickedProfilePhoto(encoded: String?) {
+    fun savePickedProfilePhoto(result: GalleryEncodeResult?) {
         if (!isSignedIn) {
             _message.value = "Sign in to change your profile photo"
             return
         }
-        if (encoded.isNullOrBlank()) {
+        when (result) {
+            is GalleryEncodeResult.Failure -> {
+                _message.value = result.message
+                return
+            }
+            is GalleryEncodeResult.Success -> Unit
+            null -> {
+                _message.value = "Could not use that photo — please try a different one"
+                return
+            }
+        }
+        val encoded = (result as GalleryEncodeResult.Success).encoded
+        if (encoded.isBlank()) {
             _message.value = "Could not use that photo — please try a different one"
             return
         }
@@ -200,7 +216,8 @@ class ProfileSettingsViewModel(
             userDataRepository.updateProfilePhoto(currentUserId, encoded)
                 .onSuccess { _message.value = "Profile photo updated" }
                 .onFailure {
-                    _message.value = it.localizedMessage ?: "Failed to update profile photo"
+                    _message.value =
+                        "Your photo could not be saved — check your connection and try again"
                 }
             _savingProfile.value = false
         }
@@ -218,7 +235,8 @@ class ProfileSettingsViewModel(
             userDataRepository.updateProfilePhoto(currentUserId, null)
                 .onSuccess { _message.value = "Profile photo removed" }
                 .onFailure {
-                    _message.value = it.localizedMessage ?: "Failed to remove profile photo"
+                    _message.value =
+                        "Your photo could not be removed — check your connection and try again"
                 }
             _savingProfile.value = false
         }

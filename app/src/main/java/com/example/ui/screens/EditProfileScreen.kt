@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.UiState
 import com.example.ui.components.AnifamErrorState
+import com.example.ui.components.GalleryEncodeResult
 import com.example.ui.components.decodeProfileImage
 import com.example.ui.components.encodeGalleryImage
 import com.example.ui.theme.KairoxAccent
@@ -131,13 +132,11 @@ fun EditProfileScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val photoPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null && !processingImage) {
+    val handleEditPick: (android.net.Uri) -> Unit = { uri ->
+        if (!processingImage) {
             processingImage = true
             scope.launch {
-                val encoded = withContext(Dispatchers.IO) {
+                val result = withContext(Dispatchers.IO) {
                     encodeGalleryImage(
                         context = context,
                         uri = uri,
@@ -147,14 +146,34 @@ fun EditProfileScreen(
                     )
                 }
                 processingImage = false
-                if (encoded != null) {
-                    photoData = encoded
-                    photoUrl = ""
-                    snackbarHostState.showSnackbar("Photo added — tap Save profile")
-                } else {
-                    snackbarHostState.showSnackbar("Could not use that photo")
+                when (result) {
+                    is GalleryEncodeResult.Success -> {
+                        photoData = result.encoded
+                        photoUrl = ""
+                        snackbarHostState.showSnackbar("Photo added — tap Save profile")
+                    }
+                    is GalleryEncodeResult.Failure ->
+                        snackbarHostState.showSnackbar(result.message)
                 }
             }
+        }
+    }
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri -> if (uri != null) handleEditPick(uri) }
+    // GetContent fallback if the visual media picker cannot open (1.7.4).
+    val photoPickerFallback = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri -> if (uri != null) handleEditPick(uri) }
+    val launchEditPhotoPicker: () -> Unit = {
+        try {
+            photoPicker.launch(
+                PickVisualMediaRequest(
+                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                )
+            )
+        } catch (e: android.content.ActivityNotFoundException) {
+            photoPickerFallback.launch("image/*")
         }
     }
 
@@ -334,13 +353,7 @@ fun EditProfileScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         OutlinedButton(
-                            onClick = {
-                                photoPicker.launch(
-                                    PickVisualMediaRequest(
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly
-                                    )
-                                )
-                            },
+                            onClick = launchEditPhotoPicker,
                             enabled = !processingImage,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier

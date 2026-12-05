@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -67,6 +68,7 @@ import com.example.data.model.ThemeMode
 import com.example.data.model.UiState
 import com.example.data.model.UserProfile
 import com.example.ui.components.AnifamAsyncImage
+import com.example.ui.components.GalleryEncodeResult
 import com.example.ui.components.KaiRoxStatItem
 import com.example.ui.components.decodeProfileImage
 import com.example.ui.components.encodeGalleryImage
@@ -93,6 +95,15 @@ import kotlinx.coroutines.withContext
  * an options dialog on the avatar also offers removing the photo.
  * Stored bannerUrl/bannerData values are left untouched by this screen
  * — they are simply no longer displayed or edited anywhere.
+ *
+ * 1.7.4 fix: picking a photo on-device failed with "Could not use that
+ * photo" because the codec only had BitmapFactory decoding — the pick
+ * now decodes via ImageDecoder with a sampled BitmapFactory fallback
+ * (see ProfileImages), failures are typed (unreadable vs too large vs
+ * save failure, each with its own message), a GetContent picker
+ * fallback covers phones where the visual picker cannot open, guests
+ * tapping the avatar get a sign-in prompt instead of silence, and a
+ * labelled "Add/Change profile photo" action sits under the name.
  */
 @Composable
 fun ProfileScreen(
@@ -118,23 +129,41 @@ fun ProfileScreen(
         ?: PROFILE_ACCENTS.first()
 
     // Header avatar gallery pick (1.7.3): the system photo picker needs
-    // no storage permission. Encoding runs off the main thread; a failed
-    // encode is reported by the view model, never silently swallowed.
+    // no storage permission. Encoding runs off the main thread and the
+    // typed result goes to the view model — a failed encode is reported
+    // with its specific reason, never silently swallowed (1.7.4).
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var photoBusy by remember { mutableStateOf(false) }
-    val headerPhotoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null && !photoBusy) {
+    val handlePickedPhoto: (Uri) -> Unit = { uri ->
+        if (!photoBusy) {
             photoBusy = true
             scope.launch {
-                val encoded = withContext(Dispatchers.IO) {
+                val result = withContext(Dispatchers.IO) {
                     encodeGalleryImage(context, uri, 512, 512, 150_000)
                 }
                 photoBusy = false
-                viewModel.savePickedProfilePhoto(encoded)
+                viewModel.savePickedProfilePhoto(result)
             }
+        }
+    }
+    val headerPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? -> if (uri != null) handlePickedPhoto(uri) }
+    // Fallback for phones where the visual media picker cannot open at
+    // all (1.7.4): a plain system file picker restricted to images.
+    val headerPhotoFallback = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? -> if (uri != null) handlePickedPhoto(uri) }
+    val launchHeaderPhotoPicker: () -> Unit = {
+        try {
+            headerPhotoPicker.launch(
+                PickVisualMediaRequest(
+                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                )
+            )
+        } catch (e: ActivityNotFoundException) {
+            headerPhotoFallback.launch("image/*")
         }
     }
 
@@ -157,13 +186,7 @@ fun ProfileScreen(
                     signedIn = signedIn,
                     accentSolid = accent.solid,
                     photoBusy = photoBusy,
-                    onAvatarClick = {
-                        headerPhotoPicker.launch(
-                            PickVisualMediaRequest(
-                                ActivityResultContracts.PickVisualMedia.ImageOnly
-                            )
-                        )
-                    },
+                    onAvatarClick = launchHeaderPhotoPicker,
                     onRemovePhoto = { viewModel.removeProfilePhoto() },
                     onEditClick = { showEdit = true },
                     onSignInClick = onSignInClick
@@ -458,6 +481,17 @@ private fun ProfileHeader(
     val displayName = profile?.displayName?.takeIf { it.isNotBlank() }
         ?: if (signedIn) "KaiRox User" else "Guest"
     var showPhotoOptions by remember { mutableStateOf(false) }
+    var showGuestPhotoPrompt by remember { mutableStateOf(false) }
+    // One behaviour for the avatar tap AND the explicit photo action
+    // below: guests are always told to sign in (never a silent no-op —
+    // the pre-1.7.4 guest avatar simply did nothing when tapped).
+    val onPhotoAction: () -> Unit = {
+        when {
+            !signedIn -> showGuestPhotoPrompt = true
+            hasPhoto -> showPhotoOptions = true
+            else -> onAvatarClick()
+        }
+    }
     Column {
         Row(
             modifier = Modifier
@@ -473,14 +507,8 @@ private fun ProfileHeader(
                         .clip(CircleShape)
                         .background(accentSolid)
                         .then(
-                            if (signedIn && !photoBusy) {
-                                Modifier.clickable {
-                                    if (hasPhoto) {
-                                        showPhotoOptions = true
-                                    } else {
-                                        onAvatarClick()
-                                    }
-                                }
+                            if (!photoBusy) {
+                                Modifier.clickable { onPhotoAction() }
                             } else {
                                 Modifier
                             }
@@ -548,6 +576,20 @@ private fun ProfileHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (signedIn) {
+                    // Explicit, easy-to-find photo action (1.7.4) — the
+                    // avatar tap works too, but this labels it in words.
+                    Text(
+                        text = if (hasPhoto) "Change profile photo" else "Add a profile photo",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = KairoxAccent,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clickable(enabled = !photoBusy) { onPhotoAction() }
+                    )
+                }
             }
             if (signedIn) {
                 OutlinedButton(
@@ -605,6 +647,25 @@ private fun ProfileHeader(
                     ) { Text("Remove photo") }
                     TextButton(onClick = { showPhotoOptions = false }) { Text("Cancel") }
                 }
+            }
+        )
+    }
+
+    if (showGuestPhotoPrompt) {
+        AlertDialog(
+            onDismissRequest = { showGuestPhotoPrompt = false },
+            title = { Text("Profile photo") },
+            text = { Text("Sign in to add your own profile photo.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showGuestPhotoPrompt = false
+                        onSignInClick()
+                    }
+                ) { Text("Sign in") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showGuestPhotoPrompt = false }) { Text("Cancel") }
             }
         )
     }
@@ -700,25 +761,37 @@ private fun EditProfileDialog(
     var photoData by remember(profile.id) { mutableStateOf(profile.photoData) }
     var bannerData by remember(profile.id) { mutableStateOf(profile.bannerData) }
     var encoding by remember { mutableStateOf(false) }
-    var pickError by remember { mutableStateOf(false) }
+    var pickError by remember { mutableStateOf<String?>(null) }
 
+    val handleDialogPick: (Uri) -> Unit = { uri ->
+        encoding = true
+        pickError = null
+        scope.launch {
+            when (val result = withContext(Dispatchers.IO) {
+                encodeGalleryImage(context, uri, 512, 512, 150_000)
+            }) {
+                is GalleryEncodeResult.Success -> photoData = result.encoded
+                is GalleryEncodeResult.Failure -> pickError = result.message
+            }
+            encoding = false
+        }
+    }
     val avatarPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            encoding = true
-            pickError = false
-            scope.launch {
-                val encoded = withContext(Dispatchers.IO) {
-                    encodeGalleryImage(context, uri, 512, 512, 150_000)
-                }
-                if (encoded != null) {
-                    photoData = encoded
-                } else {
-                    pickError = true
-                }
-                encoding = false
-            }
+    ) { uri: Uri? -> if (uri != null) handleDialogPick(uri) }
+    // Same GetContent fallback as the header picker (1.7.4).
+    val avatarPickerFallback = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? -> if (uri != null) handleDialogPick(uri) }
+    val launchAvatarPicker: () -> Unit = {
+        try {
+            avatarPicker.launch(
+                PickVisualMediaRequest(
+                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                )
+            )
+        } catch (e: ActivityNotFoundException) {
+            avatarPickerFallback.launch("image/*")
         }
     }
 
@@ -756,20 +829,14 @@ private fun EditProfileDialog(
                 }
                 item {
                     OutlinedButton(
-                        onClick = {
-                            avatarPicker.launch(
-                                PickVisualMediaRequest(
-                                    ActivityResultContracts.PickVisualMedia.ImageOnly
-                                )
-                            )
-                        },
+                        onClick = launchAvatarPicker,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(if (photoData.isNotBlank()) "Avatar picked ✓" else "Pick avatar from gallery")
                     }
-                    if (pickError) {
+                    pickError?.let { errorText ->
                         Text(
-                            text = "Could not use that photo — please try a different one",
+                            text = errorText,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -779,7 +846,7 @@ private fun EditProfileDialog(
                             onClick = {
                                 photoData = ""
                                 photoUrl = ""
-                                pickError = false
+                                pickError = null
                             }
                         ) {
                             Text("Remove photo (use initial avatar)")
