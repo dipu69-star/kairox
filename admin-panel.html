@@ -494,6 +494,7 @@
           <button type="button" data-section="subtitles"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="nav-name">Subtitles</span></span><span class="count" data-count="subtitles">0</span></button>
           <button type="button" data-section="assets"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span class="nav-name">Video Assets</span></span><span class="count" data-count="assets">0</span></button>
           <button type="button" data-section="community"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span class="nav-name">Community</span></span></button>
+          <button type="button" data-section="support"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg><span class="nav-name">Support</span></span><span class="count hidden" data-count="support">0</span></button>
           <button type="button" data-section="stats"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="nav-name">Users</span></span></button>
           <button type="button" data-section="notify"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="nav-name">Notifications</span></span></button>
           <button type="button" data-section="discovery"><span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg><span class="nav-name">Discovery</span></span></button>
@@ -1518,6 +1519,44 @@
             </div>
             <div class="form-actions">
               <button type="button" class="btn" id="cm-lb-reload">Reload leaderboard</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ SUPPORT ============ -->
+        <section id="section-support" class="section hidden">
+          <div class="section-head">
+            <h2>Support</h2>
+            <p>Help tickets from the app's "Need Help" bot (Kai). Open a ticket to read the conversation, reply as the support team, and mark it resolved. Replies appear in the app in real time.</p>
+          </div>
+          <div class="chips" id="sup-chips" role="group" aria-label="Filter tickets by status">
+            <button type="button" class="chip active" data-supstatus="">All <span data-supcount></span></button>
+            <button type="button" class="chip" data-supstatus="open">Open <span data-supcount></span></button>
+            <button type="button" class="chip" data-supstatus="resolved">Resolved <span data-supcount></span></button>
+          </div>
+          <div class="toolbar">
+            <button type="button" class="btn" id="sup-reload">Reload tickets</button>
+          </div>
+          <div class="list" id="sup-list"><div class="skel skel-line"></div><div class="skel skel-line" style="width:80%"></div></div>
+
+          <div id="sup-thread" class="hidden" style="margin-top:1.25rem">
+            <div class="card">
+              <div class="item-title" id="sup-thread-title" style="font-size:1rem"></div>
+              <p class="hint" id="sup-thread-meta" style="margin:.35rem 0 0"></p>
+              <p class="hint" id="sup-thread-details" style="white-space:pre-wrap"></p>
+              <p class="hint" id="sup-thread-diag" style="margin-bottom:0"></p>
+            </div>
+            <div class="list" id="sup-messages"></div>
+            <div class="card">
+              <div class="field">
+                <label for="sup-reply-text">Reply as support team</label>
+                <textarea id="sup-reply-text" rows="3" placeholder="Write a reply the user will see in the app…"></textarea>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="btn btn-primary" id="sup-send">Send reply</button>
+                <button type="button" class="btn" id="sup-toggle-status">Mark resolved</button>
+                <button type="button" class="btn btn-ghost" id="sup-close">Close ticket view</button>
+              </div>
             </div>
           </div>
         </section>
@@ -4146,6 +4185,155 @@
         } catch (err) { errToast(err); }
         btn.disabled = false;
       });
+
+      /* ---------------- support tickets (app "Need Help" bot) ----------------
+         Tickets live in supportTickets/{id} with a messages subcollection,
+         written by the app (KaiRox 1.7.5+). Staff read everything, reply
+         with sender "staff" and flip status open/resolved. */
+      let supTickets = [];
+      let supLoaded = false;
+      let supFilter = "";
+      let supOpenId = null;
+      let supOpenTicket = null;
+      let supUnsub = null;
+
+      async function loadSupportTickets() {
+        try {
+          const snap = await db.collection("supportTickets").limit(200).get();
+          supTickets = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          supTickets.sort((a, b) => (tsDate(b.lastMessageAt || b.createdAt) || 0) - (tsDate(a.lastMessageAt || a.createdAt) || 0));
+          supLoaded = true;
+          renderSupportTickets();
+        } catch (e) {
+          $("sup-list").innerHTML =
+            '<div class="empty"><p>No tickets yet. Tickets appear here when users contact support from the app.</p><p class="hint">Could not read the supportTickets collection: ' + esc(humanError(e)) + "</p></div>";
+        }
+      }
+      function supWho(t) {
+        if (t.userId === "guest") return "Guest: " + (t.guestName || "—");
+        return t.displayName || t.userEmail || t.userId || "unknown";
+      }
+      function supDiagLine(t) {
+        const d = t.diagnostics || {};
+        const parts = [];
+        if (d.appVersion) parts.push("App " + d.appVersion + (d.versionCode ? " (" + d.versionCode + ")" : ""));
+        if (d.androidVersion) parts.push("Android " + d.androidVersion);
+        if (d.deviceBrand || d.deviceModel) parts.push([d.deviceBrand, d.deviceModel].filter(Boolean).join(" "));
+        return parts.join(" · ");
+      }
+      function renderSupportTickets() {
+        document.querySelectorAll("#sup-chips .chip").forEach((ch) => {
+          const s = ch.dataset.supstatus;
+          const n = s === "" ? supTickets.length : supTickets.filter((t) => (t.status || "open") === s).length;
+          const cEl = ch.querySelector("[data-supcount]");
+          if (cEl) cEl.textContent = "· " + n;
+          ch.classList.toggle("active", s === supFilter);
+        });
+        const openCount = supTickets.filter((t) => (t.status || "open") === "open").length;
+        const countEl = document.querySelector('[data-count="support"]');
+        if (countEl) { countEl.textContent = openCount; countEl.classList.toggle("hidden", openCount === 0); }
+        const list = supTickets.filter((t) => !supFilter || (t.status || "open") === supFilter);
+        if (!supTickets.length) {
+          $("sup-list").innerHTML = '<div class="empty"><p>No tickets yet. Tickets appear here when users contact support from the app.</p></div>';
+          return;
+        }
+        $("sup-list").innerHTML = list.length ? list.map((t) => {
+          const status = t.status || "open";
+          const diag = supDiagLine(t);
+          return '<article class="item"><div class="item-body"><div class="item-title" style="font-size:.95rem">' + esc(t.summary || "(no summary)") + "</div>" +
+            '<div class="item-meta">From: ' + esc(supWho(t)) + (t.userEmail && t.userId !== "guest" ? " · " + esc(t.userEmail) : "") + " · " + esc(fmtDT(t.createdAt) || "") + "</div>" +
+            (diag ? '<div class="item-meta">' + esc(diag) + "</div>" : "") +
+            '<div class="badges"><span class="badge ' + (status === "open" ? "hot" : "on") + '">' + esc(status) + "</span></div></div>" +
+            '<div class="item-actions"><button type="button" class="btn btn-small" data-supopen="' + esc(t.id) + '">Open</button></div></article>';
+        }).join("") : emptyBox("No tickets with this status.");
+      }
+      function renderSupportMessages(msgs) {
+        $("sup-messages").innerHTML = msgs.length ? msgs.map((m) => {
+          const who = m.sender === "staff" ? (m.authorName || "Support team") + " · Support team"
+            : m.sender === "bot" ? "Kai (bot)" : "User";
+          return '<article class="item"><div class="item-body"><div class="item-meta">' + esc(who) + " · " + esc(fmtDT(m.createdAt) || "") + '</div><div style="white-space:pre-wrap">' + esc(m.text || "") + "</div></div></article>";
+        }).join("") : emptyBox("No messages in this ticket yet.");
+      }
+      function openSupportTicket(id) {
+        const t = supTickets.find((x) => x.id === id);
+        if (!t) return;
+        supOpenId = id;
+        supOpenTicket = t;
+        if (supUnsub) { supUnsub(); supUnsub = null; }
+        $("sup-thread").classList.remove("hidden");
+        $("sup-thread-title").textContent = t.summary || "(no summary)";
+        $("sup-thread-meta").textContent = "From: " + supWho(t) + (t.userEmail && t.userId !== "guest" ? " · " + t.userEmail : "") + " · " + (fmtDT(t.createdAt) || "") + " · Status: " + (t.status || "open");
+        $("sup-thread-details").textContent = t.details || "";
+        $("sup-thread-diag").textContent = supDiagLine(t);
+        $("sup-toggle-status").textContent = (t.status || "open") === "open" ? "Mark resolved" : "Reopen ticket";
+        $("sup-messages").innerHTML = '<div class="skel skel-line"></div>';
+        supUnsub = db.collection("supportTickets").doc(id).collection("messages")
+          .onSnapshot((snap) => {
+            const msgs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            msgs.sort((a, b) => (tsDate(a.createdAt) || 0) - (tsDate(b.createdAt) || 0));
+            renderSupportMessages(msgs);
+          }, (err) => { $("sup-messages").innerHTML = '<div class="empty"><p>Could not load messages: ' + esc(humanError(err)) + "</p></div>"; });
+        $("sup-thread").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      function closeSupportTicket() {
+        supOpenId = null;
+        supOpenTicket = null;
+        if (supUnsub) { supUnsub(); supUnsub = null; }
+        $("sup-thread").classList.add("hidden");
+      }
+      $("sup-chips").addEventListener("click", (e) => {
+        const ch = e.target.closest("[data-supstatus]");
+        if (!ch) return;
+        supFilter = ch.dataset.supstatus || "";
+        renderSupportTickets();
+      });
+      $("sup-reload").addEventListener("click", loadSupportTickets);
+      $("sup-list").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-supopen]");
+        if (btn) openSupportTicket(btn.dataset.supopen);
+      });
+      $("sup-close").addEventListener("click", closeSupportTicket);
+      $("sup-send").addEventListener("click", async () => {
+        if (!supOpenId) return;
+        const text = $("sup-reply-text").value.trim();
+        if (!text) { toast("Write a reply first."); return; }
+        const btn = $("sup-send");
+        btn.disabled = true;
+        try {
+          const u = auth.currentUser;
+          const now = serverTimestamp();
+          await db.collection("supportTickets").doc(supOpenId).collection("messages").add({
+            sender: "staff", text, authorName: u ? displayName(u) : "Support team", createdAt: now
+          });
+          await db.collection("supportTickets").doc(supOpenId).update({ lastMessageAt: now, updatedAt: now });
+          $("sup-reply-text").value = "";
+          logAdmin("reply_support_ticket", "supportTickets/" + supOpenId, text.slice(0, 120));
+          toast("Reply sent.");
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+      $("sup-toggle-status").addEventListener("click", async () => {
+        if (!supOpenId || !supOpenTicket) return;
+        const next = (supOpenTicket.status || "open") === "open" ? "resolved" : "open";
+        const btn = $("sup-toggle-status");
+        btn.disabled = true;
+        try {
+          const u = auth.currentUser;
+          await db.collection("supportTickets").doc(supOpenId).update({
+            status: next, handledBy: u ? u.uid : "", handledAt: serverTimestamp(), updatedAt: serverTimestamp()
+          });
+          supOpenTicket.status = next;
+          const inList = supTickets.find((x) => x.id === supOpenId);
+          if (inList) inList.status = next;
+          $("sup-toggle-status").textContent = next === "open" ? "Mark resolved" : "Reopen ticket";
+          $("sup-thread-meta").textContent = $("sup-thread-meta").textContent.replace(/Status: \w+/, "Status: " + next);
+          logAdmin(next === "resolved" ? "resolve_support_ticket" : "reopen_support_ticket", "supportTickets/" + supOpenId, supOpenTicket.summary || "");
+          toast("Ticket " + next + ".");
+          renderSupportTickets();
+        } catch (err) { errToast(err); }
+        btn.disabled = false;
+      });
+      document.querySelector('button[data-section="support"]').addEventListener("click", () => { if (!supLoaded) loadSupportTickets(); });
 
       /* ---------------- community leaderboard ----------------
          Computed entirely from data this panel already loads: the newest

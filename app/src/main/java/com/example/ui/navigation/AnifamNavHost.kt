@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Forum
@@ -90,6 +92,7 @@ import com.example.ui.screens.ScheduleScreen
 import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SplashScreen
+import com.example.ui.screens.SupportScreen
 import com.example.ui.screens.TrendingScreen
 import com.example.ui.screens.WatchHistoryScreen
 import com.example.ui.screens.WatchlistScreen
@@ -97,6 +100,7 @@ import com.example.data.remote.BlockCheck
 import com.example.data.remote.CommunityRepository
 import com.example.data.remote.InstallHeartbeat
 import com.example.data.remote.NotificationRepository
+import com.example.data.remote.SupportRepository
 import com.example.ui.components.AppUpdateGate
 import com.example.ui.screens.BlockedScreen
 import com.example.ui.screens.CommunityScreen
@@ -118,6 +122,7 @@ import com.example.ui.viewmodel.PlayerViewModel
 import com.example.ui.viewmodel.ProfileSettingsViewModel
 import com.example.ui.viewmodel.ScheduleViewModel
 import com.example.ui.viewmodel.SearchViewModel
+import com.example.ui.viewmodel.SupportViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -871,6 +876,29 @@ private fun AppShell(
                 AboutScreen(onBack = { navController.popBackStack() })
             }
 
+            composable<SupportRoute> {
+                val supportVm: SupportViewModel = viewModel(
+                    key = "support_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            SupportViewModel(
+                                app,
+                                SupportRepository(db),
+                                preferencesDataStore,
+                                currentUserId
+                            )
+                        }
+                    }
+                )
+                SupportScreen(
+                    viewModel = supportVm,
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate(SettingsRoute) }
+                )
+            }
+
             composable<AuthRoute> {
                 AuthScreen(
                     onAuthSuccess = { navController.popBackStack() },
@@ -947,6 +975,48 @@ private fun AppShell(
             }
         ) { innerPadding ->
             navContent(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding()))
+        }
+    }
+
+    // Floating "Need Help" pill (1.7.5): bottom-end corner of the main
+    // screens, above the bottom navigation bar (or above the screen
+    // edge beside the nav rail on tablets). Visible for guests too —
+    // support tickets work signed-out. It hides together with the
+    // navigation chrome (player, details, the Support screen itself…).
+    // The plain Box has no background/click handling of its own, so it
+    // never blocks touches outside the pill.
+    if (showNavigationChrome) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Surface(
+                onClick = { navController.navigate(SupportRoute) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = 16.dp,
+                        bottom = if (useNavRail) 16.dp else 92.dp
+                    ),
+                shape = RoundedCornerShape(50),
+                color = KairoxAccent,
+                shadowElevation = 6.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SupportAgent,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text(
+                        text = "Need Help",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
         }
     }
 

@@ -58,6 +58,12 @@ class UserPreferencesDataStore(context: Context) {
         // Local library shelves (1.7.0): entries encoded as
         // "animeIdstatustitleposterUrl" in a string set.
         val LOCAL_SHELVES = stringSetPreferencesKey("local_shelves")
+        // Guest support identity (1.7.5): guests have no Firebase auth,
+        // so their support tickets carry a device-generated token, and
+        // the ids of the tickets they created are kept here so the
+        // Support screen can read those tickets back by document id.
+        val GUEST_SUPPORT_TOKEN = stringPreferencesKey("guest_support_token")
+        val GUEST_TICKET_IDS = stringSetPreferencesKey("guest_ticket_ids")
     }
 
     private fun decodeShelf(raw: String): LocalShelfEntry? {
@@ -156,5 +162,23 @@ class UserPreferencesDataStore(context: Context) {
 
     suspend fun setLastHeartbeatMs(ms: Long) {
         dataStore.edit { it[Keys.LAST_HEARTBEAT_MS] = ms }
+    }
+
+    suspend fun guestSupportToken(): String? = dataStore.data.first()[Keys.GUEST_SUPPORT_TOKEN]
+
+    suspend fun setGuestSupportToken(token: String) {
+        dataStore.edit { it[Keys.GUEST_SUPPORT_TOKEN] = token }
+    }
+
+    suspend fun guestTicketIds(): List<String> =
+        (dataStore.data.first()[Keys.GUEST_TICKET_IDS] ?: emptySet()).toList()
+
+    suspend fun addGuestTicketId(ticketId: String) {
+        if (ticketId.isBlank()) return
+        dataStore.edit { prefs ->
+            val updated = (prefs[Keys.GUEST_TICKET_IDS] ?: emptySet()).toMutableSet()
+            updated.add(ticketId)
+            prefs[Keys.GUEST_TICKET_IDS] = updated
+        }
     }
 }

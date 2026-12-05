@@ -103,6 +103,16 @@ class AppUpdateViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    /**
+     * Support-screen hook (1.7.5): re-runs the update check on demand.
+     * If a newer build exists, this VM's state flips to Available and
+     * the shell-level [com.example.ui.components.AppUpdateGate] (which
+     * observes the same activity-scoped instance) surfaces the prompt.
+     */
+    fun promptUpdateCheck() {
+        checkForUpdate()
+    }
+
     private fun checkForUpdate() {
         viewModelScope.launch {
             val app = getApplication<Application>()
