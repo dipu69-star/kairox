@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -82,13 +80,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Profile (1.7.0 rebuild, spec §7 + §11): banner/avatar header with the
- * user's profile accent, stats, an edit-profile dialog (name, bio,
- * avatar/banner by URL or gallery pick, profile accent), the settings
+ * Profile (1.7.0 rebuild, spec §7 + §11; 1.7.3: banner removed, gallery
+ * photo from the header): a clean header — avatar, display name and
+ * email, no cover/banner artwork — stats, an edit-profile dialog (name,
+ * bio, avatar by URL or gallery pick, profile accent), the settings
  * dashboard essentials that this view model owns (theme, app accent,
  * playback defaults) and quick links to Downloads, Notifications, the
  * full Settings page and About. The full settings page itself is
- * unchanged and still reachable from here.
+ * unchanged and still reachable from here. Tapping the header avatar
+ * (signed-in) opens the system photo picker; the picked image is
+ * compressed and stored on the user's own profile doc (photoData), and
+ * an options dialog on the avatar also offers removing the photo.
+ * Stored bannerUrl/bannerData values are left untouched by this screen
+ * — they are simply no longer displayed or edited anywhere.
  */
 @Composable
 fun ProfileScreen(
@@ -113,6 +117,27 @@ fun ProfileScreen(
     val accent = PROFILE_ACCENTS.firstOrNull { it.key == profile?.accentKey }
         ?: PROFILE_ACCENTS.first()
 
+    // Header avatar gallery pick (1.7.3): the system photo picker needs
+    // no storage permission. Encoding runs off the main thread; a failed
+    // encode is reported by the view model, never silently swallowed.
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var photoBusy by remember { mutableStateOf(false) }
+    val headerPhotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null && !photoBusy) {
+            photoBusy = true
+            scope.launch {
+                val encoded = withContext(Dispatchers.IO) {
+                    encodeGalleryImage(context, uri, 512, 512, 150_000)
+                }
+                photoBusy = false
+                viewModel.savePickedProfilePhoto(encoded)
+            }
+        }
+    }
+
     LaunchedEffect(message) {
         val msg = message
         if (msg != null) {
@@ -130,8 +155,16 @@ fun ProfileScreen(
                 ProfileHeader(
                     profile = profile,
                     signedIn = signedIn,
-                    accentGradient = accent.gradient,
                     accentSolid = accent.solid,
+                    photoBusy = photoBusy,
+                    onAvatarClick = {
+                        headerPhotoPicker.launch(
+                            PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
+                        )
+                    },
+                    onRemovePhoto = { viewModel.removeProfilePhoto() },
                     onEditClick = { showEdit = true },
                     onSignInClick = onSignInClick
                 )
@@ -412,73 +445,88 @@ fun ProfileScreen(
 private fun ProfileHeader(
     profile: UserProfile?,
     signedIn: Boolean,
-    accentGradient: List<Color>,
     accentSolid: Color,
+    photoBusy: Boolean,
+    onAvatarClick: () -> Unit,
+    onRemovePhoto: () -> Unit,
     onEditClick: () -> Unit,
     onSignInClick: () -> Unit
 ) {
-    val bannerBytes = decodeProfileImage(profile?.bannerData)
-    val bannerUrl = profile?.bannerUrl?.takeIf { it.isNotBlank() }
     val avatarBytes = decodeProfileImage(profile?.photoData)
     val avatarUrl = profile?.photoUrl?.takeIf { it.isNotBlank() }
+    val hasPhoto = avatarBytes != null || avatarUrl != null
     val displayName = profile?.displayName?.takeIf { it.isNotBlank() }
         ?: if (signedIn) "KaiRox User" else "Guest"
+    var showPhotoOptions by remember { mutableStateOf(false) }
     Column {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 6.5f)
-                .background(Brush.linearGradient(accentGradient))
-        ) {
-            when {
-                bannerBytes != null -> AnifamAsyncImage(
-                    data = bannerBytes,
-                    contentDescription = "Profile banner",
-                    modifier = Modifier.fillMaxSize()
-                )
-
-                bannerUrl != null -> AnifamAsyncImage(
-                    url = bannerUrl,
-                    contentDescription = "Profile banner",
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.Bottom
+                .padding(horizontal = 16.dp)
+                .padding(top = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(76.dp)
-                    .clip(CircleShape)
-                    .background(accentSolid)
-                    .border(3.dp, MaterialTheme.colorScheme.background, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                when {
-                    avatarBytes != null -> AnifamAsyncImage(
-                        data = avatarBytes,
-                        contentDescription = "Profile photo",
-                        modifier = Modifier.fillMaxSize()
-                    )
-
-                    avatarUrl != null -> AnifamAsyncImage(
-                        url = avatarUrl,
-                        contentDescription = "Profile photo",
-                        modifier = Modifier.fillMaxSize()
-                    )
-
-                    else -> {
-                    Text(
-                        text = displayName.trim().firstOrNull()?.uppercase() ?: "K",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold
+            Box(modifier = Modifier.size(76.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(76.dp)
+                        .clip(CircleShape)
+                        .background(accentSolid)
+                        .then(
+                            if (signedIn && !photoBusy) {
+                                Modifier.clickable {
+                                    if (hasPhoto) {
+                                        showPhotoOptions = true
+                                    } else {
+                                        onAvatarClick()
+                                    }
+                                }
+                            } else {
+                                Modifier
+                            }
                         ),
-                        color = Color.White
-                    )
+                    contentAlignment = Alignment.Center
+                ) {
+                    when {
+                        avatarBytes != null -> AnifamAsyncImage(
+                            data = avatarBytes,
+                            contentDescription = "Profile photo",
+                            modifier = Modifier.fillMaxSize()
+                        )
+
+                        avatarUrl != null -> AnifamAsyncImage(
+                            url = avatarUrl,
+                            contentDescription = "Profile photo",
+                            modifier = Modifier.fillMaxSize()
+                        )
+
+                        else -> {
+                            Text(
+                                text = displayName.trim().firstOrNull()?.uppercase() ?: "K",
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+                if (signedIn) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(KairoxAccent)
+                            .border(2.dp, MaterialTheme.colorScheme.background, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = "Change profile photo",
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp)
+                        )
                     }
                 }
             }
@@ -532,6 +580,33 @@ private fun ProfileHeader(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
         }
+    }
+
+    if (showPhotoOptions) {
+        AlertDialog(
+            onDismissRequest = { showPhotoOptions = false },
+            title = { Text("Profile photo") },
+            text = { Text("Choose a new photo from your gallery, or remove the current one.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showPhotoOptions = false
+                        onAvatarClick()
+                    }
+                ) { Text("Choose new photo") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(
+                        onClick = {
+                            showPhotoOptions = false
+                            onRemovePhoto()
+                        }
+                    ) { Text("Remove photo") }
+                    TextButton(onClick = { showPhotoOptions = false }) { Text("Cancel") }
+                }
+            }
+        )
     }
 }
 
@@ -619,34 +694,29 @@ private fun EditProfileDialog(
     var accentKey by remember(profile.id) {
         mutableStateOf(profile.accentKey.ifBlank { PROFILE_ACCENTS.first().key })
     }
+    // bannerUrl/bannerData are still seeded from the profile and passed
+    // through on save so this dialog never wipes them, but since 1.7.3
+    // the banner is not displayed or edited anywhere in the app.
     var photoData by remember(profile.id) { mutableStateOf(profile.photoData) }
     var bannerData by remember(profile.id) { mutableStateOf(profile.bannerData) }
     var encoding by remember { mutableStateOf(false) }
+    var pickError by remember { mutableStateOf(false) }
 
     val avatarPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
             encoding = true
+            pickError = false
             scope.launch {
                 val encoded = withContext(Dispatchers.IO) {
-                    encodeGalleryImage(context, uri, 256, 256, 160_000)
+                    encodeGalleryImage(context, uri, 512, 512, 150_000)
                 }
-                if (encoded != null) photoData = encoded
-                encoding = false
-            }
-        }
-    }
-    val bannerPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            encoding = true
-            scope.launch {
-                val encoded = withContext(Dispatchers.IO) {
-                    encodeGalleryImage(context, uri, 1024, 384, 400_000)
+                if (encoded != null) {
+                    photoData = encoded
+                } else {
+                    pickError = true
                 }
-                if (encoded != null) bannerData = encoded
                 encoding = false
             }
         }
@@ -685,39 +755,34 @@ private fun EditProfileDialog(
                     )
                 }
                 item {
-                    OutlinedTextField(
-                        value = bannerUrl,
-                        onValueChange = { bannerUrl = it },
-                        label = { Text("Banner image URL") },
-                        singleLine = true,
+                    OutlinedButton(
+                        onClick = {
+                            avatarPicker.launch(
+                                PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        },
                         modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
+                    ) {
+                        Text(if (photoData.isNotBlank()) "Avatar picked ✓" else "Pick avatar from gallery")
+                    }
+                    if (pickError) {
+                        Text(
+                            text = "Could not use that photo — please try a different one",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    if (photoData.isNotBlank() || photoUrl.isNotBlank()) {
+                        TextButton(
                             onClick = {
-                                avatarPicker.launch(
-                                    PickVisualMediaRequest(
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly
-                                    )
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
+                                photoData = ""
+                                photoUrl = ""
+                                pickError = false
+                            }
                         ) {
-                            Text(if (photoData.isNotBlank()) "Avatar picked ✓" else "Pick avatar")
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                bannerPicker.launch(
-                                    PickVisualMediaRequest(
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly
-                                    )
-                                )
-                            },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(if (bannerData.isNotBlank()) "Banner picked ✓" else "Pick banner")
+                            Text("Remove photo (use initial avatar)")
                         }
                     }
                 }

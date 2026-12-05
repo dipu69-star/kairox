@@ -179,6 +179,51 @@ class ProfileSettingsViewModel(
         }
     }
 
+    /**
+     * Saves a gallery photo picked from the Profile header (1.7.3). A
+     * null [encoded] means the pick could not be decoded/compressed —
+     * that is reported as an error and nothing is written, never faked
+     * as a success.
+     */
+    fun savePickedProfilePhoto(encoded: String?) {
+        if (!isSignedIn) {
+            _message.value = "Sign in to change your profile photo"
+            return
+        }
+        if (encoded.isNullOrBlank()) {
+            _message.value = "Could not use that photo — please try a different one"
+            return
+        }
+        if (_savingProfile.value) return
+        viewModelScope.launch {
+            _savingProfile.value = true
+            userDataRepository.updateProfilePhoto(currentUserId, encoded)
+                .onSuccess { _message.value = "Profile photo updated" }
+                .onFailure {
+                    _message.value = it.localizedMessage ?: "Failed to update profile photo"
+                }
+            _savingProfile.value = false
+        }
+    }
+
+    /** Removes the gallery/URL profile photo, back to the initial avatar. */
+    fun removeProfilePhoto() {
+        if (!isSignedIn) {
+            _message.value = "Sign in to change your profile photo"
+            return
+        }
+        if (_savingProfile.value) return
+        viewModelScope.launch {
+            _savingProfile.value = true
+            userDataRepository.updateProfilePhoto(currentUserId, null)
+                .onSuccess { _message.value = "Profile photo removed" }
+                .onFailure {
+                    _message.value = it.localizedMessage ?: "Failed to remove profile photo"
+                }
+            _savingProfile.value = false
+        }
+    }
+
     /** One-shot retry for the error state: restarts the profile/list flows. */
     fun retry() {
         refreshTrigger.value += 1

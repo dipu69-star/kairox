@@ -195,6 +195,40 @@ class UserDataRepository(
         }
     }
 
+    /**
+     * Profile photo quick-change (1.7.3): writes ONLY photoData (plus a
+     * cleared photoUrl and updatedAt) so tapping the avatar on the
+     * Profile screen never rewrites name/bio/accent. A null [photoData]
+     * removes the gallery photo — the field is deleted and photoUrl
+     * cleared, so the avatar falls back to the initial/accent rendering.
+     * Both keys are in the rules' allowed profile-update set.
+     */
+    suspend fun updateProfilePhoto(userId: String, photoData: String?): Result<Unit> {
+        val path = "users/$userId"
+        return try {
+            val uid = requireUserId()
+            check(uid == userId) { "Signed-in user mismatch" }
+            val updates = buildMap<String, Any> {
+                if (photoData.isNullOrBlank()) {
+                    put("photoData", FieldValue.delete())
+                } else {
+                    put("photoData", photoData)
+                }
+                put("photoUrl", "")
+                put("updatedAt", FieldValue.serverTimestamp())
+            }
+            db.collection("users").document(uid)
+                .update(updates)
+                .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
     suspend fun syncUserPreferences(
         userId: String,
         preferredQuality: String,

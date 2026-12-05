@@ -55,7 +55,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +62,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.UiState
-import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.decodeProfileImage
 import com.example.ui.components.encodeGalleryImage
@@ -76,14 +74,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Edit Profile (1.4.2; gallery picking added 1.4.4): display name, bio,
- * photo/banner by gallery pick or URL, and the preset accent that drives
- * the banner gradient + avatar tint. There is no Firebase Storage in
- * this project, so a gallery photo is compressed to a small JPEG and
- * stored Base64-encoded on the profile doc itself (photoData /
- * bannerData); the URL fields remain as an alternative. Display priority
- * is gallery data > URL > initial/accent fallback. Guests get the
- * sign-in prompt instead.
+ * Edit Profile (1.4.2; gallery picking added 1.4.4; banner removed
+ * 1.7.3): display name, bio, photo by gallery pick or URL, and the
+ * preset accent that drives the avatar tint. There is no Firebase
+ * Storage in this project, so a gallery photo is compressed to a small
+ * JPEG and stored Base64-encoded on the profile doc itself
+ * (photoData); the URL field remains as an alternative. Display
+ * priority is gallery data > URL > initial/accent fallback. Guests get
+ * the sign-in prompt instead. The profile has no banner since 1.7.3 —
+ * any stored bannerUrl/bannerData values are passed through untouched
+ * on save (never wiped by an unrelated edit) but are no longer shown
+ * or edited anywhere.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -157,33 +158,6 @@ fun EditProfileScreen(
         }
     }
 
-    val bannerPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null && !processingImage) {
-            processingImage = true
-            scope.launch {
-                val encoded = withContext(Dispatchers.IO) {
-                    encodeGalleryImage(
-                        context = context,
-                        uri = uri,
-                        targetWidth = 1024,
-                        targetHeight = 576,
-                        maxChars = 300_000
-                    )
-                }
-                processingImage = false
-                if (encoded != null) {
-                    bannerData = encoded
-                    bannerUrl = ""
-                    snackbarHostState.showSnackbar("Banner added — tap Save profile")
-                } else {
-                    snackbarHostState.showSnackbar("Could not use that image")
-                }
-            }
-        }
-    }
-
     LaunchedEffect(message) {
         val msg = message
         if (msg != null) {
@@ -229,7 +203,7 @@ fun EditProfileScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Your name, bio, photo and banner live on your account.",
+                        text = "Your name, bio and photo live on your account.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -282,37 +256,9 @@ fun EditProfileScreen(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Live preview of the header as it will look.
+                    // Live preview of the header as it will look (1.7.3:
+                    // no banner — avatar, name and bio only).
                     Column {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(72.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                        ) {
-                            if (bannerData.isNotBlank()) {
-                                AnifamAsyncImage(
-                                    data = decodeProfileImage(bannerData),
-                                    contentDescription = "Banner preview",
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else if (bannerUrl.isNotBlank()) {
-                                AnifamAsyncImage(
-                                    url = bannerUrl,
-                                    contentDescription = "Banner preview",
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Brush.horizontalGradient(accent.gradient))
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             ProfileAvatar(
                                 name = displayName.ifBlank { "Anime Fan" },
@@ -443,67 +389,9 @@ fun EditProfileScreen(
                         }
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Banner (optional)",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                bannerPicker.launch(
-                                    PickVisualMediaRequest(
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly
-                                    )
-                                )
-                            },
-                            enabled = !processingImage,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("edit_profile_banner_gallery_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.PhotoLibrary,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Choose banner from gallery")
-                        }
-                        if (bannerData.isNotBlank()) {
-                            Text(
-                                text = "Gallery banner selected — it is stored compressed on your profile.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        OutlinedTextField(
-                            value = bannerUrl,
-                            onValueChange = { bannerUrl = it; if (it.isNotBlank()) bannerData = "" },
-                            label = { Text("…or banner URL") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        if (bannerUrl.isNotBlank() || bannerData.isNotBlank()) {
-                            TextButton(
-                                onClick = { bannerUrl = ""; bannerData = "" },
-                                modifier = Modifier.testTag("edit_profile_banner_remove_button")
-                            ) {
-                                Text("Remove banner")
-                            }
-                        }
-                        Text(
-                            text = "Leave the banner blank to use your accent gradient below.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "Accent & banner gradient",
+                            text = "Accent",
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
