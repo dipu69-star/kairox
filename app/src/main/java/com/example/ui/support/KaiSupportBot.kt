@@ -5,9 +5,11 @@ package com.example.ui.support
  *
  * Two answer sources, one interface ([SupportAnswerSource]):
  *  1. This object: the prepared, on-device rule engine. Fixed topics
- *     with answers written from how KaiRox actually works, keyword
- *     routing for free text (English + Bangla), and the real device
- *     ACTION buttons. Always available, no network.
+ *     with answers written from how KaiRox actually works — both
+ *     troubleshooting and how-to topics (1.7.6: My List shelves,
+ *     theme/photo/schedule/voting/requests/resume…), keyword routing
+ *     for free text (English + Bangla), and the real device ACTION
+ *     buttons. Always available, no network.
  *  2. A cloud AI brain (GeminiSupportBrain, data layer) for open-ended
  *     questions the prepared topics don't match — used only when the
  *     runtime config in appSettings/supportConfig enables it.
@@ -94,9 +96,11 @@ object SupportStrings {
             } else {
                 "Hi there!"
             }
-            "$hello I'm Kai, the KaiRox support assistant. I can fix most " +
-                "common app problems right here — no waiting for a human. " +
-                "Pick a topic below, or type your problem in your own words."
+            "$hello I'm Kai, the KaiRox assistant. Ask me anything about " +
+                "the app — how a feature works, where a setting lives, or " +
+                "fixing a problem — most things I can sort out right here, " +
+                "no waiting for a human. Pick a topic below, or type your " +
+                "question in your own words."
         }
 
         SupportLang.BN -> {
@@ -105,27 +109,32 @@ object SupportStrings {
             } else {
                 "হ্যালো!"
             }
-            "$hello আমি Kai, KaiRox-এর সাপোর্ট সহকারী। অ্যাপের বেশিরভাগ " +
-                "সাধারণ সমস্যা আমি এখানেই ঠিক করে দিতে পারি — মানুষের জন্য " +
-                "অপেক্ষা করতে হবে না। নিচে থেকে একটা টপিক বেছে নিন, অথবা " +
-                "নিজের ভাষায় সমস্যাটা লিখুন।"
+            "$hello আমি Kai, KaiRox-এর সহকারী। অ্যাপ নিয়ে যেকোনো প্রশ্ন " +
+                "করুন — কোন ফিচার কীভাবে কাজ করে, কোন সেটিং কোথায় আছে, " +
+                "অথবা কোনো সমস্যার সমাধান — বেশিরভাগই আমি এখানেই করে দিতে " +
+                "পারি, মানুষের জন্য অপেক্ষা করতে হবে না। নিচে থেকে একটা " +
+                "টপিক বেছে নিন, অথবা নিজের ভাষায় প্রশ্নটা লিখুন।"
         }
     }
 
     fun fallback(lang: SupportLang): String = when (lang) {
         SupportLang.EN ->
-            "Hmm, I'm not sure I understood that. I'm best at playback, sound, " +
-                "subtitles, sign-in, updates and library problems — tap one of " +
-                "the topics below, or rephrase in a few words (for example " +
-                "\"video buffering\" or \"no Hindi sound\"). If it's something " +
-                "else entirely, our support team can take over."
+            "Hmm, I didn't quite catch that. You can ask me anything " +
+                "about using KaiRox — watching and downloads, My List, " +
+                "community, themes and settings — or about a problem like " +
+                "buffering or no sound. Tap one of the topics below, or " +
+                "try a few words (for example \"how to add to my list\" " +
+                "or \"video buffering\"). If I still can't help, tap " +
+                "\"Contact support\" and our team will take over."
 
         SupportLang.BN ->
-            "দুঃখিত, ঠিক বুঝতে পারলাম না। আমি প্লেব্যাক, শব্দ, সাবটাইটেল, " +
-                "সাইন ইন, আপডেট আর লাইব্রেরির সমস্যায় সবচেয়ে ভালো সাহায্য " +
-                "করতে পারি — নিচের টপিকগুলোর একটা বেছে নিন, অথবা কয়েকটা " +
-                "শব্দে আবার লিখুন (যেমন \"ভিডিও বাফারিং\" বা \"হিন্দি শব্দ " +
-                "নেই\")। একদম অন্য কিছু হলে আমাদের সাপোর্ট টিম দায়িত্ব নেবে।"
+            "দুঃখিত, ঠিক বুঝতে পারলাম না। KaiRox ব্যবহার নিয়ে যেকোনো " +
+                "প্রশ্ন করতে পারেন — দেখা আর ডাউনলোড, My List, কমিউনিটি, " +
+                "থিম আর সেটিংস — অথবা বাফারিং বা শব্দ না থাকার মতো সমস্যা " +
+                "নিয়েও। নিচের টপিকগুলোর একটা বেছে নিন, অথবা কয়েকটা শব্দে " +
+                "আবার লিখুন (যেমন \"লিস্টে যোগ করব কীভাবে\" বা \"ভিডিও " +
+                "বাফারিং\")। তবু সাহায্য করতে না পারলে \"Contact support\"-এ " +
+                "চাপ দিন, আমাদের টিম দায়িত্ব নেবে।"
     }
 
     fun typing(lang: SupportLang): String = when (lang) {
@@ -565,6 +574,218 @@ object KaiSupportBot {
             keywords = listOf(
                 "report", "inappropriate", "spam", "abuse", "wrong content",
                 "রিপোর্ট", "অভিযোগ"
+            )
+        ),
+        // --- How-to topics (1.7.6): Kai helps with using the app, not
+        // only with problems. Keyword sets use distinctive phrases so
+        // they out-score the troubleshooting topics on how-to wording.
+        SupportTopic(
+            id = "howto_mylist",
+            chipLabel = "Add to My List",
+            answerEn = "To add an anime to My List:\n" +
+                "1. Open the anime's Details page (tap its poster).\n" +
+                "2. Tap the \"My List\" button and pick a shelf: Watching, " +
+                "Plan to Watch, Completed, On Hold or Dropped.\n" +
+                "3. The same button moves it between shelves later, or " +
+                "removes it.\n" +
+                "Watching, Plan to Watch and Completed sync with your " +
+                "account when you're signed in. On Hold and Dropped live " +
+                "only on this device. All your shelves are in the Library tab.",
+            answerBn = "My List-এ অ্যানিমে যোগ করতে:\n" +
+                "1. অ্যানিমেটার Details পেজ খুলুন (পোস্টারে চাপ দিন)।\n" +
+                "2. \"My List\" বোতামে চাপ দিয়ে একটা তালিকা বেছে নিন: " +
+                "Watching, Plan to Watch, Completed, On Hold বা Dropped।\n" +
+                "3. পরে একই বোতাম দিয়ে তালিকা বদলাতে বা সরিয়ে দিতে পারবেন।\n" +
+                "সাইন ইন থাকলে Watching, Plan to Watch আর Completed আপনার " +
+                "অ্যাকাউন্টের সাথে সিঙ্ক হয়। On Hold আর Dropped শুধু এই " +
+                "ফোনেই থাকে। সব তালিকা Library ট্যাবে পাবেন।",
+            actions = emptyList(),
+            keywords = listOf(
+                "add to my list", "add to list", "how to add", "add anime to",
+                "move to watching", "shelf", "shelves", "on hold", "dropped",
+                "plan to watch", "mark completed", "mark as completed",
+                "লিস্টে যোগ", "তালিকায় যোগ", "ওয়াচলিস্টে"
+            )
+        ),
+        SupportTopic(
+            id = "howto_theme",
+            chipLabel = "Theme & colours",
+            answerEn = "To change how KaiRox looks:\n" +
+                "1. Open the Profile tab (settings live there).\n" +
+                "2. Theme: choose Dark, Light or System — Light is the " +
+                "bright Classic Light look.\n" +
+                "3. Accent colour: pick one of the preset colours, or tap " +
+                "Custom to mix your own.\n" +
+                "Changes apply instantly, everywhere in the app.",
+            answerBn = "KaiRox-এর চেহারা বদলাতে:\n" +
+                "1. Profile ট্যাব খুলুন (সেটিংস ওখানেই থাকে)।\n" +
+                "2. Theme: Dark, Light বা System বেছে নিন — Light হলো " +
+                "উজ্জ্বল Classic Light রূপ।\n" +
+                "3. Accent colour: তৈরি রংগুলোর একটা বেছে নিন, অথবা Custom " +
+                "চেপে নিজের রং বানান।\n" +
+                "বদলটা সাথে সাথে পুরো অ্যাপে কার্যকর হয়ে যায়।",
+            actions = listOf(SupportAction.OPEN_SETTINGS),
+            keywords = listOf(
+                "theme", "dark mode", "light mode", "dark theme",
+                "light theme", "accent", "colour", "color", "change colour",
+                "change color", "থিম", "ডার্ক মোড", "রং বদল", "কালার"
+            )
+        ),
+        SupportTopic(
+            id = "howto_photo",
+            chipLabel = "Profile photo",
+            answerEn = "To set your profile photo:\n" +
+                "1. Sign in first (Profile tab → \"Sign in with Google\") — " +
+                "a profile belongs to an account.\n" +
+                "2. Open the Profile tab and tap Edit Profile.\n" +
+                "3. Tap the photo area and pick a picture from your " +
+                "gallery, then Save.\n" +
+                "Your name and bio can be edited on the same screen.",
+            answerBn = "প্রোফাইল ছবি দিতে:\n" +
+                "1. আগে সাইন ইন করুন (Profile ট্যাব → \"Sign in with " +
+                "Google\") — প্রোফাইল অ্যাকাউন্টের সাথে থাকে।\n" +
+                "2. Profile ট্যাব খুলে Edit Profile-এ চাপ দিন।\n" +
+                "3. ছবির জায়গায় চাপ দিয়ে গ্যালারি থেকে একটা ছবি বেছে " +
+                "নিন, তারপর Save করুন।\n" +
+                "নাম আর bio-ও একই স্ক্রিন থেকে বদলাতে পারবেন।",
+            actions = emptyList(),
+            keywords = listOf(
+                "profile photo", "profile picture", "change photo",
+                "set photo", "avatar", "photo upload", "প্রোফাইল ছবি",
+                "ছবি বদল", "ফটো"
+            )
+        ),
+        SupportTopic(
+            id = "howto_schedule",
+            chipLabel = "Airing schedule",
+            answerEn = "The Schedule shows what airs when — open it from " +
+                "the calendar icon in the Home top bar. It has two tabs:\n" +
+                "• Live: the real-world airing schedule for today and " +
+                "the next 6 days.\n" +
+                "• Catalog: the weekly schedule of anime inside KaiRox — " +
+                "pick a weekday to see which series air that day and at " +
+                "what time.\n" +
+                "Tap any entry to open that anime's Details page.",
+            answerBn = "Schedule-এ দেখা যায় কোনটা কখন আসে — Home-এর উপরের " +
+                "ক্যালেন্ডার আইকন থেকে খুলুন। দুটো ট্যাব আছে:\n" +
+                "• Live: আজ আর পরের ৬ দিনের আসল সম্প্রচারের সময়সূচি।\n" +
+                "• Catalog: KaiRox-এর ভিতরের অ্যানিমের সাপ্তাহিক সূচি — " +
+                "সপ্তাহের দিন বেছে নিলে দেখবেন ওই দিন কোন সিরিজ, কখন আসে।\n" +
+                "যেকোনো এন্ট্রিতে চাপ দিলে ওই অ্যানিমের Details পেজ খুলবে।",
+            actions = emptyList(),
+            keywords = listOf(
+                "schedule", "airs", "airing", "which day", "what day",
+                "release schedule", "weekly", "শিডিউল", "সময়সূচি",
+                "কোন দিন", "কবে আসবে"
+            )
+        ),
+        SupportTopic(
+            id = "howto_vote",
+            chipLabel = "Polls & voting",
+            answerEn = "Voting lives in the Community tab (sign-in needed):\n" +
+                "• Poll: open the post and tap an option to vote. Tap a " +
+                "different option to change your vote; the bars show the " +
+                "current percentages.\n" +
+                "• Matchup: two anime head to head — tap the side you're " +
+                "backing.\n" +
+                "• Posts themselves take up/down votes with the arrows.\n" +
+                "You can also build your own poll, matchup or tier list " +
+                "when creating a post.",
+            answerBn = "ভোট দেওয়ার জায়গা Community ট্যাব (সাইন ইন লাগবে):\n" +
+                "• Poll: পোস্টটা খুলে একটা অপশনে চাপ দিলেই ভোট পড়বে। অন্য " +
+                "অপশনে চাপ দিলে ভোট বদলে যাবে; বারগুলোতে বর্তমান শতাংশ " +
+                "দেখা যায়।\n" +
+                "• Matchup: দুটো অ্যানিমে মুখোমুখি — যেটাকে সমর্থন করেন " +
+                "সেদিকে চাপ দিন।\n" +
+                "• পোস্টেও তীর চিহ্ন দিয়ে আপ/ডাউন ভোট দেওয়া যায়।\n" +
+                "নিজে পোস্ট বানানোর সময় নিজের poll, matchup বা tier list-ও " +
+                "তৈরি করতে পারবেন।",
+            actions = emptyList(),
+            keywords = listOf(
+                "vote", "voting", "poll", "matchup", "versus", "tier list",
+                "ভোট", "পোল", "ভোট দেব"
+            )
+        ),
+        SupportTopic(
+            id = "howto_find_dub",
+            chipLabel = "Hindi & English dubs",
+            answerEn = "How to find a dub:\n" +
+                "1. Open any anime's Details page — the \"Audio\" line " +
+                "lists the languages its episodes carry, for example " +
+                "\"English Dub · Hindi\".\n" +
+                "2. English plays automatically whenever an English track " +
+                "exists; to switch, use the \"Audio & Subtitles\" button " +
+                "in the player while watching.\n" +
+                "3. Hindi audio exists only on selected series for now — " +
+                "if a title's Audio line doesn't mention Hindi, that " +
+                "series doesn't have it yet. More are added over time.",
+            answerBn = "ডাব খুঁজে পেতে:\n" +
+                "1. যেকোনো অ্যানিমের Details পেজ খুলুন — \"Audio\" লাইনে " +
+                "লেখা থাকে ওটার এপিসোডে কোন কোন ভাষা আছে, যেমন \"English " +
+                "Dub · Hindi\"।\n" +
+                "2. English ট্র্যাক থাকলে নিজে থেকেই English চলে; বদলাতে " +
+                "দেখার সময় প্লেয়ারের \"Audio & Subtitles\" বোতাম ব্যবহার " +
+                "করুন।\n" +
+                "3. Hindi শব্দ আপাতত বেছে নেওয়া কিছু সিরিজেই আছে — কোনো " +
+                "টাইটেলের Audio লাইনে Hindi না থাকলে ওই সিরিজে এখনো Hindi " +
+                "আসেনি। সময়ের সাথে আরও যোগ হচ্ছে।",
+            actions = emptyList(),
+            keywords = listOf(
+                "hindi anime", "hindi dub", "hindi dubbed", "english dub",
+                "english dubbed", "dubbed anime", "dubbed", "find hindi",
+                "hindi series", "has hindi", "which anime has hindi",
+                "হিন্দি ডাব", "হিন্দি অ্যানিমে", "ডাব"
+            )
+        ),
+        SupportTopic(
+            id = "howto_request",
+            chipLabel = "Request a series",
+            answerEn = "Want a series that isn't in KaiRox yet? The " +
+                "catalog grows series by series, and requests are how " +
+                "the team picks what to add next:\n" +
+                "1. Tap \"Contact support\" below.\n" +
+                "2. Write the series name (and the season, if it's a " +
+                "specific one) — that's your request ticket.\n" +
+                "The team adds requests as sources allow. New arrivals " +
+                "show up on Home and in Discover search.",
+            answerBn = "KaiRox-এ নেই এমন সিরিজ চান? ক্যাটালগ সিরিজ ধরে ধরে " +
+                "বাড়ে, আর অনুরোধ দেখেই টিম ঠিক করে এরপর কোনটা যোগ হবে:\n" +
+                "1. নিচে \"Contact support\"-এ চাপ দিন।\n" +
+                "2. সিরিজের নাম লিখুন (নির্দিষ্ট সিজন হলে সেটাও) — এটাই " +
+                "আপনার অনুরোধের টিকিট।\n" +
+                "সোর্স পাওয়া গেলে টিম অনুরোধ অনুযায়ী যোগ করে। নতুন " +
+                "আসাগুলো Home আর Discover-এর সার্চে দেখা যাবে।",
+            actions = listOf(SupportAction.CONTACT_SUPPORT),
+            keywords = listOf(
+                "request", "request anime", "request a series",
+                "request series", "series request", "anime request",
+                "please add", "add this anime", "want this anime",
+                "অনুরোধ", "যোগ করুন", "এই অ্যানিমে চাই"
+            )
+        ),
+        SupportTopic(
+            id = "howto_resume",
+            chipLabel = "Resume watching",
+            answerEn = "KaiRox remembers where you stopped, automatically:\n" +
+                "1. Look for the \"Continue Watching\" row on Home, or in " +
+                "the Library tab.\n" +
+                "2. Tap the episode there — it starts again from the " +
+                "point you left off.\n" +
+                "Reopening the episode from its Details page also " +
+                "continues from the same point. Progress is saved while " +
+                "you watch, so there's nothing to set up.",
+            answerBn = "KaiRox নিজে থেকেই মনে রাখে কোথায় থেমেছিলেন:\n" +
+                "1. Home-এ অথবা Library ট্যাবে \"Continue Watching\" সারিটা " +
+                "খুঁজুন।\n" +
+                "2. ওখানে এপিসোডটায় চাপ দিন — যেখানে ছেড়েছিলেন ঠিক " +
+                "সেখান থেকেই আবার শুরু হবে।\n" +
+                "Details পেজ থেকে এপিসোডটা আবার খুললেও একই জায়গা থেকে " +
+                "চলবে। দেখার সময় অগ্রগতি নিজে থেকেই সেভ হয়, আলাদা কিছু " +
+                "করতে হয় না।",
+            actions = emptyList(),
+            keywords = listOf(
+                "resume", "continue watching", "where i left", "left off",
+                "pick up", "রিজিউম", "থেকে দেখছিলাম", "আবার দেখব"
             )
         )
     )

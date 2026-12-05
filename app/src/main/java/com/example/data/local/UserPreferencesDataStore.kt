@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -26,6 +27,19 @@ data class LocalShelfEntry(
     val status: String = "",
     val animeTitle: String = "",
     val posterUrl: String = ""
+)
+
+/**
+ * Saved placement of the floating "Need Help" pill (1.7.6). [side] is
+ * -1 for the left edge, +1 for the right; [yFraction] is the pill's
+ * vertical position as a fraction (0 = top, 1 = bottom) of the free
+ * vertical range above the bottom navigation chrome, so the spot
+ * survives rotation and different screen sizes.
+ */
+data class HelpPillPosition(
+    val docked: Boolean = false,
+    val side: Int = 1,
+    val yFraction: Float = 1f
 )
 
 data class LocalPreferences(
@@ -64,6 +78,11 @@ class UserPreferencesDataStore(context: Context) {
         // Support screen can read those tickets back by document id.
         val GUEST_SUPPORT_TOKEN = stringPreferencesKey("guest_support_token")
         val GUEST_TICKET_IDS = stringSetPreferencesKey("guest_ticket_ids")
+        // Draggable "Need Help" pill placement (1.7.6): whether it
+        // rests docked half-off an edge, which edge, and how far down.
+        val HELP_PILL_DOCKED = booleanPreferencesKey("help_pill_docked")
+        val HELP_PILL_SIDE = stringPreferencesKey("help_pill_side")
+        val HELP_PILL_Y_FRACTION = floatPreferencesKey("help_pill_y_fraction")
     }
 
     private fun decodeShelf(raw: String): LocalShelfEntry? {
@@ -179,6 +198,27 @@ class UserPreferencesDataStore(context: Context) {
             val updated = (prefs[Keys.GUEST_TICKET_IDS] ?: emptySet()).toMutableSet()
             updated.add(ticketId)
             prefs[Keys.GUEST_TICKET_IDS] = updated
+        }
+    }
+
+    /** The saved "Need Help" pill placement, or null if the user has
+     *  never dragged the pill (the shell then uses the 1.7.5 default:
+     *  full pill, bottom-end corner). */
+    suspend fun helpPillPosition(): HelpPillPosition? {
+        val prefs = dataStore.data.first()
+        if (!prefs.contains(Keys.HELP_PILL_DOCKED)) return null
+        return HelpPillPosition(
+            docked = prefs[Keys.HELP_PILL_DOCKED] ?: false,
+            side = if (prefs[Keys.HELP_PILL_SIDE] == "left") -1 else 1,
+            yFraction = (prefs[Keys.HELP_PILL_Y_FRACTION] ?: 1f).coerceIn(0f, 1f)
+        )
+    }
+
+    suspend fun setHelpPillPosition(position: HelpPillPosition) {
+        dataStore.edit { prefs ->
+            prefs[Keys.HELP_PILL_DOCKED] = position.docked
+            prefs[Keys.HELP_PILL_SIDE] = if (position.side < 0) "left" else "right"
+            prefs[Keys.HELP_PILL_Y_FRACTION] = position.yFraction.coerceIn(0f, 1f)
         }
     }
 }
