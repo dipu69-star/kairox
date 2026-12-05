@@ -30,15 +30,20 @@ data class LocalShelfEntry(
 )
 
 /**
- * Saved placement of the floating "Need Help" pill (1.7.6). [side] is
- * -1 for the left edge, +1 for the right; [yFraction] is the pill's
- * vertical position as a fraction (0 = top, 1 = bottom) of the free
- * vertical range above the bottom navigation chrome, so the spot
- * survives rotation and different screen sizes.
+ * Saved placement of the floating "Need Help" pill (1.7.6, extended
+ * in 1.7.7). When [docked] is true the pill rests half-off the [side]
+ * edge (-1 = left, +1 = right) at [yFraction]. When it is false the
+ * pill rests fully visible at ([xFraction], [yFraction]) — where the
+ * user dropped it. Both fractions are relative to the free area above
+ * the bottom navigation chrome (0 = start/top, 1 = end/bottom), so
+ * the spot survives rotation and different screen sizes. Positions
+ * saved by 1.7.6 have no x fraction; they were always docked, so the
+ * missing value is never consulted for them.
  */
 data class HelpPillPosition(
     val docked: Boolean = false,
     val side: Int = 1,
+    val xFraction: Float = 1f,
     val yFraction: Float = 1f
 )
 
@@ -78,10 +83,12 @@ class UserPreferencesDataStore(context: Context) {
         // Support screen can read those tickets back by document id.
         val GUEST_SUPPORT_TOKEN = stringPreferencesKey("guest_support_token")
         val GUEST_TICKET_IDS = stringSetPreferencesKey("guest_ticket_ids")
-        // Draggable "Need Help" pill placement (1.7.6): whether it
-        // rests docked half-off an edge, which edge, and how far down.
+        // Draggable "Need Help" pill placement (1.7.6, extended in
+        // 1.7.7): whether it rests docked half-off an edge, which
+        // edge, and its horizontal/vertical position as fractions.
         val HELP_PILL_DOCKED = booleanPreferencesKey("help_pill_docked")
         val HELP_PILL_SIDE = stringPreferencesKey("help_pill_side")
+        val HELP_PILL_X_FRACTION = floatPreferencesKey("help_pill_x_fraction")
         val HELP_PILL_Y_FRACTION = floatPreferencesKey("help_pill_y_fraction")
     }
 
@@ -210,6 +217,7 @@ class UserPreferencesDataStore(context: Context) {
         return HelpPillPosition(
             docked = prefs[Keys.HELP_PILL_DOCKED] ?: false,
             side = if (prefs[Keys.HELP_PILL_SIDE] == "left") -1 else 1,
+            xFraction = (prefs[Keys.HELP_PILL_X_FRACTION] ?: 1f).coerceIn(0f, 1f),
             yFraction = (prefs[Keys.HELP_PILL_Y_FRACTION] ?: 1f).coerceIn(0f, 1f)
         )
     }
@@ -218,6 +226,7 @@ class UserPreferencesDataStore(context: Context) {
         dataStore.edit { prefs ->
             prefs[Keys.HELP_PILL_DOCKED] = position.docked
             prefs[Keys.HELP_PILL_SIDE] = if (position.side < 0) "left" else "right"
+            prefs[Keys.HELP_PILL_X_FRACTION] = position.xFraction.coerceIn(0f, 1f)
             prefs[Keys.HELP_PILL_Y_FRACTION] = position.yFraction.coerceIn(0f, 1f)
         }
     }

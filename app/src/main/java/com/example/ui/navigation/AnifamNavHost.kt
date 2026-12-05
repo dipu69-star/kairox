@@ -1,11 +1,11 @@
 package com.example.ui.navigation
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,11 +58,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -145,6 +143,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -310,6 +309,19 @@ private fun AppShell(
             dest.hasRoute<CommunityRoute>() ||
             dest.hasRoute<LibraryRoute>() ||
             dest.hasRoute<SearchRoute>() ||
+            dest.hasRoute<MyListRoute>() ||
+            dest.hasRoute<ProfileRoute>()
+    } ?: true
+
+    // The "Need Help" pill is stricter than the navigation chrome
+    // (1.7.7, Md's rule): it appears ONLY on the five top-level tab
+    // screens — Home, Discover, Community, Library, Profile — and
+    // never floats over the video player, the anime Details screen,
+    // or any other pushed destination.
+    val showHelpPill = currentDest?.let { dest ->
+        dest.hasRoute<HomeRoute>() ||
+            dest.hasRoute<SearchRoute>() ||
+            dest.hasRoute<CommunityRoute>() ||
             dest.hasRoute<MyListRoute>() ||
             dest.hasRoute<ProfileRoute>()
     } ?: true
@@ -998,12 +1010,13 @@ private fun AppShell(
     }
 
     // Floating "Need Help" pill (1.7.5, draggable since 1.7.6): shown
-    // on the main screens above the bottom navigation bar (or above
-    // the screen edge beside the nav rail on tablets). Visible for
-    // guests too — support tickets work signed-out. It hides together
-    // with the navigation chrome (player, details, the Support screen
-    // itself…). See DraggableHelpPill below for the drag/dock logic.
-    if (showNavigationChrome) {
+    // ONLY on the five top-level tab screens (see showHelpPill above)
+    // above the bottom navigation bar (or above the screen edge
+    // beside the nav rail on tablets) — never over the player, the
+    // Details screen, or the Support screen itself. Visible for
+    // guests too — support tickets work signed-out. See
+    // DraggableHelpPill below for the drag/dock logic.
+    if (showHelpPill) {
         DraggableHelpPill(
             useNavRail = useNavRail,
             preferencesDataStore = preferencesDataStore,
@@ -1027,28 +1040,35 @@ private const val HELP_PILL_DOCK_VISIBLE_FRACTION = 0.4f
 private const val HELP_PILL_DOCKED_ALPHA = 0.72f
 
 /**
- * The floating "Need Help" pill (1.7.5), made draggable in 1.7.6 at
- * Md's request: in its original fixed bottom-end spot it covered
- * posters and buttons on the right side of the content rails.
+ * The floating "Need Help" pill (1.7.5), draggable since 1.7.6 and
+ * reworked in 1.7.7 after Md reported the 1.7.6 pill would not move:
+ * that build applied every pointer-move through fire-and-forget
+ * `scope.launch { animatable.snapTo(...) }` calls whose stale values
+ * raced the release handler, and its settle step then
+ * unconditionally docked the pill back at the edge it started from.
+ * This version uses the framework's drag detector with the offset
+ * held in plain snapshot state, written synchronously from the drag
+ * callbacks, so the pill follows the finger 1:1.
  *
  * Behaviour:
  * - TAP (press without real movement) opens the Support screen,
- *   exactly as in 1.7.5 — docked or not.
- * - DRAG (movement past an ~11dp threshold) moves the full, opaque
- *   pill anywhere inside the safe area: below the status bar and
- *   above the bottom navigation chrome (the same region the 1.7.5
- *   fixed placement used, now freely positionable). A drag never
- *   triggers the open on release.
- * - On release the pill animates to the nearest left/right edge and
- *   DOCKS: ~60% of its width slides off-screen, it turns slightly
+ *   exactly as in 1.7.5 — docked or not. A drag never triggers the
+ *   open on release.
+ * - DRAG moves the full, opaque pill anywhere inside the safe area:
+ *   below the status bar and above the bottom navigation chrome
+ *   (the same region the 1.7.5 fixed placement used, now freely
+ *   positionable).
+ * - DROP: the pill STAYS where it is dropped, fully visible. Only a
+ *   drop ending within ~24dp of a side edge DOCKS it into that
+ *   edge: ~60% of its width slides off-screen, it turns slightly
  *   translucent, and only the icon + a sliver stays visible, so it
- *   stops covering content. Dragging it away un-docks it (full pill
- *   while dragging); releasing re-docks on whichever edge is nearer.
- * - The docked side and the vertical position (as a fraction of the
- *   free vertical range) persist in DataStore via
- *   [UserPreferencesDataStore], so the spot survives restarts,
- *   rotation and other screen sizes. Until the first drag ever, the
- *   pill uses the 1.7.5 default: full pill at the bottom-end corner.
+ *   stops covering content. Dragging a docked pill back out and
+ *   dropping it mid-screen leaves it there, fully visible.
+ * - The resting spot (docked side, or the free x/y position, as
+ *   fractions of the free area) persists in DataStore via
+ *   [UserPreferencesDataStore], so it survives restarts, rotation
+ *   and other screen sizes. Until the first drag ever, the pill
+ *   uses the 1.7.5 default: full pill at the bottom-end corner.
  *
  * The overlay Box itself takes no touches — only the pill does — so
  * content outside the pill is never blocked.
@@ -1063,12 +1083,23 @@ private fun DraggableHelpPill(
     val density = LocalDensity.current
 
     var pillSize by remember { mutableStateOf(IntSize.Zero) }
-    val animX = remember { Animatable(0f) }
-    val animY = remember { Animatable(0f) }
+    // The pill's top-left corner in px, as plain snapshot state.
+    // 1.7.6 instead pushed Animatable snapTo()s through scope.launch
+    // once per pointer-move event; those queued coroutines raced
+    // each other and the release handler, which then docked the pill
+    // back at the edge it started from — visibly, the pill never
+    // moved. Here the drag callbacks write the offset synchronously,
+    // so the pill tracks the finger 1:1.
+    var offsetX by remember { mutableStateOf(0f) }
+    var offsetY by remember { mutableStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     var docked by remember { mutableStateOf(false) }
     var dockSide by remember { mutableStateOf(1) }
     var placed by remember { mutableStateOf(false) }
+    var settleJob by remember { mutableStateOf<Job?>(null) }
+    // Wall-clock end of the last drag; the tap detector ignores a
+    // tap that trails a drag release within a short window.
+    var lastDragEndMs by remember { mutableStateOf(0L) }
     var saved by remember { mutableStateOf<HelpPillPosition?>(null) }
     var savedLoaded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -1098,6 +1129,9 @@ private fun DraggableHelpPill(
             with(density) { 8.dp.toPx() }
         val yMax = (maxHPx - pillSize.height - bottomMarginPx).coerceAtLeast(yMin)
         val maxXPx = (maxWPx - pillSize.width).coerceAtLeast(0f)
+        // A drop ending within this distance of a side edge docks
+        // the pill into that edge; anywhere else it stays put (1.7.7).
+        val dockThresholdPx = with(density) { 24.dp.toPx() }
 
         fun dockedX(side: Int): Float =
             if (side < 0) {
@@ -1106,27 +1140,56 @@ private fun DraggableHelpPill(
                 maxWPx - pillSize.width * HELP_PILL_DOCK_VISIBLE_FRACTION
             }
 
-        // Release after a drag: glide to the nearest edge, dock there,
-        // and persist side + vertical fraction for the next launch.
+        // Persist the current resting spot (fractions of the free
+        // area, so it survives rotation and other screen sizes). For
+        // a docked pill the x fraction is meaningless — the docked
+        // restore path derives x from the side — and simply clamps.
+        fun persist() {
+            val position = HelpPillPosition(
+                docked = docked,
+                side = dockSide,
+                xFraction = if (maxXPx > 0f) {
+                    (offsetX / maxXPx).coerceIn(0f, 1f)
+                } else {
+                    1f
+                },
+                yFraction = if (yMax > yMin) {
+                    ((offsetY - yMin) / (yMax - yMin)).coerceIn(0f, 1f)
+                } else {
+                    1f
+                }
+            )
+            scope.launch { preferencesDataStore.setHelpPillPosition(position) }
+        }
+
+        // Drop behaviour (1.7.7): the pill STAYS where it is dropped,
+        // fully visible. Only a drop ending within ~24dp of a side
+        // edge glides it into that edge's docked, half-hidden rest.
         fun settle() {
-            val curX = animX.value
-            val curY = animY.value
-            val side = if (curX + pillSize.width / 2f < maxWPx / 2f) -1 else 1
-            dockSide = side
-            docked = true
             dragging = false
-            val yFraction = if (yMax > yMin) {
-                ((curY - yMin) / (yMax - yMin)).coerceIn(0f, 1f)
+            val nearLeft = offsetX <= dockThresholdPx
+            val nearRight = offsetX >= maxXPx - dockThresholdPx
+            if (nearLeft || nearRight) {
+                val side = when {
+                    nearLeft && nearRight ->
+                        if (offsetX + pillSize.width / 2f < maxWPx / 2f) -1 else 1
+                    nearLeft -> -1
+                    else -> 1
+                }
+                dockSide = side
+                docked = true
+                val target = dockedX(side)
+                settleJob = scope.launch {
+                    animate(
+                        initialValue = offsetX,
+                        targetValue = target,
+                        animationSpec = tween(durationMillis = 250)
+                    ) { value, _ -> offsetX = value }
+                    persist()
+                }
             } else {
-                1f
-            }
-            scope.launch {
-                preferencesDataStore.setHelpPillPosition(
-                    HelpPillPosition(docked = true, side = side, yFraction = yFraction)
-                )
-            }
-            scope.launch {
-                animX.animateTo(dockedX(side), tween(durationMillis = 250))
+                docked = false
+                persist()
             }
         }
 
@@ -1137,66 +1200,92 @@ private fun DraggableHelpPill(
             if (!savedLoaded || pillSize == IntSize.Zero) return@LaunchedEffect
             val s = saved
             if (!placed) {
-                if (s != null && s.docked) {
-                    docked = true
-                    dockSide = s.side
-                    animX.snapTo(dockedX(s.side))
-                    animY.snapTo(
-                        (yMin + s.yFraction * (yMax - yMin)).coerceIn(yMin, yMax)
-                    )
-                } else {
-                    animX.snapTo(maxWPx - pillSize.width - endMarginPx)
-                    animY.snapTo(yMax)
+                when {
+                    s != null && s.docked -> {
+                        docked = true
+                        dockSide = s.side
+                        offsetX = dockedX(s.side)
+                        offsetY = (yMin + s.yFraction * (yMax - yMin))
+                            .coerceIn(yMin, yMax)
+                    }
+                    s != null -> {
+                        docked = false
+                        dockSide = s.side
+                        offsetX = (s.xFraction * maxXPx).coerceIn(0f, maxXPx)
+                        offsetY = (yMin + s.yFraction * (yMax - yMin))
+                            .coerceIn(yMin, yMax)
+                    }
+                    else -> {
+                        // Never dragged: the 1.7.5 default spot.
+                        offsetX = maxWPx - pillSize.width - endMarginPx
+                        offsetY = yMax
+                    }
                 }
                 placed = true
             } else if (!dragging) {
-                if (docked) animX.snapTo(dockedX(dockSide))
-                else animX.snapTo(animX.value.coerceIn(0f, maxXPx))
-                animY.snapTo(animY.value.coerceIn(yMin, yMax))
+                offsetX = if (docked) {
+                    dockedX(dockSide)
+                } else {
+                    offsetX.coerceIn(0f, maxXPx)
+                }
+                offsetY = offsetY.coerceIn(yMin, yMax)
             }
         }
 
         Surface(
             modifier = Modifier
                 .offset {
-                    IntOffset(animX.value.roundToInt(), animY.value.roundToInt())
+                    IntOffset(offsetX.roundToInt(), offsetY.roundToInt())
                 }
                 .alpha(pillAlpha)
                 .onSizeChanged { pillSize = it }
-                .pointerInput(maxWPx, maxHPx, pillSize, yMin, yMax) {
-                    // ~11dp of travel separates a tap from a drag.
-                    val thresholdPx = 11.dp.toPx()
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        var pastThreshold = false
-                        var total = Offset.Zero
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes
-                                .firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
-                            change.consume()
-                            val delta = change.positionChange()
-                            total += delta
-                            if (!pastThreshold &&
-                                total.getDistance() > thresholdPx
-                            ) {
-                                pastThreshold = true
-                                dragging = true
-                            }
-                            if (pastThreshold) {
-                                val nx = (animX.value + delta.x)
-                                    .coerceIn(0f, maxXPx)
-                                val ny = (animY.value + delta.y)
-                                    .coerceIn(yMin, yMax)
-                                scope.launch {
-                                    animX.snapTo(nx)
-                                    animY.snapTo(ny)
-                                }
+                // Tap detector FIRST in the chain (the outer node):
+                // the drag detector below is the inner node, so in
+                // the Main pass it sees — and consumes — drag
+                // movement before this tap detector, which then stays
+                // silent for drags. The timestamp guard covers any
+                // residual tap that trails a drag release.
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = {
+                            if (System.currentTimeMillis() - lastDragEndMs > 300L) {
+                                onOpenSupport()
                             }
                         }
-                        if (pastThreshold) settle() else onOpenSupport()
-                    }
+                    )
+                }
+                .pointerInput(maxWPx, maxHPx, pillSize, yMin, yMax) {
+                    detectDragGestures(
+                        onDragStart = {
+                            settleJob?.cancel()
+                            dragging = true
+                            // Full, opaque pill while it is being moved.
+                            docked = false
+                        },
+                        onDragEnd = {
+                            lastDragEndMs = System.currentTimeMillis()
+                            settle()
+                        },
+                        onDragCancel = {
+                            lastDragEndMs = System.currentTimeMillis()
+                            settle()
+                        },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            // Synchronous state writes: the pill
+                            // follows the finger 1:1. Mid-drag it may
+                            // travel as far as its docked overhang on
+                            // either side; the drop decides the rest.
+                            val minX = -pillSize.width *
+                                (1f - HELP_PILL_DOCK_VISIBLE_FRACTION)
+                            val maxDragX = maxWPx - pillSize.width *
+                                HELP_PILL_DOCK_VISIBLE_FRACTION
+                            offsetX = (offsetX + dragAmount.x)
+                                .coerceIn(minX, maxDragX)
+                            offsetY = (offsetY + dragAmount.y)
+                                .coerceIn(yMin, yMax)
+                        }
+                    )
                 },
             shape = RoundedCornerShape(50),
             color = KairoxAccent,

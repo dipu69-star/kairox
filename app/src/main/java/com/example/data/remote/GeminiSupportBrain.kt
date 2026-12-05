@@ -192,7 +192,7 @@ class GeminiSupportBrain(
 
             KAIROX MANUAL (only state these facts):
 
-            NAVIGATION: Five bottom tabs — Home, Discover, Community, Library, Profile. The Home top bar also has icons for Search, Schedule (calendar icon), Downloads and Notifications (bell icon). A floating "Need Help" button on the main screens opens this support chat; since 1.7.6 it can be dragged anywhere and tucks itself half-off the side edge when released.
+            NAVIGATION: Five bottom tabs — Home, Discover, Community, Library, Profile. The Home top bar also has icons for Search, Schedule (calendar icon), Downloads and Notifications (bell icon). A floating "Need Help" button on the five main tab screens opens this support chat; it can be dragged anywhere and stays where you drop it — drop it near a side edge and it tucks half-off that edge.
 
             HOME & DISCOVERING: Home shows a Featured banner, Trending, Popular, Top 10 This Week, Continue Watching, Latest Episodes and per-genre rows. The Discover tab searches the catalog by title and browses genres. The Schedule screen (calendar icon) has two tabs: Live — the real-world airing schedule for today and the next 6 days — and Catalog — which anime in this app's own catalog airs on which weekday, with the air time. Tapping any poster opens its Details page: synopsis, the catalog rating (out of 10), genres, year and status, an Audio line listing the audio languages that title's episodes carry, and the episode list grouped season by season.
 
