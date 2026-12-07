@@ -1,5 +1,6 @@
 package com.example.ui.navigation
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -21,28 +22,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SupportAgent
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
@@ -291,36 +286,41 @@ private fun AppShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDest = backStackEntry?.destination
 
+    // AniFam tab set (1.8.0, Phase 1 of the 0.2.18 parity rebuild):
+    // Home / Genres / Community / My List / Profile. Search is no
+    // longer a tab — it is a pushed route from the Home top bar,
+    // exactly as AniFam reaches its Search route.
     val topLevelTabs = remember {
         listOf(
             TopLevelTab(HomeRoute, "Home", Icons.Filled.Home, Icons.Outlined.Home),
-            TopLevelTab(SearchRoute, "Discover", Icons.Filled.Search, Icons.Outlined.Search),
+            TopLevelTab(GenresRoute, "Genres", Icons.Filled.Category, Icons.Outlined.Category),
             TopLevelTab(CommunityRoute, "Community", Icons.Filled.Forum, Icons.Outlined.Forum),
-            TopLevelTab(MyListRoute(), "Library", Icons.Filled.VideoLibrary, Icons.Outlined.VideoLibrary),
+            TopLevelTab(MyListRoute(), "My List", Icons.Filled.Bookmark, Icons.Outlined.Bookmark),
             TopLevelTab(ProfileRoute, "Profile", Icons.Filled.Person, Icons.Outlined.Person)
         )
     }
 
-    // The pill stays visible on Library/Search too (they are pushed screens
-    // without their own back affordance); it hides on detail/player/etc.
+    // The pill stays visible on the Library browse screen too (it is
+    // pushed from the Genres tab / Home genre rails and has no back
+    // affordance of its own in tab flow); it hides on detail/player
+    // and other pushed destinations, including the pushed Search.
     val showNavigationChrome = currentDest?.let { dest ->
         dest.hasRoute<HomeRoute>() ||
             dest.hasRoute<GenresRoute>() ||
             dest.hasRoute<CommunityRoute>() ||
             dest.hasRoute<LibraryRoute>() ||
-            dest.hasRoute<SearchRoute>() ||
             dest.hasRoute<MyListRoute>() ||
             dest.hasRoute<ProfileRoute>()
     } ?: true
 
     // The "Need Help" pill is stricter than the navigation chrome
     // (1.7.7, Md's rule): it appears ONLY on the five top-level tab
-    // screens — Home, Discover, Community, Library, Profile — and
+    // screens — Home, Genres, Community, My List, Profile — and
     // never floats over the video player, the anime Details screen,
     // or any other pushed destination.
     val showHelpPill = currentDest?.let { dest ->
         dest.hasRoute<HomeRoute>() ||
-            dest.hasRoute<SearchRoute>() ||
+            dest.hasRoute<GenresRoute>() ||
             dest.hasRoute<CommunityRoute>() ||
             dest.hasRoute<MyListRoute>() ||
             dest.hasRoute<ProfileRoute>()
@@ -382,7 +382,7 @@ private fun AppShell(
                     onPlayEpisode = { animeId, episodeId, posMs ->
                         navController.navigate(PlayerRoute(animeId, episodeId, posMs))
                     },
-                    onOpenSearch = { navigateTopLevel(SearchRoute) },
+                    onOpenSearch = { navController.navigate(SearchRoute) },
                     onOpenDownloads = { navController.navigate(DownloadsRoute) },
                     onOpenTrending = { navController.navigate(TrendingRoute) },
                     onOpenLatestReleases = { navController.navigate(LatestReleasesRoute) },
@@ -447,7 +447,8 @@ private fun AppShell(
                 )
                 DiscoverScreen(
                     viewModel = searchVm,
-                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) }
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
+                    onBack = { navController.popBackStack() }
                 )
             }
 
@@ -964,48 +965,26 @@ private fun AppShell(
             navContent(Modifier.weight(1f).fillMaxSize())
         }
     } else {
-        Scaffold(
-            bottomBar = {
-                if (showNavigationChrome) {
-                    // Bottom navigation (1.7.0, spec section 16): a standard
-                    // Material 3 NavigationBar with all five labels always
-                    // visible \u2014 Home / Discover / Community / Library /
-                    // Profile. Replaces the 1.5.0-1.6.0 floating pill.
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                        topLevelTabs.forEach { tab ->
-                            val selected = currentDest?.hierarchy?.any {
-                                it.hasRoute(tab.route::class)
-                            } == true
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateTopLevel(tab.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) {
-                                            tab.selectedIcon
-                                        } else {
-                                            tab.unselectedIcon
-                                        },
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = { Text(tab.label) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = KairoxAccent,
-                                    selectedTextColor = KairoxAccent,
-                                    indicatorColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    unselectedIconColor =
-                                        MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor =
-                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            )
-                        }
-                    }
-                }
+        // Phone shell (1.8.0): AniFam-style floating pill navigation.
+        // The pill floats over the app background in a bottom safe
+        // zone; tab screens get matching bottom padding so their
+        // scrollable content ends above the pill instead of hiding
+        // behind it, while pushed screens (player, detail, search…)
+        // keep the full edge-to-edge area.
+        Box(modifier = Modifier.fillMaxSize()) {
+            navContent(
+                Modifier
+                    .fillMaxSize()
+                    .padding(bottom = if (showNavigationChrome) 84.dp else 0.dp)
+            )
+            if (showNavigationChrome) {
+                FloatingPillNavBar(
+                    tabs = topLevelTabs,
+                    currentDestination = currentDest,
+                    onNavigate = { route -> navigateTopLevel(route) },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
-        ) { innerPadding ->
-            navContent(Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding()))
         }
     }
 
@@ -1027,6 +1006,104 @@ private fun AppShell(
     // In-app update prompt (driven by appSettings/mobile). Renders nothing
     // when the installed build is current, so it never blocks browsing.
     AppUpdateGate()
+}
+
+/**
+ * AniFam-style floating pill navigation (1.8.0, Phase 1 of the
+ * 0.2.18 parity rebuild): a rounded, dark, slightly translucent bar
+ * inset from the screen edges, floating above the content. The
+ * selected tab expands to show its label beside the icon in the
+ * accent colour; unselected tabs are icon-only — the same restraint
+ * as AniFam's own shell. Deliberately minimal: no badges, no extra
+ * actions, just the five tabs.
+ */
+@Composable
+private fun FloatingPillNavBar(
+    tabs: List<TopLevelTab>,
+    currentDestination: androidx.navigation.NavDestination?,
+    onNavigate: (Any) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        ),
+        shadowElevation = 10.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEach { tab ->
+                val selected = currentDestination?.hierarchy?.any {
+                    it.hasRoute(tab.route::class)
+                } == true
+                PillNavItem(
+                    tab = tab,
+                    selected = selected,
+                    onClick = { onNavigate(tab.route) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PillNavItem(
+    tab: TopLevelTab,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val accent = KairoxAccent
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = if (selected) {
+            accent.copy(alpha = 0.16f)
+        } else {
+            Color.Transparent
+        }
+    ) {
+        Row(
+            modifier = Modifier
+                .animateContentSize(animationSpec = tween(durationMillis = 180))
+                .padding(
+                    horizontal = if (selected) 14.dp else 10.dp,
+                    vertical = 8.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                contentDescription = tab.label,
+                tint = if (selected) {
+                    accent
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(22.dp)
+            )
+            if (selected) {
+                Text(
+                    text = tab.label,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                    ),
+                    color = accent,
+                    maxLines = 1
+                )
+            }
+        }
+    }
 }
 
 /** Fraction of the pill's width that stays visible while it is docked

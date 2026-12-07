@@ -436,13 +436,13 @@ object KaiSupportBot {
             chipLabel = "Episode or series missing",
             answerEn = "The KaiRox catalog is added gradually, series by " +
                 "series, so a title or a season may not be there yet — try " +
-                "the Discover tab's search to be sure.\n" +
+                "the search (magnifier icon at the top of Home) to be sure.\n" +
                 "If a series IS listed but an episode is missing, or an " +
                 "episode's link is broken, tell us exactly which one with " +
                 "the button below and the team will add or fix it.",
             answerBn = "KaiRox-এর ক্যাটালগ ধীরে ধীরে, সিরিজ ধরে ধরে যোগ করা হয় — " +
                 "তাই কোনো টাইটেল বা সিজন এখনো নাও থাকতে পারে। নিশ্চিত হতে " +
-                "Discover ট্যাবে খুঁজে দেখুন।\n" +
+                "Home-এর ওপরে থাকা সার্চ আইকনে চাপ দিয়ে খুঁজে দেখুন।\n" +
                 "সিরিজটা তালিকায় আছে কিন্তু কোনো এপিসোড নেই, অথবা এপিসোডের " +
                 "লিংক ভাঙা — নিচের বোতামে ঠিক কোনটা জানালে টিম যোগ করে বা ঠিক " +
                 "করে দেবে।",
@@ -532,7 +532,7 @@ object KaiSupportBot {
         SupportTopic(
             id = "library",
             chipLabel = "My List & library",
-            answerEn = "Your personal lists live in the Library tab: " +
+            answerEn = "Your personal lists live in the My List tab: " +
                 "Watchlist, Favorites, Watch History and Continue Watching.\n" +
                 "• Signed in: your lists sync with your account.\n" +
                 "• The On Hold and Dropped shelves are stored on this " +
@@ -541,7 +541,7 @@ object KaiSupportBot {
                 "play offline.\n" +
                 "If an item disappeared, check you're signed in with the " +
                 "same Google account you used before.",
-            answerBn = "আপনার ব্যক্তিগত তালিকা Library ট্যাবে থাকে: Watchlist, " +
+            answerBn = "আপনার ব্যক্তিগত তালিকা My List ট্যাবে থাকে: Watchlist, " +
                 "Favorites, Watch History আর Continue Watching।\n" +
                 "• সাইন ইন থাকলে: তালিকাগুলো আপনার অ্যাকাউন্টের সাথে সিঙ্ক হয়।\n" +
                 "• On Hold আর Dropped তালিকা শুধু এই ফোনেই থাকে, তাই অন্য " +
@@ -590,7 +590,7 @@ object KaiSupportBot {
                 "removes it.\n" +
                 "Watching, Plan to Watch and Completed sync with your " +
                 "account when you're signed in. On Hold and Dropped live " +
-                "only on this device. All your shelves are in the Library tab.",
+                "only on this device. All your shelves are in the My List tab.",
             answerBn = "My List-এ অ্যানিমে যোগ করতে:\n" +
                 "1. অ্যানিমেটার Details পেজ খুলুন (পোস্টারে চাপ দিন)।\n" +
                 "2. \"My List\" বোতামে চাপ দিয়ে একটা তালিকা বেছে নিন: " +
@@ -598,7 +598,7 @@ object KaiSupportBot {
                 "3. পরে একই বোতাম দিয়ে তালিকা বদলাতে বা সরিয়ে দিতে পারবেন।\n" +
                 "সাইন ইন থাকলে Watching, Plan to Watch আর Completed আপনার " +
                 "অ্যাকাউন্টের সাথে সিঙ্ক হয়। On Hold আর Dropped শুধু এই " +
-                "ফোনেই থাকে। সব তালিকা Library ট্যাবে পাবেন।",
+                "ফোনেই থাকে। সব তালিকা My List ট্যাবে পাবেন।",
             actions = emptyList(),
             keywords = listOf(
                 "add to my list", "add to list", "how to add", "add anime to",
@@ -768,14 +768,14 @@ object KaiSupportBot {
             chipLabel = "Resume watching",
             answerEn = "KaiRox remembers where you stopped, automatically:\n" +
                 "1. Look for the \"Continue Watching\" row on Home, or in " +
-                "the Library tab.\n" +
+                "the My List tab.\n" +
                 "2. Tap the episode there — it starts again from the " +
                 "point you left off.\n" +
                 "Reopening the episode from its Details page also " +
                 "continues from the same point. Progress is saved while " +
                 "you watch, so there's nothing to set up.",
             answerBn = "KaiRox নিজে থেকেই মনে রাখে কোথায় থেমেছিলেন:\n" +
-                "1. Home-এ অথবা Library ট্যাবে \"Continue Watching\" সারিটা " +
+                "1. Home-এ অথবা My List ট্যাবে \"Continue Watching\" সারিটা " +
                 "খুঁজুন।\n" +
                 "2. ওখানে এপিসোডটায় চাপ দিন — যেখানে ছেড়েছিলেন ঠিক " +
                 "সেখান থেকেই আবার শুরু হবে।\n" +

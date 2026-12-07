@@ -321,7 +321,9 @@ fun KaiRoxContinueCard(
     }
 }
 
-/** Ranked card for the Top 10 rail: big outlined rank number + poster. */
+/** Ranked card for the Trending / Top 10 rails: big muted rank
+ *  numeral + poster, AniFam-style (1.8.0) — the numeral is a quiet
+ *  grey backdrop element, not an accent-coloured decoration. */
 @Composable
 fun KaiRoxRankedCard(
     rank: Int,
@@ -339,7 +341,7 @@ fun KaiRoxRankedCard(
                 fontWeight = FontWeight.Black,
                 fontSize = MaterialTheme.typography.displayLarge.fontSize * 1.6f
             ),
-            color = KairoxAccent.copy(alpha = 0.9f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
             modifier = Modifier.padding(end = 2.dp)
         )
         KaiRoxPosterCard(anime = anime, onClick = onClick, width = 104.dp)

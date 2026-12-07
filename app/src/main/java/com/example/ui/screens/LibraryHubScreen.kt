@@ -65,7 +65,8 @@ import com.example.ui.viewmodel.LibraryItem
 import com.example.ui.viewmodel.LibraryShelf
 
 /**
- * Library (1.7.0 rebuild, spec §10): the user's collection organised
+ * My List (the 1.7.0 Library hub, renamed in 1.8.0 when it became
+ * the AniFam-style My List tab): the user's collection organised
  * into Watching / Completed / Plan to Watch / On Hold / Dropped /
  * Favorites shelves over the existing watchlist + favorites +
  * on-device shelf data, with watch stats, a Continue Watching rail,
@@ -142,7 +143,7 @@ fun LibraryHubScreen(
 private fun LibraryTitle() {
     Column {
         Text(
-            text = "Library",
+            text = "My List",
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onBackground
         )

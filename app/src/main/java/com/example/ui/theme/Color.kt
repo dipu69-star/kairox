@@ -22,6 +22,13 @@ import androidx.compose.ui.graphics.lerp
 val KairoxViolet = Color(0xFF8B5CF6)
 val KairoxVioletDeep = Color(0xFF7C3AED)
 
+/** Netflix red — the app-wide default accent since 1.8.0 (the AniFam
+ *  parity rebuild): AniFam's own accent is the same red, and it was
+ *  KaiRox's brand colour in the 1.5.x line. Users who picked another
+ *  accent in Settings keep theirs; this is only the fallback for
+ *  "never chosen". */
+val KairoxRed = Color(0xFFE50914)
+
 val KairoxAccentDefault = KairoxViolet
 
 object AppAccentState {
@@ -34,9 +41,10 @@ val KairoxAccent: Color
 val KairoxAccentDim: Color
     get() = lerp(AppAccentState.current, Color.Black, 0.22f)
 
-/** Resolves a persisted accent ARGB (0 = never chosen) to a [Color]. */
+/** Resolves a persisted accent ARGB (0 = never chosen) to a [Color].
+ *  "Never chosen" resolves to Netflix red ([KairoxRed]) since 1.8.0. */
 fun accentColorFromArgb(argb: Long): Color =
-    if (argb == 0L) KairoxAccentDefault else Color(argb.toInt())
+    if (argb == 0L) KairoxRed else Color(argb.toInt())
 
 val AnifamViolet = KairoxViolet
 val AnifamVioletDeep = KairoxVioletDeep
