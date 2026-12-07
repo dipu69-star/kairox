@@ -22,11 +22,20 @@ import androidx.compose.ui.graphics.lerp
 val KairoxViolet = Color(0xFF8B5CF6)
 val KairoxVioletDeep = Color(0xFF7C3AED)
 
-/** Netflix red — the app-wide default accent since 1.8.0 (the AniFam
- *  parity rebuild): AniFam's own accent is the same red, and it was
- *  KaiRox's brand colour in the 1.5.x line. Users who picked another
- *  accent in Settings keep theirs; this is only the fallback for
- *  "never chosen". */
+/** Sky blue — the app-wide default accent since 1.8.0's colour
+ *  correction (Md, 2026-12-07 evening): the Netflix-red identity was
+ *  reversed the same day it shipped in code, in favour of আকাশি
+ *  (sky blue) + white. #38BDF8 is a bright, clean sky that stays
+ *  luminous on the app's dark charcoal surfaces and matches AniFam's
+ *  light feel; white remains the foreground/outline colour on and
+ *  around it. Users who picked another accent in Settings keep
+ *  theirs; this is only the fallback for "never chosen". */
+val KairoxSky = Color(0xFF38BDF8)
+
+/** Netflix red — KaiRox's 1.5.x brand colour and, briefly, the 1.8.0
+ *  default; Md reversed it the same day (2026-12-07) in favour of
+ *  [KairoxSky]. Kept only as a Settings preset for anyone who wants
+ *  it; it is no longer the identity colour anywhere. */
 val KairoxRed = Color(0xFFE50914)
 
 val KairoxAccentDefault = KairoxViolet
@@ -42,9 +51,10 @@ val KairoxAccentDim: Color
     get() = lerp(AppAccentState.current, Color.Black, 0.22f)
 
 /** Resolves a persisted accent ARGB (0 = never chosen) to a [Color].
- *  "Never chosen" resolves to Netflix red ([KairoxRed]) since 1.8.0. */
+ *  "Never chosen" resolves to sky blue ([KairoxSky]) since the 1.8.0
+ *  colour correction (2026-12-07). */
 fun accentColorFromArgb(argb: Long): Color =
-    if (argb == 0L) KairoxRed else Color(argb.toInt())
+    if (argb == 0L) KairoxSky else Color(argb.toInt())
 
 val AnifamViolet = KairoxViolet
 val AnifamVioletDeep = KairoxVioletDeep

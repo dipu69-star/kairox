@@ -98,8 +98,9 @@ import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-// The Admin badge follows the app accent (Netflix red by default since
-// 1.8.0) so community surfaces carry the one app colour identity.
+// The Admin badge follows the app accent (sky blue by default since
+// the 1.8.0 colour correction) so community surfaces carry the one
+// app colour identity.
 private val AdminBadgeColor: Color
     @Composable get() = KairoxAccent
 
