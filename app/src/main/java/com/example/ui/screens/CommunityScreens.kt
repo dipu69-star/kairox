@@ -98,7 +98,10 @@ import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-private val AdminBadgeColor = Color(0xFF7C3AED)
+// The Admin badge follows the app accent (Netflix red by default since
+// 1.8.0) so community surfaces carry the one app colour identity.
+private val AdminBadgeColor: Color
+    @Composable get() = KairoxAccent
 
 private fun formatRelativeTime(timestamp: Timestamp?): String {
     if (timestamp == null) return "now"

@@ -22,8 +22,9 @@ import com.example.data.model.ThemeMode
  * (1.5.1): [accent] becomes the Material primary in both schemes, with
  * the container tones derived by blending toward black/white so any
  * chosen colour — preset or fully custom — keeps readable containers.
- * The default accent is the 1.6.0 electric violet (#8B5CF6) on charcoal
- * neutrals; the derivation logic is unchanged from 1.5.1.
+ * The default accent is Netflix red (#E50914) since 1.8.0 (the 1.6.0
+ * electric violet remains a Settings preset) on charcoal neutrals; the
+ * derivation logic is unchanged from 1.5.1.
  */
 private fun anifamDarkColorScheme(accent: Color) = darkColorScheme(
     primary = accent,
