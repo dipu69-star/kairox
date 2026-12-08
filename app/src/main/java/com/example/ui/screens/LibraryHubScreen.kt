@@ -23,12 +23,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -57,7 +57,6 @@ import com.example.data.model.WatchHistoryEntry
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.KaiRoxStatItem
-import com.example.ui.components.SectionHeader
 import com.example.ui.components.XChip
 import com.example.ui.components.XEmptyState
 import com.example.ui.components.XPosterArt
@@ -84,7 +83,8 @@ fun LibraryHubScreen(
     viewModel: LibraryHubViewModel,
     onAnimeClick: (animeId: String) -> Unit,
     onPlayEpisode: (animeId: String, episodeId: String, positionMs: Long) -> Unit,
-    onSignInClick: () -> Unit
+    onSignInClick: () -> Unit,
+    onOpenDownloads: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val feedback by viewModel.feedbackMessage.collectAsStateWithLifecycle()
@@ -113,7 +113,7 @@ fun LibraryHubScreen(
                         .fillMaxSize()
                         .padding(16.dp)
                 ) {
-                    LibraryTitle()
+                    LibraryTitle(onOpenDownloads = onOpenDownloads)
                     AnifamEmptyState(
                         title = "Couldn't load your library",
                         subtitle = current.message
@@ -129,6 +129,7 @@ fun LibraryHubScreen(
                     onAnimeClick = onAnimeClick,
                     onPlayEpisode = onPlayEpisode,
                     onSignInClick = onSignInClick,
+                    onOpenDownloads = onOpenDownloads,
                     onMove = { item, shelf -> viewModel.moveToShelf(item, shelf) },
                     onRemove = { item -> viewModel.removeItem(item) },
                     onClearHistory = { viewModel.clearHistory() }
@@ -144,19 +145,22 @@ fun LibraryHubScreen(
     }
 }
 
+/** AnimeX theme title row (1.9.1): "My List" headline + Downloads shortcut. */
 @Composable
-private fun LibraryTitle() {
-    Column {
+private fun LibraryTitle(onOpenDownloads: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(
             text = "My List",
             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onBackground
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f)
         )
-        Text(
-            text = "Your collection, progress and history",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        IconButton(onClick = onOpenDownloads) {
+            Icon(Icons.Filled.Download, contentDescription = "Downloads")
+        }
     }
 }
 
@@ -168,6 +172,7 @@ private fun LibraryContent(
     onAnimeClick: (animeId: String) -> Unit,
     onPlayEpisode: (animeId: String, episodeId: String, positionMs: Long) -> Unit,
     onSignInClick: () -> Unit,
+    onOpenDownloads: () -> Unit,
     onMove: (LibraryItem, LibraryShelf) -> Unit,
     onRemove: (LibraryItem) -> Unit,
     onClearHistory: () -> Unit
@@ -175,14 +180,14 @@ private fun LibraryContent(
     val visibleItems = selectedShelf?.let { data.itemsFor(it) } ?: data.items
 
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Adaptive(110.dp),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            LibraryTitle()
+            LibraryTitle(onOpenDownloads = onOpenDownloads)
         }
 
         if (!data.signedIn) {
@@ -343,7 +348,7 @@ private fun LibraryGridItem(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.68f)
+                .aspectRatio(0.70f)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .clickable { onClick() }

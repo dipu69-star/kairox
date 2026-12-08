@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -48,7 +47,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -99,12 +97,9 @@ import com.example.ui.screens.FavoritesScreen
 import com.example.ui.screens.GenresScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LatestReleasesScreen
-import com.example.ui.screens.MyListHubScreen
-import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.PlayerScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.ScheduleScreen
-import com.example.ui.screens.SearchScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SupportScreen
@@ -196,14 +191,15 @@ fun AnifamRootApp(
 
     // Admin block gate (1.4.3): whenever the signed-in account changes
     // (app start with a persisted session, fresh sign-in, sign-out),
-    // one-shot-check blockedUsers/{uid}. The check runs from the root,
-    // concurrently with the splash/onboarding steps, so by the time the
-    // main shell would show it has normally resolved. While it is
-    // unresolved for a signed-in user the shell is NOT composed (see
-    // the EntryStep.Main branch below), so no signed-in surface is
-    // reachable before the verdict. BlockCheck fails open on network
-    // errors and nothing is persisted, so a failed check is retried on
-    // the next app start / sign-in rather than locking anyone out.
+    // one-shot-check blockedUsers/{uid}. BlockCheck fails open on
+    // network errors and nothing is persisted, so a failed check is
+    // retried on the next app start / sign-in rather than locking
+    // anyone out. 1.9.1: while the verdict is unresolved the shell
+    // stays composed (see the EntryStep.Main branch below) — only a
+    // Blocked verdict replaces it. Un-composing the shell for the
+    // check destroyed the NavController on every sign-in and dumped
+    // the user at Home behind a spinner (Md's "kicked out of
+    // Profile" report).
     var blockGate by remember { mutableStateOf<BlockGate>(BlockGate.Checking) }
     LaunchedEffect(currentUser?.uid) {
         val user = currentUser
@@ -219,26 +215,40 @@ fun AnifamRootApp(
         }
     }
 
-    // Entry flow: splash -> (first-run onboarding) -> main shell. The shell is
-    // always available: signed-out users browse and watch as guests, and
-    // sign-in is optional (offered from Profile and the personal-list screens).
+    // Entry flow (1.9.1, AnimeX theme): splash -> Welcome gate -> main
+    // shell — the theme's SPLASH → WELCOME → LOGIN/REGISTER → MAIN
+    // phases. A persisted Firebase session skips the gate and lands in
+    // the shell directly; signed-out users get the Welcome gate
+    // (AuthScreen's WELCOME view: Log In / Create Account / Continue
+    // as Guest) on every cold start, and Continue as Guest enters the
+    // shell for that session only. The old onboarding step is gone
+    // from the flow entirely — the theme has none. Sign-in stays
+    // optional inside the shell too (offered from Profile and the
+    // personal-list screens via the pushed AuthRoute).
     var entryStep by remember { mutableStateOf(EntryStep.Splash) }
-    val scope = rememberCoroutineScope()
+    var entryAbout by remember { mutableStateOf(false) }
 
     when (entryStep) {
         EntryStep.Splash -> SplashScreen(
             preferencesDataStore = preferencesDataStore,
-            onFinished = { onboardingCompleted ->
-                entryStep = if (onboardingCompleted) EntryStep.Main else EntryStep.Onboarding
+            onFinished = {
+                entryStep = if (Firebase.auth.currentUser != null) {
+                    EntryStep.Main
+                } else {
+                    EntryStep.Welcome
+                }
             }
         )
 
-        EntryStep.Onboarding -> OnboardingScreen(
-            onFinished = {
-                scope.launch { preferencesDataStore.setOnboardingCompleted(true) }
-                entryStep = EntryStep.Main
-            }
-        )
+        EntryStep.Welcome -> if (entryAbout) {
+            AboutScreen(onBack = { entryAbout = false })
+        } else {
+            AuthScreen(
+                onAuthSuccess = { entryStep = EntryStep.Main },
+                onOpenAbout = { entryAbout = true },
+                onGuestContinue = { entryStep = EntryStep.Main }
+            )
+        }
 
         EntryStep.Main -> when {
             // Blocked account: the blocked screen replaces the entire
@@ -247,32 +257,38 @@ fun AnifamRootApp(
             // Profile behind it.
             currentUser != null && blockGate is BlockGate.Blocked -> BlockedScreen(
                 accountEmail = (blockGate as BlockGate.Blocked).email,
-                onSignedOut = { currentUser = Firebase.auth.currentUser }
+                onSignedOut = {
+                    currentUser = Firebase.auth.currentUser
+                    entryStep = EntryStep.Welcome
+                }
             )
 
-            // Signed in but the block check has not resolved yet: hold
-            // on a plain loading screen instead of composing the shell.
-            currentUser != null && blockGate != BlockGate.Clear -> Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(color = KairoxAccent)
-            }
-
-            else -> key(currentUser?.uid ?: "guest") {
-                AppShell(
-                    currentUserId = currentUser?.uid ?: "",
-                    isSignedIn = currentUser != null,
-                    widthSizeClass = widthSizeClass,
-                    preferencesDataStore = preferencesDataStore,
-                    onSignedOut = { currentUser = Firebase.auth.currentUser }
-                )
-            }
+            // 1.9.1: the shell is composed unconditionally. It is NOT
+            // wrapped in key(uid) anymore and it is NOT swapped for a
+            // spinner while the block check resolves: both used to
+            // destroy the NavController on every sign-in, so a user
+            // who signed in from Profile landed back on Home instead
+            // of returning to Profile (Md's kick-out report). Every
+            // destination keys its ViewModels by userKey, so an
+            // account switch still refreshes all data in place, and a
+            // successful sign-in from the pushed AuthRoute simply pops
+            // back to the screen the user was on.
+            else -> AppShell(
+                currentUserId = currentUser?.uid ?: "",
+                isSignedIn = currentUser != null,
+                widthSizeClass = widthSizeClass,
+                preferencesDataStore = preferencesDataStore,
+                onSignedOut = {
+                    currentUser = Firebase.auth.currentUser
+                    // The theme returns to the Welcome phase on logout.
+                    entryStep = EntryStep.Welcome
+                }
+            )
         }
     }
 }
 
-private enum class EntryStep { Splash, Onboarding, Main }
+private enum class EntryStep { Splash, Welcome, Main }
 
 /**
  * Verdict of the admin block check for the current account.
@@ -487,7 +503,8 @@ private fun AppShell(
                     onPlayEpisode = { animeId, episodeId, posMs ->
                         navController.navigate(PlayerRoute(animeId, episodeId, posMs))
                     },
-                    onSignInClick = { navController.navigate(AuthRoute) }
+                    onSignInClick = { navController.navigate(AuthRoute) },
+                    onOpenDownloads = { navController.navigate(DownloadsRoute) }
                 )
             }
 
@@ -564,10 +581,7 @@ private fun AppShell(
                 )
                 GenresScreen(
                     viewModel = libVm,
-                    widthSizeClass = widthSizeClass,
-                    onGenreClick = { genreId -> navController.navigate(LibraryRoute(genreId)) },
-                    onBack = { navController.popBackStack() },
-                    showBackButton = false
+                    onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) }
                 )
             }
 

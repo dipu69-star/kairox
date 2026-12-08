@@ -26,33 +26,22 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,13 +58,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.model.Anime
 import com.example.data.model.Episode
-import com.example.data.model.Genre
 import com.example.data.model.UiState
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.XChip
 import com.example.ui.components.XPosterArt
+import com.example.ui.components.XScreenHeader
 import com.example.ui.components.XSmallBadge
 import com.example.ui.components.xGradientFor
 import com.example.ui.theme.KairoxAccent
@@ -162,18 +151,12 @@ fun AnimeLibraryScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
-                Text(
-                    text = "Anime Library",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "Browse published series & movies",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = "Anime Library",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(
                     onClick = onOpenGenres,
@@ -330,198 +313,139 @@ fun AnimeLibraryScreen(
     }
 }
 
-/** Parses a panel-provided hex colour ("#RRGGBB" / "RRGGBB" / "#AARRGGBB"); null when unusable. */
-private fun parseGenreAccentColor(raw: String): Color? {
-    val hex = raw.trim().removePrefix("#")
-    if (hex.length != 6 && hex.length != 8) return null
-    val value = hex.toLongOrNull(16) ?: return null
-    return if (hex.length == 6) Color(0xFF000000L or value) else Color(value)
-}
-
-private val genreFallbackPalette = listOf(
-    Color(0xFF0E7490), Color(0xFF6D28D9), Color(0xFF9D2449), Color(0xFF166534),
-    Color(0xFF9A3412), Color(0xFF1D4ED8), Color(0xFF7C2D12), Color(0xFF155E75)
-)
-
-private fun genreFallbackColor(genre: Genre): Color =
-    parseGenreAccentColor(genre.accentColor)
-        ?: genreFallbackPalette[(genre.name.hashCode().mod(genreFallbackPalette.size) + genreFallbackPalette.size) % genreFallbackPalette.size]
-
-@Composable
-private fun GenreCard(
-    genre: Genre,
-    onClick: () -> Unit
-) {
-    val (gradA, gradB) = xGradientFor(genre.name.ifBlank { genre.id })
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(110.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .clickable { onClick() }
-            .testTag("genre_card_${genre.id}"),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.linearGradient(listOf(gradA, gradB)))
-            )
-            if (genre.imageUrl.isNotBlank()) {
-                AnifamAsyncImage(
-                    url = genre.imageUrl,
-                    contentDescription = "${genre.name} artwork",
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Text(
-                    text = genre.name.trim().firstOrNull()?.uppercase() ?: "",
-                    fontSize = 120.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White.copy(alpha = 0.16f),
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = 4.dp)
-                )
-            }
-            // Bottom scrim so the name stays readable over artwork.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp)
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, Color(0xCC0B0B0E))
-                        )
-                    )
-            )
-            Text(
-                text = genre.name,
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(14.dp)
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Genres tab (1.9.1, AnimeX theme): the theme's Genres design — a
+ * plain headline, a chip row (All + one chip per genre) and an
+ * adaptive poster grid of the catalog filtered by the selected chip.
+ * Filtering rides [LibraryViewModel.selectGenre] over the loaded
+ * pages; reaching the grid's end loads the next catalog page. (The
+ * pre-theme genre-tile directory + TopAppBar is gone.)
+ */
 @Composable
 fun GenresScreen(
     viewModel: LibraryViewModel,
-    widthSizeClass: WindowWidthSizeClass,
-    onGenreClick: (String) -> Unit,
-    onBack: () -> Unit,
-    showBackButton: Boolean = true
+    onAnimeClick: (String) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val columns = when (widthSizeClass) {
-        WindowWidthSizeClass.Expanded -> 4
-        WindowWidthSizeClass.Medium -> 3
-        else -> 2
-    }
-    var searchVisible by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
-    val visibleGenres = remember(state.genres, searchQuery) {
-        val q = searchQuery.trim()
-        if (q.isBlank()) state.genres
-        else state.genres.filter { it.name.contains(q, ignoreCase = true) }
-    }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Genres") },
-                navigationIcon = {
-                    if (showBackButton) {
-                        IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            searchVisible = !searchVisible
-                            if (!searchVisible) searchQuery = ""
-                        },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("genres_search_toggle")
-                    ) {
-                        Icon(
-                            imageVector = if (searchVisible) Icons.Filled.Close else Icons.Filled.Search,
-                            contentDescription = if (searchVisible) "Close genre search" else "Search genres"
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
-    ) { padding ->
-        Column(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Text(
+            text = "Genres",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (searchVisible) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Filter genres by name") },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .testTag("genres_search_field")
+            item {
+                XChip(
+                    label = "All",
+                    active = state.selectedGenreId == null,
+                    onClick = { viewModel.selectGenre(null) }
                 )
             }
-            when {
-                state.genres.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnifamEmptyState(
-                            title = "No Active Genres",
-                            subtitle = "Genres configured in the KaiRox Admin Dashboard will appear here.",
-                            actionLabel = "Refresh",
-                            onActionClick = viewModel::loadInitialPage
+            items(state.genres, key = { it.id }) { genre ->
+                XChip(
+                    label = genre.name,
+                    active = state.selectedGenreId == genre.id,
+                    onClick = {
+                        viewModel.selectGenre(
+                            if (state.selectedGenreId == genre.id) null else genre.id
                         )
                     }
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        when {
+            state.isInitialLoading -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = KairoxAccent)
                 }
+            }
 
-                visibleGenres.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnifamEmptyState(
-                            title = "No Matching Genres",
-                            subtitle = "No genre name matches \"$searchQuery\"."
-                        )
+            state.errorMessage != null && state.animeList.isEmpty() -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AnifamErrorState(
+                        message = state.errorMessage.orEmpty(),
+                        onRetry = viewModel::loadInitialPage
+                    )
+                }
+            }
+
+            state.animeList.isEmpty() -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AnifamEmptyState(
+                        title = if (state.selectedGenreId == null) {
+                            "No anime yet"
+                        } else {
+                            "No anime in this genre yet"
+                        },
+                        subtitle = if (state.selectedGenreId == null) {
+                            "The catalog is empty right now — please check back soon."
+                        } else {
+                            "Nothing in the loaded catalog matches this genre yet."
+                        },
+                        actionLabel = if (state.hasMore) "Load more" else "Refresh",
+                        onActionClick = if (state.hasMore) {
+                            viewModel::loadMore
+                        } else {
+                            viewModel::loadInitialPage
+                        }
+                    )
+                }
+            }
+
+            else -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(110.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(state.animeList, key = { it.id }) { anime ->
+                        XGridAnimeCard(anime = anime, onClick = { onAnimeClick(anime.id) })
                     }
-                }
-
-                else -> {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(columns),
-                        contentPadding = PaddingValues(
-                            start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp
-                        ),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(visibleGenres, key = { it.id }) { genre ->
-                            GenreCard(genre = genre, onClick = { onGenreClick(genre.id) })
+                    if (state.hasMore) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            LaunchedEffect(state.animeList.size, state.selectedGenreId) {
+                                viewModel.loadMore()
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (state.isLoadingMore) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(22.dp),
+                                        strokeWidth = 2.dp,
+                                        color = KairoxAccent
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -530,7 +454,6 @@ fun GenresScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrendingScreen(
     viewModel: LibraryViewModel,
@@ -542,30 +465,18 @@ fun TrendingScreen(
     val trendingList = state.animeList.filter { it.trending }
         .ifEmpty { state.animeList.sortedByDescending { it.popularityScore } }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Filled.Whatshot, contentDescription = null, tint = KairoxAccent)
-                        Text("Trending Anime")
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
-    ) { padding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        XScreenHeader(title = "Trending Anime", onBack = onBack)
         if (state.isInitialLoading) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = KairoxAccent)
             }
         } else if (trendingList.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 AnifamEmptyState(
                     title = "No Trending Anime Yet",
                     subtitle = "Trending anime from KaiRox will appear here.",
@@ -577,9 +488,7 @@ fun TrendingScreen(
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
+                modifier = Modifier.fillMaxSize()
             ) {
                 items(trendingList.withIndex().toList(), key = { it.value.id }) { (index, anime) ->
                     Row(
@@ -627,7 +536,6 @@ fun TrendingScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LatestReleasesScreen(
     viewModel: LibraryViewModel,
@@ -637,34 +545,27 @@ fun LatestReleasesScreen(
 ) {
     val episodesState by viewModel.latestEpisodesState.collectAsStateWithLifecycle()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Latest Releases") },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
-    ) { padding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        XScreenHeader(title = "Latest Releases", onBack = onBack)
         when (val current = episodesState) {
             is UiState.Loading -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = KairoxAccent)
                 }
             }
             is UiState.Error -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     AnifamErrorState(message = current.message, onRetry = viewModel::loadInitialPage)
                 }
             }
             is UiState.Success -> {
                 val episodes = current.data
                 if (episodes.isEmpty()) {
-                    Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         AnifamEmptyState(
                             title = "No Episodes Published Yet",
                             subtitle = "New episodes published through the KaiRox Admin Dashboard appear here automatically."
@@ -674,9 +575,7 @@ fun LatestReleasesScreen(
                     LazyColumn(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(padding)
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         items(episodes, key = { it.id }) { ep: Episode ->
                             LatestReleaseRow(

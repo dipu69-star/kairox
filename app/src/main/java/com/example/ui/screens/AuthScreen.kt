@@ -85,11 +85,18 @@ private enum class AuthView { WELCOME, LOGIN, REGISTER }
  * as Guest simply leaves the screen via the back dispatcher — guests
  * were never forced to sign in, and dismissing this screen without
  * auth is exactly what the system back button did before.
+ *
+ * 1.9.1: this screen is ALSO the app's entry gate (the AnimeX theme
+ * opens Splash → Welcome → Login/Register). In that role there is no
+ * back stack to pop, so the host passes [onGuestContinue] — Continue
+ * as Guest then enters the shell directly instead of dispatching a
+ * back press that would finish the activity.
  */
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
-    onOpenAbout: () -> Unit
+    onOpenAbout: () -> Unit,
+    onGuestContinue: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -226,7 +233,13 @@ fun AuthScreen(
                 AuthView.WELCOME -> AuthWelcomeView(
                     onLogin = { errorMessage = null; view = AuthView.LOGIN },
                     onRegister = { errorMessage = null; view = AuthView.REGISTER },
-                    onGuest = { backDispatcher?.onBackPressed() }
+                    onGuest = {
+                        if (onGuestContinue != null) {
+                            onGuestContinue()
+                        } else {
+                            backDispatcher?.onBackPressed()
+                        }
+                    }
                 )
 
                 AuthView.LOGIN, AuthView.REGISTER -> AuthFormView(

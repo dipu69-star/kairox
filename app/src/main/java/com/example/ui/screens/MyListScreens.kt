@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -25,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.PlayArrow
@@ -37,23 +35,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +62,7 @@ import com.example.ui.components.XAnimeCard
 import com.example.ui.components.XChip
 import com.example.ui.components.XEmptyState
 import com.example.ui.components.XPosterArt
+import com.example.ui.components.XScreenHeader
 import com.example.ui.components.XSmallBadge
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.KairoxAccent
@@ -100,124 +88,6 @@ private fun SignInRequiredState(
     }
 }
 
-@Composable
-fun MyListHubScreen(
-    viewModel: MyListViewModel,
-    isSignedIn: Boolean = true,
-    onSignInClick: () -> Unit = {},
-    initialTab: Int = 0,
-    onAnimeClick: (String) -> Unit,
-    onPlayEpisode: (animeId: String, episodeId: String, positionMs: Long) -> Unit,
-    onExploreLibrary: () -> Unit
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val feedback by viewModel.feedbackMessage.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
-    var selectedTab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
-
-    LaunchedEffect(feedback) {
-        val msg = feedback
-        if (msg != null) {
-            snackbarHostState.showSnackbar(msg)
-            viewModel.clearFeedback()
-        }
-    }
-
-    val tabs = listOf("Watchlist", "Favorites", "Continue", "History")
-
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = padding.calculateBottomPadding())
-                .statusBarsPadding()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "My Collection",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                if (selectedTab == 3 && (state as? UiState.Success)?.data?.watchHistory?.isNotEmpty() == true) {
-                    TextButton(onClick = viewModel::clearHistory) {
-                        Icon(Icons.Filled.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Clear")
-                    }
-                }
-            }
-
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(tabs.indices.toList()) { idx ->
-                    Box(modifier = Modifier.testTag("mylist_tab_${tabs[idx].lowercase()}")) {
-                        XChip(label = tabs[idx], active = selectedTab == idx) { selectedTab = idx }
-                    }
-                }
-            }
-
-            if (!isSignedIn) {
-                SignInRequiredState(onSignInClick = onSignInClick)
-            } else when (val current = state) {
-                is UiState.Loading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = KairoxAccent)
-                    }
-                }
-                is UiState.Error -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        AnifamErrorState(message = current.message, onRetry = viewModel::retry)
-                    }
-                }
-                is UiState.Success -> {
-                    val data: MyListData = current.data
-                    when (selectedTab) {
-                        0 -> WatchlistListContent(
-                            entries = data.watchlist,
-                            onAnimeClick = onAnimeClick,
-                            onRemove = viewModel::removeFromWatchlist,
-                            onExplore = onExploreLibrary
-                        )
-                        1 -> FavoritesListContent(
-                            entries = data.favorites,
-                            onAnimeClick = onAnimeClick,
-                            onRemove = viewModel::removeFavorite,
-                            onExplore = onExploreLibrary
-                        )
-                        2 -> WatchHistoryListContent(
-                            entries = data.continueWatching,
-                            emptyTitle = "Nothing to Resume",
-                            emptySubtitle = "Episodes you start watching will appear here so you can pick up anytime.",
-                            onPlay = onPlayEpisode,
-                            onDelete = viewModel::deleteHistoryEntry,
-                            onExplore = onExploreLibrary
-                        )
-                        else -> WatchHistoryListContent(
-                            entries = data.watchHistory,
-                            emptyTitle = "No Watch History Yet",
-                            emptySubtitle = "Your watched episodes and playback progress sync here automatically.",
-                            onPlay = onPlayEpisode,
-                            onDelete = viewModel::deleteHistoryEntry,
-                            onExplore = onExploreLibrary
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WatchlistScreen(
@@ -229,20 +99,13 @@ fun WatchlistScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Watchlist") },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        XScreenHeader(title = "Watchlist", onBack = onBack)
+        Box(modifier = Modifier.fillMaxSize()) {
             if (!isSignedIn) {
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
@@ -270,20 +133,13 @@ fun FavoritesScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Favorites") },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        XScreenHeader(title = "Favorites", onBack = onBack)
+        Box(modifier = Modifier.fillMaxSize()) {
             if (!isSignedIn) {
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
@@ -311,27 +167,19 @@ fun WatchHistoryScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Watch History") },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    if ((state as? UiState.Success)?.data?.watchHistory?.isNotEmpty() == true) {
-                        IconButton(onClick = viewModel::clearHistory, modifier = Modifier.minimumInteractiveComponentSize()) {
-                            Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear Watch History")
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        XScreenHeader(title = "Watch History", onBack = onBack) {
+            if ((state as? UiState.Success)?.data?.watchHistory?.isNotEmpty() == true) {
+                IconButton(onClick = viewModel::clearHistory) {
+                    Icon(Icons.Filled.DeleteSweep, contentDescription = "Clear Watch History")
+                }
+            }
         }
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize()) {
             if (!isSignedIn) {
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {
@@ -361,20 +209,13 @@ fun ContinueWatchingScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Continue Watching") },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
-        }
-    ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        XScreenHeader(title = "Continue Watching", onBack = onBack)
+        Box(modifier = Modifier.fillMaxSize()) {
             if (!isSignedIn) {
                 SignInRequiredState(onSignInClick = onSignInClick)
             } else when (val current = state) {

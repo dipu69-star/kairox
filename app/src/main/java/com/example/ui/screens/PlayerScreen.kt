@@ -1008,10 +1008,11 @@ fun PlayerScreen(
                                 }
 
                                 // AnimeX theme: the play/pause button sits
-                                // in a filled accent circle.
+                                // in a filled accent circle (64.dp, matching
+                                // the theme player exactly).
                                 Box(
                                     modifier = Modifier
-                                        .size(76.dp)
+                                        .size(64.dp)
                                         .clip(CircleShape)
                                         .background(KairoxAccent),
                                     contentAlignment = Alignment.Center
@@ -1022,14 +1023,14 @@ fun PlayerScreen(
                                             controlsTouchTick += 1
                                         },
                                         modifier = Modifier
-                                            .size(76.dp)
+                                            .size(64.dp)
                                             .testTag("player_play_pause_button")
                                     ) {
                                         Icon(
                                             imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                                             contentDescription = if (isPlaying) "Pause" else "Play",
                                             tint = Color.White,
-                                            modifier = Modifier.size(40.dp)
+                                            modifier = Modifier.size(36.dp)
                                         )
                                     }
                                 }

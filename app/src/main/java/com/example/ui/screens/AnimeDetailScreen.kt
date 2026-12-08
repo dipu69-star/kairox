@@ -43,12 +43,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -79,6 +76,7 @@ import com.example.ui.components.XBackdropArt
 import com.example.ui.components.XChip
 import com.example.ui.components.XEmptyState
 import com.example.ui.components.XPosterArt
+import com.example.ui.components.XScreenHeader
 import com.example.ui.components.XSectionHeader
 import com.example.ui.components.XSmallBadge
 import com.example.ui.theme.AnifamAmber
@@ -910,34 +908,14 @@ fun EpisodesListScreen(
     val seasons = data?.seasons.orEmpty()
     val historyMap = data?.historyByEpisodeId.orEmpty()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(animeTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            text = "Seasons & Episodes",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = KairoxAccent
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        }
-    ) { innerPadding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        XScreenHeader(title = animeTitle, onBack = onBack)
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(vertical = 10.dp)
         ) {
             if (seasons.size > 1) {
