@@ -112,8 +112,8 @@ fun SplashScreen(
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "ANIME STREAMING",
-                style = MaterialTheme.typography.labelMedium,
+                text = "Your Anime Universe",
+                style = MaterialTheme.typography.labelLarge,
                 color = KairoxAccent
             )
             Spacer(modifier = Modifier.height(32.dp))

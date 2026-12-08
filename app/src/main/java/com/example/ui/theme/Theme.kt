@@ -33,7 +33,7 @@ private fun anifamDarkColorScheme(accent: Color) = darkColorScheme(
     onPrimary = if (accent.luminance() > 0.55f) Color.Black else Color.White,
     primaryContainer = lerp(accent, Color.Black, 0.72f),
     onPrimaryContainer = lerp(accent, Color.White, 0.83f),
-    secondary = AnifamViolet,
+    secondary = accent.copy(alpha = 0.85f),
     onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = DarkSurfaceElevated,
     onSecondaryContainer = Color(0xFFFFFFFF),

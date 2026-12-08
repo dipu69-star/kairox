@@ -257,7 +257,7 @@ fun OnboardingScreen(
                     .testTag("onboarding_next_button")
             ) {
                 Text(
-                    text = if (isLast) "Enter KaiRox" else "Continue",
+                    text = if (isLast) "Get Started" else "Next",
                     style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.width(8.dp))

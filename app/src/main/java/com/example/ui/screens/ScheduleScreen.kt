@@ -22,8 +22,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +51,10 @@ import com.example.data.model.UiState
 import com.example.data.remote.AiringEntry
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
+import com.example.ui.components.XChip
+import com.example.ui.components.XEmptyState
+import com.example.ui.components.XSectionHeader
+import com.example.ui.components.XSmallBadge
 import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.ScheduleViewModel
 import java.text.SimpleDateFormat
@@ -74,7 +75,9 @@ private fun todayScheduleIndex(): Int =
     Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1
 
 /**
- * Schedule screen with two tabs:
+ * Schedule screen (1.9.0, AnimeX theme components; no AnimeX
+ * counterpart exists, so the layout keeps its structure with the
+ * theme's chips, section headers and badges) with two tabs:
  * - **Live** (default): the real-world airing schedule for today and the
  *   next 6 days, fetched live from AniList — no manual data entry.
  * - **Catalog**: the weekly simulcast schedule of this app's own catalog,
@@ -124,24 +127,8 @@ fun ScheduleScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    label = { Text("Live") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxAccent,
-                        selectedLabelColor = Color.White
-                    )
-                )
-                FilterChip(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    label = { Text("Catalog") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxAccent,
-                        selectedLabelColor = Color.White
-                    )
-                )
+                XChip(label = "Live", active = tab == 0, onClick = { tab = 0 })
+                XChip(label = "Catalog", active = tab == 1, onClick = { tab = 1 })
             }
 
             if (tab == 0) {
@@ -201,17 +188,13 @@ private fun LiveScheduleContent(viewModel: ScheduleViewModel) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items((0..6).toList()) { offset ->
-                FilterChip(
-                    selected = selectedOffset == offset,
+                XChip(
+                    label = liveDayLabel(offset),
+                    active = selectedOffset == offset,
                     onClick = {
                         selectedOffset = offset
                         viewModel.selectLiveDay(offset)
-                    },
-                    label = { Text(liveDayLabel(offset)) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxAccent,
-                        selectedLabelColor = Color.White
-                    )
+                    }
                 )
             }
         }
@@ -244,21 +227,15 @@ private fun LiveScheduleContent(viewModel: ScheduleViewModel) {
 
             is UiState.Success -> {
                 if (current.data.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnifamEmptyState(
-                            title = "No anime airing on this day",
-                            subtitle = "AniList has no scheduled episodes for the selected day."
-                        )
-                    }
+                    XEmptyState(
+                        title = "No anime airing on this day",
+                        subtitle = "AniList has no scheduled episodes for the selected day."
+                    )
                 } else {
                     val timeFormat = remember {
                         SimpleDateFormat("h:mm a", Locale.getDefault())
                     }
+                    XSectionHeader(title = liveDayLabel(selectedOffset))
                     LazyColumn(
                         contentPadding = PaddingValues(
                             start = 16.dp,
@@ -295,7 +272,7 @@ private fun LiveAiringRow(
     val aired = stateText == "Aired"
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -323,7 +300,6 @@ private fun LiveAiringRow(
                 )
                 Spacer(modifier = Modifier.height(3.dp))
                 val meta = buildList {
-                    add("EP ${entry.episode}")
                     add(airTimeText)
                     entry.format?.takeIf { it.isNotBlank() }?.let { add(it) }
                 }.joinToString(" · ")
@@ -336,14 +312,18 @@ private fun LiveAiringRow(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stateText,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = if (aired) MaterialTheme.colorScheme.onSurfaceVariant else KairoxAccent,
-                maxLines = 1
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                XSmallBadge(text = "EP ${entry.episode}", accent = !aired)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stateText,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = if (aired) MaterialTheme.colorScheme.onSurfaceVariant else KairoxAccent,
+                    maxLines = 1
+                )
+            }
         }
     }
 }
@@ -366,14 +346,10 @@ private fun CatalogScheduleContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(SCHEDULE_DAY_SHORT.indices.toList()) { day ->
-                FilterChip(
-                    selected = selectedDay == day,
-                    onClick = { selectedDay = day },
-                    label = { Text(SCHEDULE_DAY_SHORT[day]) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxAccent,
-                        selectedLabelColor = Color.White
-                    )
+                XChip(
+                    label = SCHEDULE_DAY_SHORT[day],
+                    active = selectedDay == day,
+                    onClick = { selectedDay = day }
                 )
             }
         }
@@ -409,18 +385,12 @@ private fun CatalogScheduleContent(
                         compareBy<Anime> { it.airTime }.thenBy { it.title.lowercase() }
                     )
                 if (dayAnime.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AnifamEmptyState(
-                            title = "Nothing airing on ${SCHEDULE_DAY_FULL[selectedDay]}",
-                            subtitle = "Ongoing anime with this air day will appear here."
-                        )
-                    }
+                    XEmptyState(
+                        title = "Nothing airing on ${SCHEDULE_DAY_FULL[selectedDay]}",
+                        subtitle = "Ongoing anime with this air day will appear here."
+                    )
                 } else {
+                    XSectionHeader(title = SCHEDULE_DAY_FULL[selectedDay])
                     LazyColumn(
                         contentPadding = PaddingValues(
                             start = 16.dp,
@@ -451,7 +421,7 @@ private fun ScheduleAnimeRow(
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
@@ -494,6 +464,10 @@ private fun ScheduleAnimeRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            if (anime.airTime.isNotBlank()) {
+                Spacer(modifier = Modifier.width(8.dp))
+                XSmallBadge(text = anime.airTime, accent = true)
             }
         }
     }

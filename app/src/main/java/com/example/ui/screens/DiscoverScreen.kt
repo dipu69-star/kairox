@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,14 +32,11 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,17 +46,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.Anime
 import com.example.data.model.UiState
-import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
-import com.example.ui.components.KaiRoxPosterCard
+import com.example.ui.components.XChip
+import com.example.ui.components.XPosterArt
+import com.example.ui.components.XSmallBadge
 import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.DiscoverSort
 import com.example.ui.viewmodel.SearchData
@@ -66,11 +64,11 @@ import com.example.ui.viewmodel.SearchViewModel
 import java.util.Locale
 
 /**
- * Discover (1.7.0 rebuild, spec §3): title search with live suggestions,
- * trending searches, persisted search history (clearable), an A–Z
- * directory row, and filters that run on the real catalog — genre,
- * status (ongoing/completed), format type, minimum rating, release
- * year — plus result sorting.
+ * Discover / Search (1.9.0, AnimeX theme): a rounded search field,
+ * suggestion rows, recent searches and trending titles when blank,
+ * AnimeX chip filter rows (genre, status, format, rating, year,
+ * sort, A–Z) and a poster results grid — all wired to the same
+ * SearchViewModel calls as before.
  */
 @Composable
 fun DiscoverScreen(
@@ -88,7 +86,9 @@ fun DiscoverScreen(
             .statusBarsPadding()
     ) {
         Row(
-            modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
@@ -100,24 +100,11 @@ fun DiscoverScreen(
                     )
                 }
             }
-            Text(
-                text = "Discover",
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { viewModel.updateQuery(it) },
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("Search anime…") },
+                placeholder = { Text("Search anime, e.g. Frieren") },
                 leadingIcon = {
                     Icon(Icons.Filled.Search, contentDescription = "Search")
                 },
@@ -129,7 +116,7 @@ fun DiscoverScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = KairoxAccent,
                     cursorColor = KairoxAccent
@@ -213,11 +200,10 @@ private fun DiscoverContent(
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(('A'..'Z').toList(), key = { it }) { letter ->
-                        FilterChip(
-                            selected = data.selectedLetter == letter,
-                            onClick = { viewModel.selectLetter(letter) },
-                            label = { Text(letter.toString()) },
-                            colors = chipColors()
+                        XChip(
+                            label = letter.toString(),
+                            active = data.selectedLetter == letter,
+                            onClick = { viewModel.selectLetter(letter) }
                         )
                     }
                 }
@@ -226,15 +212,23 @@ private fun DiscoverContent(
 
         if (query.isNotBlank() && data.suggestions.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    data.suggestions.forEach { anime ->
-                        SuggestionRow(
-                            anime = anime,
-                            onClick = {
-                                viewModel.submitQuery(anime.title)
-                                onAnimeClick(anime.id)
-                            }
-                        )
+                Column {
+                    Text(
+                        text = "Suggestions",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        data.suggestions.forEach { anime ->
+                            SuggestionRow(
+                                anime = anime,
+                                onClick = {
+                                    viewModel.submitQuery(anime.title)
+                                    onAnimeClick(anime.id)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -258,7 +252,7 @@ private fun DiscoverContent(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Recent Searches",
+                                    text = "Recent searches",
                                     style = MaterialTheme.typography.titleSmall.copy(
                                         fontWeight = FontWeight.Bold
                                     ),
@@ -271,18 +265,11 @@ private fun DiscoverContent(
                         }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(data.recentSearches, key = { it }) { term ->
-                                Surface(
-                                    onClick = { viewModel.submitQuery(term) },
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Text(
-                                        text = term,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                                    )
-                                }
+                                XChip(
+                                    label = term,
+                                    active = false,
+                                    onClick = { viewModel.submitQuery(term) }
+                                )
                             }
                         }
                     }
@@ -311,19 +298,11 @@ private fun DiscoverContent(
                         Spacer(modifier = Modifier.height(6.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(data.trendingTitles, key = { it.id }) { anime ->
-                                Surface(
-                                    onClick = { viewModel.submitQuery(anime.title) },
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surfaceVariant
-                                ) {
-                                    Text(
-                                        text = anime.title,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                        maxLines = 1
-                                    )
-                                }
+                                XChip(
+                                    label = anime.title,
+                                    active = false,
+                                    onClick = { viewModel.submitQuery(anime.title) }
+                                )
                             }
                         }
                     }
@@ -385,12 +364,56 @@ private fun DiscoverContent(
             }
         } else {
             items(data.results, key = { it.id }) { anime ->
-                KaiRoxPosterCard(
+                SearchResultCard(
                     anime = anime,
-                    onClick = { onAnimeClick(anime.id) },
-                    width = Dp.Unspecified
+                    onClick = { onAnimeClick(anime.id) }
                 )
             }
+        }
+    }
+}
+
+/** AnimeX-style poster card that fills its grid cell. */
+@Composable
+private fun SearchResultCard(anime: Anime, onClick: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth().clickable { onClick() }) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.70f)
+                .clip(RoundedCornerShape(12.dp))
+        ) {
+            XPosterArt(anime, Modifier.fillMaxSize())
+            if (anime.type.isNotBlank()) {
+                Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
+                    XSmallBadge(anime.type.uppercase(Locale.US))
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            anime.title,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Filled.Star, null,
+                tint = androidx.compose.ui.graphics.Color(0xFFFACC15),
+                modifier = Modifier.size(13.dp)
+            )
+            Spacer(Modifier.width(2.dp))
+            Text(
+                buildString {
+                    if (anime.rating > 0.0) append("${anime.rating} · ")
+                    if (anime.releaseYear > 0L) append("${anime.releaseYear} · ")
+                    append(anime.status.replaceFirstChar { it.uppercase() })
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
         }
     }
 }
@@ -405,65 +428,59 @@ private fun FilterPanel(data: SearchData, viewModel: SearchViewModel) {
     ) {
         FilterRow(label = "Genre") {
             items(data.genres, key = { it.id }) { genre ->
-                FilterChip(
-                    selected = data.selectedGenreName == genre.name,
-                    onClick = { viewModel.selectGenreFilter(genre.name) },
-                    label = { Text(genre.name) },
-                    colors = chipColors()
+                XChip(
+                    label = genre.name,
+                    active = data.selectedGenreName == genre.name,
+                    onClick = { viewModel.selectGenreFilter(genre.name) }
                 )
             }
         }
         FilterRow(label = "Status") {
             items(listOf("ongoing" to "Ongoing", "completed" to "Completed")) { (value, label) ->
-                FilterChip(
-                    selected = data.selectedStatus == value,
-                    onClick = { viewModel.selectStatusFilter(value) },
-                    label = { Text(label) },
-                    colors = chipColors()
+                XChip(
+                    label = label,
+                    active = data.selectedStatus == value,
+                    onClick = { viewModel.selectStatusFilter(value) }
                 )
             }
         }
         if (data.availableTypes.isNotEmpty()) {
             FilterRow(label = "Format") {
                 items(data.availableTypes, key = { it }) { type ->
-                    FilterChip(
-                        selected = data.selectedType == type,
-                        onClick = { viewModel.selectTypeFilter(type) },
-                        label = { Text(type.uppercase(Locale.US)) },
-                        colors = chipColors()
+                    XChip(
+                        label = type.uppercase(Locale.US),
+                        active = data.selectedType == type,
+                        onClick = { viewModel.selectTypeFilter(type) }
                     )
                 }
             }
         }
         FilterRow(label = "Rating") {
             items(listOf(7.0 to "7.0+", 8.0 to "8.0+", 9.0 to "9.0+")) { (value, label) ->
-                FilterChip(
-                    selected = data.minRating == value,
-                    onClick = { viewModel.selectMinRating(value) },
-                    label = { Text(label) },
-                    colors = chipColors()
+                XChip(
+                    label = label,
+                    active = data.minRating == value,
+                    onClick = { viewModel.selectMinRating(value) }
                 )
             }
         }
         if (data.availableYears.isNotEmpty()) {
             FilterRow(label = "Year") {
                 items(data.availableYears.take(20), key = { it }) { year ->
-                    FilterChip(
-                        selected = data.selectedYear == year,
-                        onClick = { viewModel.selectYearFilter(year) },
-                        label = { Text(year.toString()) },
-                        colors = chipColors()
+                    XChip(
+                        label = year.toString(),
+                        active = data.selectedYear == year,
+                        onClick = { viewModel.selectYearFilter(year) }
                     )
                 }
             }
         }
-        FilterRow(label = "Sort by") {
+        FilterRow(label = "Sort") {
             items(DiscoverSort.entries, key = { it.name }) { sort ->
-                FilterChip(
-                    selected = data.sort == sort,
-                    onClick = { viewModel.selectSort(sort) },
-                    label = { Text(sort.label) },
-                    colors = chipColors()
+                XChip(
+                    label = sort.label,
+                    active = data.sort == sort,
+                    onClick = { viewModel.selectSort(sort) }
                 )
             }
         }
@@ -475,13 +492,13 @@ private fun FilterRow(
     label: String,
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit
 ) {
-    Column {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(56.dp)
         )
-        Spacer(modifier = Modifier.height(4.dp))
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             content = content
@@ -501,12 +518,9 @@ private fun SuggestionRow(anime: Anime, onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(width = 40.dp, height = 56.dp)
+                .clip(RoundedCornerShape(8.dp))
         ) {
-            AnifamAsyncImage(
-                url = anime.posterUrl,
-                contentDescription = anime.title,
-                modifier = Modifier.fillMaxSize()
-            )
+            XPosterArt(anime, Modifier.fillMaxSize(), showTitle = false)
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -554,9 +568,3 @@ private fun SuggestionRow(anime: Anime, onClick: () -> Unit) {
         }
     }
 }
-
-@Composable
-private fun chipColors() = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = KairoxAccent,
-    selectedLabelColor = Color.White
-)

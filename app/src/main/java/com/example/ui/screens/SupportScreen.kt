@@ -56,7 +56,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -311,7 +310,7 @@ private fun ChatBubble(
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = if (isBot) {
-                MaterialTheme.colorScheme.surfaceVariant
+                MaterialTheme.colorScheme.surface
             } else {
                 MaterialTheme.colorScheme.primaryContainer
             },
@@ -440,7 +439,7 @@ private fun TicketRow(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -520,7 +519,7 @@ private fun TicketThreadView(
     Column(modifier = modifier) {
         if (ticket != null) {
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -622,7 +621,7 @@ private fun ThreadBubble(message: SupportMessage) {
             shape = RoundedCornerShape(16.dp),
             color = when {
                 isUser -> MaterialTheme.colorScheme.primaryContainer
-                isStaff -> MaterialTheme.colorScheme.surfaceVariant
+                isStaff -> MaterialTheme.colorScheme.surface
                 else -> MaterialTheme.colorScheme.surface
             },
             border = BorderStroke(
@@ -742,7 +741,7 @@ private fun TicketFormDialog(
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }

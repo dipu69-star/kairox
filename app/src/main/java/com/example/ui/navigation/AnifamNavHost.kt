@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -22,15 +25,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.SupportAgent
-import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -111,20 +115,30 @@ import com.example.data.remote.BlockCheck
 import com.example.data.remote.CommunityRepository
 import com.example.data.remote.InstallHeartbeat
 import com.example.data.remote.NotificationRepository
+import com.example.data.remote.SocialRepository
 import com.example.data.remote.SupportRepository
 import com.example.ui.components.AppUpdateGate
 import com.example.ui.screens.BlockedScreen
+import com.example.ui.screens.ChatListScreen
+import com.example.ui.screens.CommunityChatScreen
 import com.example.ui.screens.CommunityScreen
 import com.example.ui.screens.NotificationsScreen
 import com.example.ui.screens.PostComposerScreen
 import com.example.ui.screens.PostDetailScreen
+import com.example.ui.screens.ShopScreen
+import com.example.ui.screens.WatchRoomScreen
+import com.example.ui.screens.WatchRoomsScreen
 import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.AnimeDetailViewModel
+import com.example.ui.viewmodel.CommunityChatViewModel
 import com.example.ui.viewmodel.CommunityViewModel
 import com.example.ui.viewmodel.DownloadsViewModel
 import com.example.ui.viewmodel.NotificationsViewModel
 import com.example.ui.viewmodel.PostComposerViewModel
 import com.example.ui.viewmodel.PostDetailViewModel
+import com.example.ui.viewmodel.ShopViewModel
+import com.example.ui.viewmodel.WatchRoomViewModel
+import com.example.ui.viewmodel.WatchRoomsViewModel
 import com.example.ui.viewmodel.HomeViewModel
 import com.example.ui.viewmodel.LibraryViewModel
 import com.example.ui.viewmodel.LibraryHubViewModel
@@ -293,9 +307,9 @@ private fun AppShell(
     val topLevelTabs = remember {
         listOf(
             TopLevelTab(HomeRoute, "Home", Icons.Filled.Home, Icons.Outlined.Home),
-            TopLevelTab(GenresRoute, "Genres", Icons.Filled.Category, Icons.Outlined.Category),
+            TopLevelTab(GenresRoute, "Genres", Icons.Filled.GridView, Icons.Outlined.GridView),
             TopLevelTab(CommunityRoute, "Community", Icons.Filled.Forum, Icons.Outlined.Forum),
-            TopLevelTab(MyListRoute(), "My List", Icons.Filled.Bookmark, Icons.Outlined.Bookmark),
+            TopLevelTab(MyListRoute(), "My List", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder),
             TopLevelTab(ProfileRoute, "Profile", Icons.Filled.Person, Icons.Outlined.Person)
         )
     }
@@ -500,7 +514,16 @@ private fun AppShell(
                     onOpenDownloads = { navController.navigate(DownloadsRoute) },
                     onOpenNotifications = { navController.navigate(NotificationsRoute) },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
-                    onOpenAbout = { navController.navigate(AboutRoute) }
+                    onOpenAbout = { navController.navigate(AboutRoute) },
+                    onOpenShop = { navController.navigate(ShopRoute) },
+                    onOpenChat = { navController.navigate(CommunityChatRoute) },
+                    onOpenRooms = { navController.navigate(WatchRoomsRoute) },
+                    onOpenSupport = { navController.navigate(SupportRoute) },
+                    onOpenMyList = { navigateTopLevel(MyListRoute()) },
+                    onOpenEditProfile = { navController.navigate(EditProfileRoute) },
+                    onAnimeClick = { animeId ->
+                        navController.navigate(AnimeDetailRoute(animeId))
+                    }
                 )
             }
 
@@ -823,7 +846,9 @@ private fun AppShell(
                     onCompose = { navController.navigate(PostComposerRoute()) },
                     onSignInRequired = { navController.navigate(AuthRoute) },
                     onAnimeClick = { animeId -> navController.navigate(AnimeDetailRoute(animeId)) },
-                    onEditPost = { postId -> navController.navigate(PostComposerRoute(postId)) }
+                    onEditPost = { postId -> navController.navigate(PostComposerRoute(postId)) },
+                    onOpenChat = { navController.navigate(CommunityChatRoute) },
+                    onOpenRooms = { navController.navigate(WatchRoomsRoute) }
                 )
             }
 
@@ -931,6 +956,122 @@ private fun AppShell(
                 )
             }
 
+            // 1.9.0 AnimeX-theme social features: live community chat,
+            // Watch Together rooms and the points shop. Same factory
+            // pattern as the rest of the graph; guests can read chat
+            // and rooms, writes prompt sign-in inside the screens.
+            composable<CommunityChatRoute> {
+                val roomsVm: WatchRoomsViewModel = viewModel(
+                    key = "chat_list_rooms_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            WatchRoomsViewModel(
+                                SocialRepository(db),
+                                CatalogRepository(db),
+                                currentUserId
+                            )
+                        }
+                    }
+                )
+                ChatListScreen(
+                    roomsViewModel = roomsVm,
+                    onOpenChat = { navController.navigate(ChatRoomRoute) },
+                    onOpenRoom = { roomId ->
+                        navController.navigate(WatchRoomRoute(roomId))
+                    },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<ChatRoomRoute> {
+                val chatVm: CommunityChatViewModel = viewModel(
+                    key = "chat_room_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            CommunityChatViewModel(SocialRepository(db), currentUserId)
+                        }
+                    }
+                )
+                CommunityChatScreen(
+                    viewModel = chatVm,
+                    onBack = { navController.popBackStack() },
+                    onSignInRequired = { navController.navigate(AuthRoute) }
+                )
+            }
+
+            composable<WatchRoomsRoute> {
+                val roomsVm: WatchRoomsViewModel = viewModel(
+                    key = "watch_rooms_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            WatchRoomsViewModel(
+                                SocialRepository(db),
+                                CatalogRepository(db),
+                                currentUserId
+                            )
+                        }
+                    }
+                )
+                WatchRoomsScreen(
+                    viewModel = roomsVm,
+                    onOpenRoom = { roomId ->
+                        navController.navigate(WatchRoomRoute(roomId))
+                    },
+                    onBack = { navController.popBackStack() },
+                    onSignInRequired = { navController.navigate(AuthRoute) }
+                )
+            }
+
+            composable<WatchRoomRoute> { entry ->
+                val args = entry.toRoute<WatchRoomRoute>()
+                val roomVm: WatchRoomViewModel = viewModel(
+                    key = "watch_room_${args.roomId}_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            WatchRoomViewModel(
+                                SocialRepository(db),
+                                args.roomId,
+                                currentUserId
+                            )
+                        }
+                    }
+                )
+                WatchRoomScreen(
+                    viewModel = roomVm,
+                    onBack = { navController.popBackStack() },
+                    onPlayEpisode = { animeId, episodeId ->
+                        navController.navigate(PlayerRoute(animeId, episodeId, -1L))
+                    },
+                    onSignInRequired = { navController.navigate(AuthRoute) }
+                )
+            }
+
+            composable<ShopRoute> {
+                val shopVm: ShopViewModel = viewModel(
+                    key = "shop_$userKey",
+                    factory = viewModelFactory {
+                        initializer {
+                            val app = checkNotNull(this[APPLICATION_KEY])
+                            val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                            ShopViewModel(SocialRepository(db), currentUserId)
+                        }
+                    }
+                )
+                ShopScreen(
+                    viewModel = shopVm,
+                    onBack = { navController.popBackStack() },
+                    onSignInRequired = { navController.navigate(AuthRoute) }
+                )
+            }
+
             composable<AuthRoute> {
                 AuthScreen(
                     onAuthSuccess = { navController.popBackStack() },
@@ -965,18 +1106,13 @@ private fun AppShell(
             navContent(Modifier.weight(1f).fillMaxSize())
         }
     } else {
-        // Phone shell (1.8.0): AniFam-style floating pill navigation.
-        // The pill floats over the app background in a bottom safe
-        // zone; tab screens get matching bottom padding so their
-        // scrollable content ends above the pill instead of hiding
-        // behind it, while pushed screens (player, detail, search…)
-        // keep the full edge-to-edge area.
+        // Phone shell: floating pill navigation (AnimeX theme, 1.9.0).
+        // The pill floats OVER the content exactly as in the AnimeX
+        // shell; tab screens carry their own bottom content padding
+        // (96.dp in the theme) so their scrollable content ends above
+        // the pill instead of hiding behind it.
         Box(modifier = Modifier.fillMaxSize()) {
-            navContent(
-                Modifier
-                    .fillMaxSize()
-                    .padding(bottom = if (showNavigationChrome) 84.dp else 0.dp)
-            )
+            navContent(Modifier.fillMaxSize())
             if (showNavigationChrome) {
                 FloatingPillNavBar(
                     tabs = topLevelTabs,
@@ -1009,13 +1145,13 @@ private fun AppShell(
 }
 
 /**
- * AniFam-style floating pill navigation (1.8.0, Phase 1 of the
- * 0.2.18 parity rebuild): a rounded, dark, slightly translucent bar
- * inset from the screen edges, floating above the content. The
- * selected tab expands to show its label beside the icon in the
- * accent colour; unselected tabs are icon-only — the same restraint
- * as AniFam's own shell. Deliberately minimal: no badges, no extra
- * actions, just the five tabs.
+ * Floating pill navigation — the AnimeX theme's shell bar (1.9.0,
+ * replacing the 1.8.0 AniFam-parity pill wholesale per Md's order):
+ * a 62dp rounded bar in the surface colour at 96% opacity, inset
+ * 18dp from the screen edges; the selected tab is a SOLID accent
+ * pill with its label beside the icon in onPrimary; unselected tabs
+ * are icon-only. Deliberately minimal: no badges, no extra actions,
+ * just the five tabs.
  */
 @Composable
 private fun FloatingPillNavBar(
@@ -1024,34 +1160,27 @@ private fun FloatingPillNavBar(
     onNavigate: (Any) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Row(
         modifier = modifier
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-        ),
-        shadowElevation = 10.dp
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+            .height(62.dp)
+            .clip(RoundedCornerShape(31.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            tabs.forEach { tab ->
-                val selected = currentDestination?.hierarchy?.any {
-                    it.hasRoute(tab.route::class)
-                } == true
-                PillNavItem(
-                    tab = tab,
-                    selected = selected,
-                    onClick = { onNavigate(tab.route) }
-                )
-            }
+        tabs.forEach { tab ->
+            val selected = currentDestination?.hierarchy?.any {
+                it.hasRoute(tab.route::class)
+            } == true
+            PillNavItem(
+                tab = tab,
+                selected = selected,
+                onClick = { onNavigate(tab.route) }
+            )
         }
     }
 }
@@ -1062,46 +1191,39 @@ private fun PillNavItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val accent = KairoxAccent
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = if (selected) {
-            accent.copy(alpha = 0.16f)
-        } else {
-            Color.Transparent
-        }
-    ) {
-        Row(
-            modifier = Modifier
-                .animateContentSize(animationSpec = tween(durationMillis = 180))
-                .padding(
-                    horizontal = if (selected) 14.dp else 10.dp,
-                    vertical = 8.dp
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                contentDescription = tab.label,
-                tint = if (selected) {
-                    accent
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.size(22.dp)
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary
+                else Color.Transparent
             )
-            if (selected) {
-                Text(
-                    text = tab.label,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
-                    ),
-                    color = accent,
-                    maxLines = 1
-                )
-            }
+            .clickable { onClick() }
+            .animateContentSize(animationSpec = tween(durationMillis = 180))
+            .padding(
+                horizontal = if (selected) 14.dp else 11.dp,
+                vertical = 10.dp
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+            contentDescription = tab.label,
+            tint = if (selected) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            modifier = Modifier.size(22.dp)
+        )
+        if (selected) {
+            Text(
+                text = "  " + tab.label,
+                color = MaterialTheme.colorScheme.onPrimary,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                maxLines = 1
+            )
         }
     }
 }

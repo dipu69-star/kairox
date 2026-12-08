@@ -43,18 +43,22 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.ModeComment
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Comment
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.ThumbDown
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -89,6 +93,11 @@ import com.example.data.model.PostComment
 import com.example.data.model.TierRow
 import com.example.data.model.communityPostTypeLabel
 import com.example.ui.components.AnifamAsyncImage
+import com.example.ui.components.XAvatarCircle
+import com.example.ui.components.XBackdropArt
+import com.example.ui.components.XChip
+import com.example.ui.components.XEmptyState
+import com.example.ui.components.XSmallBadge
 import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.CommunityViewModel
 import com.example.ui.viewmodel.FeedSort
@@ -119,60 +128,17 @@ private fun formatRelativeTime(timestamp: Timestamp?): String {
 
 @Composable
 private fun AuthorAvatar(name: String, photoUrl: String, size: Int = 40) {
-    if (photoUrl.isNotBlank()) {
-        AnifamAsyncImage(
-            url = photoUrl,
-            contentDescription = "$name avatar",
-            modifier = Modifier
-                .size(size.dp)
-                .clip(CircleShape),
-            contentScale = ContentScale.Crop
-        )
-    } else {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.size(size.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = name.trim().firstOrNull()?.uppercase() ?: "?",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = KairoxAccent
-                )
-            }
-        }
-    }
+    XAvatarCircle(name = name, size = size, photoUrl = photoUrl)
 }
 
 @Composable
 private fun AdminBadge() {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = AdminBadgeColor
-    ) {
-        Text(
-            text = "Admin",
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = Color.White,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-        )
-    }
+    XSmallBadge(text = "ADMIN", accent = true)
 }
 
 @Composable
 private fun TypeTag(type: String) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = KairoxAccent.copy(alpha = 0.15f)
-    ) {
-        Text(
-            text = communityPostTypeLabel(type),
-            style = MaterialTheme.typography.labelSmall,
-            color = KairoxAccent,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-        )
-    }
+    XSmallBadge(text = communityPostTypeLabel(type).uppercase())
 }
 
 @Composable
@@ -182,37 +148,28 @@ private fun VotePill(
     onVote: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(
-                onClick = { onVote(1) },
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowUp,
-                    contentDescription = "Upvote",
-                    tint = if (ownVote == 1L) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                text = score.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface
+    // AnimeX feed vote row: thumb up / score / thumb down.
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        IconButton(onClick = { onVote(1) }, modifier = Modifier.size(36.dp)) {
+            Icon(
+                imageVector = Icons.Filled.ThumbUp,
+                contentDescription = "Upvote",
+                tint = if (ownVote == 1L) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
-            IconButton(
-                onClick = { onVote(-1) },
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = "Downvote",
-                    tint = if (ownVote == -1L) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        }
+        Text(
+            text = score.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        IconButton(onClick = { onVote(-1) }, modifier = Modifier.size(36.dp)) {
+            Icon(
+                imageVector = Icons.Filled.ThumbDown,
+                contentDescription = "Downvote",
+                tint = if (ownVote == -1L) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
@@ -225,41 +182,32 @@ private fun AttachedAnimeCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(8.dp)
+    // AnimeX image-post art: wide backdrop of the attached anime.
+    Column(modifier = modifier.fillMaxWidth().clickable { onClick() }) {
+        Box(
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 8f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
-            AnifamAsyncImage(
-                url = posterUrl,
-                contentDescription = "$animeTitle poster",
-                modifier = Modifier
-                    .size(width = 36.dp, height = 50.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop
+            XBackdropArt(
+                anime = Anime(id = animeId, title = animeTitle, posterUrl = posterUrl),
+                modifier = Modifier.fillMaxSize()
             )
-            Spacer(modifier = Modifier.width(10.dp))
-            Column {
-                Text(
-                    text = animeTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "View anime",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = KairoxAccent
-                )
-            }
+            Text(
+                text = animeTitle,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
+            )
         }
+        Text(
+            text = "View anime",
+            style = MaterialTheme.typography.labelSmall,
+            color = KairoxAccent,
+            modifier = Modifier.padding(top = 4.dp)
+        )
     }
 }
 
@@ -330,6 +278,13 @@ private fun PollSection(
                     Text(
                         text = "$pct%",
                         style = MaterialTheme.typography.labelLarge,
+                        color = if (selected) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (total > 0L) {
+                    LinearProgressIndicator(
+                        progress = { pct / 100f },
+                        modifier = Modifier.fillMaxWidth().height(3.dp),
                         color = if (selected) KairoxAccent else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -679,15 +634,15 @@ private fun PostCard(
     onDelete: () -> Unit,
     onEdit: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface)
             .clickable { onOpen() }
             .testTag("community_post_${post.id}")
+            .padding(14.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
             PostHeader(
                 post = post,
                 fullBody = false,
@@ -734,7 +689,7 @@ private fun PostCard(
                         .padding(horizontal = 8.dp, vertical = 6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.ModeComment,
+                        imageVector = Icons.Filled.Comment,
                         contentDescription = "Comments",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
@@ -746,7 +701,6 @@ private fun PostCard(
                     )
                 }
             }
-        }
     }
 }
 
@@ -758,7 +712,9 @@ fun CommunityScreen(
     onCompose: () -> Unit,
     onSignInRequired: () -> Unit,
     onAnimeClick: (String) -> Unit,
-    onEditPost: (String) -> Unit = {}
+    onEditPost: (String) -> Unit = {},
+    onOpenChat: () -> Unit = {},
+    onOpenRooms: () -> Unit = {}
 ) {
     val posts by viewModel.posts.collectAsStateWithLifecycle()
     val userVotes by viewModel.userVotes.collectAsStateWithLifecycle()
@@ -771,50 +727,55 @@ fun CommunityScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Text(
-                text = "Community",
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground,
+            // AnimeX feed header: title + Watch Together + Chat actions.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
+                    .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp)
-            )
-            Text(
-                text = "Posts, polls, matchups and tier lists from KaiRox fans",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
-            )
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Community",
+                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "Posts, polls, matchups and tier lists from KaiRox fans",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = onOpenRooms) {
+                    Icon(
+                        imageVector = Icons.Filled.Groups,
+                        contentDescription = "Watch Together",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                IconButton(onClick = onOpenChat) {
+                    Icon(
+                        imageVector = Icons.Filled.Chat,
+                        contentDescription = "Chat",
+                        tint = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
 
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item {
-                    FilterChip(
-                        selected = selectedType == null,
-                        onClick = { viewModel.selectType(null) },
-                        label = { Text("All") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = KairoxAccent,
-                            selectedLabelColor = Color.White
-                        )
-                    )
+                    XChip(label = "All", active = selectedType == null) { viewModel.selectType(null) }
                 }
                 items(COMMUNITY_POST_TYPES, key = { it.first }) { (value, label) ->
-                    FilterChip(
-                        selected = selectedType == value,
-                        onClick = { viewModel.selectType(value) },
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = KairoxAccent,
-                            selectedLabelColor = Color.White
-                        )
-                    )
+                    XChip(label = label, active = selectedType == value) { viewModel.selectType(value) }
                 }
             }
 
-            // Sort toggle: Newest (pinned first) / Top by score.
+            // Sort control: Newest (pinned first) / Top by score.
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -825,26 +786,12 @@ fun CommunityScreen(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                FilterChip(
-                    selected = sort == FeedSort.NEWEST,
-                    onClick = { viewModel.setSort(FeedSort.NEWEST) },
-                    label = { Text("Newest") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxAccent,
-                        selectedLabelColor = Color.White
-                    ),
-                    modifier = Modifier.testTag("community_sort_newest")
-                )
-                FilterChip(
-                    selected = sort == FeedSort.TOP,
-                    onClick = { viewModel.setSort(FeedSort.TOP) },
-                    label = { Text("Top") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = KairoxAccent,
-                        selectedLabelColor = Color.White
-                    ),
-                    modifier = Modifier.testTag("community_sort_top")
-                )
+                Box(modifier = Modifier.testTag("community_sort_newest")) {
+                    XChip(label = "Newest", active = sort == FeedSort.NEWEST) { viewModel.setSort(FeedSort.NEWEST) }
+                }
+                Box(modifier = Modifier.testTag("community_sort_top")) {
+                    XChip(label = "Top", active = sort == FeedSort.TOP) { viewModel.setSort(FeedSort.TOP) }
+                }
             }
 
             PullToRefreshBox(
@@ -861,15 +808,13 @@ fun CommunityScreen(
                             .padding(32.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = if (selectedType != null) {
+                        XEmptyState(
+                            title = "Nothing here yet",
+                            subtitle = if (selectedType != null) {
                                 "No ${communityPostTypeLabel(selectedType!!)} posts yet — be the first to share one!"
                             } else {
                                 "No posts yet — start the conversation!"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            }
                         )
                     }
                 } else {
@@ -910,18 +855,16 @@ fun CommunityScreen(
             }
         }
 
-        ExtendedFloatingActionButton(
+        androidx.compose.material3.FloatingActionButton(
             onClick = { if (signedIn) onCompose() else onSignInRequired() },
             containerColor = KairoxAccent,
             contentColor = Color.White,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp)
+                .padding(end = 18.dp, bottom = 96.dp)
                 .testTag("community_new_post_fab")
         ) {
-            Icon(imageVector = Icons.Filled.Add, contentDescription = null)
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("New post")
+            Icon(imageVector = Icons.Filled.Add, contentDescription = "New post")
         }
     }
 }
@@ -972,7 +915,7 @@ fun PostDetailScreen(
                 )
             }
             Text(
-                text = "Post",
+                text = "Comments",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -1516,18 +1459,10 @@ fun PostComposerScreen(
             // Post type chips — all ten types; the three builders switch the
             // composer into their dedicated modes below. In edit mode the
             // type is fixed (the builder payloads are type-specific).
+            // AnimeX CreatePost kind selector (disabled in edit mode: type is fixed).
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(COMMUNITY_POST_TYPES, key = { it.first }) { (value, label) ->
-                    FilterChip(
-                        selected = postType == value,
-                        onClick = { postType = value },
-                        enabled = !isEditMode,
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = KairoxAccent,
-                            selectedLabelColor = Color.White
-                        )
-                    )
+                    XChip(label = label, active = postType == value) { if (!isEditMode) postType = value }
                 }
             }
 

@@ -102,7 +102,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -136,9 +135,9 @@ import com.example.data.model.Episode
 import com.example.data.model.EpisodeComment
 import com.example.data.model.VideoAsset
 import com.example.data.offline.DownloadUtil
-import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.EpisodeDownloadButton
+import com.example.ui.components.XAvatarCircle
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.PlayerViewModel
@@ -1008,21 +1007,31 @@ fun PlayerScreen(
                                     )
                                 }
 
-                                IconButton(
-                                    onClick = {
-                                        if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
-                                        controlsTouchTick += 1
-                                    },
+                                // AnimeX theme: the play/pause button sits
+                                // in a filled accent circle.
+                                Box(
                                     modifier = Modifier
                                         .size(76.dp)
-                                        .testTag("player_play_pause_button")
+                                        .clip(CircleShape)
+                                        .background(KairoxAccent),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                        contentDescription = if (isPlaying) "Pause" else "Play",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(64.dp)
-                                    )
+                                    IconButton(
+                                        onClick = {
+                                            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                                            controlsTouchTick += 1
+                                        },
+                                        modifier = Modifier
+                                            .size(76.dp)
+                                            .testTag("player_play_pause_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                            contentDescription = if (isPlaying) "Pause" else "Play",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(40.dp)
+                                        )
+                                    }
                                 }
 
                                 IconButton(
@@ -1796,8 +1805,7 @@ private fun SkipRangePill(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(50),
-        color = Color(0xCC15151B),
-        border = BorderStroke(1.dp, KairoxAccent),
+        color = KairoxAccent,
         modifier = modifier
     ) {
         Row(
@@ -1813,7 +1821,7 @@ private fun SkipRangePill(
             Icon(
                 imageVector = Icons.Filled.SkipNext,
                 contentDescription = null,
-                tint = KairoxAccent,
+                tint = Color.White,
                 modifier = Modifier.size(18.dp)
             )
         }
@@ -1864,6 +1872,14 @@ private fun PlayerSeekBar(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
+        Text(
+            text = formatDurationMs(
+                if (isSeeking) (sliderValue * durationMs).toLong() else positionMs
+            ),
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.White,
+            modifier = Modifier.padding(horizontal = 6.dp)
+        )
         Slider(
             value = if (isSeeking) sliderValue else {
                 if (durationMs > 0L) {
@@ -2036,9 +2052,10 @@ private fun PlayerControlButton(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.10f))
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
             .minimumInteractiveComponentSize()
     ) {
         Icon(
@@ -2140,30 +2157,7 @@ private fun EpisodeCommentRow(
 
 @Composable
 private fun EpisodeCommentAvatar(name: String, photoUrl: String) {
-    if (photoUrl.isNotBlank()) {
-        AnifamAsyncImage(
-            url = photoUrl,
-            contentDescription = "$name avatar",
-            modifier = Modifier
-                .size(32.dp)
-                .clip(CircleShape),
-            contentScale = ContentScale.Crop
-        )
-    } else {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.size(32.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = name.trim().firstOrNull()?.uppercase() ?: "?",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = KairoxAccent
-                )
-            }
-        }
-    }
+    XAvatarCircle(name = name, size = 32, photoUrl = photoUrl)
 }
 
 private fun formatEpisodeCommentTime(timestamp: Timestamp?): String {

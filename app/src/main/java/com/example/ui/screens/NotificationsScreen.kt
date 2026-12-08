@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Reply
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.AppNotification
 import com.example.data.model.NotificationTypes
+import com.example.ui.components.XEmptyState
 import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.NotificationsViewModel
 import com.google.firebase.Timestamp
@@ -51,9 +53,15 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 
 /**
- * Notifications inbox (1.4.4): in-app only (no push). Opening the
- * screen marks everything as read; tapping an item opens the related
- * post. Guests never reach this screen (the bell is signed-in only).
+ * Notifications inbox (1.9.0, AnimeX theme): in-app only (no push).
+ * Each notification is a rounded card with an icon chip picked by
+ * type, the actor + action line as its title, the preview as its body
+ * and a relative time; unread cards carry an accent-tinted background
+ * and dot. Opening the screen marks everything as read; tapping a
+ * card opens the related post. Guests never reach this screen (the
+ * bell is signed-in only). The notification data has no accept /
+ * decline style actions, so cards have no action buttons — the whole
+ * card is the tap target, exactly as before.
  */
 @Composable
 fun NotificationsScreen(
@@ -109,17 +117,9 @@ fun NotificationsScreen(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(48.dp)
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "No notifications yet",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Likes, comments, replies and poll votes on your posts will show up here.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    XEmptyState(
+                        title = "No notifications yet",
+                        subtitle = "Likes, comments, replies and poll votes on your posts will show up here."
                     )
                 }
             }
@@ -150,8 +150,17 @@ private fun NotificationRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (notif.read) {
+                    MaterialTheme.colorScheme.surface
+                } else {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                }
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(14.dp)
             .testTag("notification_${notif.id}")
     ) {
         Box(
@@ -172,7 +181,7 @@ private fun NotificationRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "${notif.actorName} $verb",
-                style = MaterialTheme.typography.bodyMedium.copy(
+                style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = if (notif.read) FontWeight.Normal else FontWeight.Bold
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
@@ -182,7 +191,7 @@ private fun NotificationRow(
             if (notif.preview.isNotBlank()) {
                 Text(
                     text = "“${notif.preview}”",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

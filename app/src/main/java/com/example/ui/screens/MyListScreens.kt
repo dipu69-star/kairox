@@ -18,6 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,6 +29,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -32,7 +38,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -52,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,6 +70,12 @@ import com.example.data.model.WatchlistStatus
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.AnifamErrorState
+import com.example.data.model.Anime
+import com.example.ui.components.XAnimeCard
+import com.example.ui.components.XChip
+import com.example.ui.components.XEmptyState
+import com.example.ui.components.XPosterArt
+import com.example.ui.components.XSmallBadge
 import com.example.ui.components.formatDurationMs
 import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.MyListData
@@ -75,12 +87,16 @@ private fun SignInRequiredState(
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        AnifamEmptyState(
-            title = "Sign in to use your list",
-            subtitle = "Watchlist, favorites, watch history, and playback progress are saved to your account. Browsing and watching stays free without an account.",
-            actionLabel = "Sign In",
-            onActionClick = onSignInClick
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            XEmptyState(
+                title = "Sign in to use your list",
+                subtitle = "Watchlist, favorites, watch history, and playback progress are saved to your account. Browsing and watching stays free without an account."
+            )
+            Button(
+                onClick = onSignInClick,
+                colors = ButtonDefaults.buttonColors(containerColor = KairoxAccent, contentColor = Color.White)
+            ) { Text("Sign In") }
+        }
     }
 }
 
@@ -140,19 +156,14 @@ fun MyListHubScreen(
                 }
             }
 
-            ScrollableTabRow(
-                selectedTabIndex = selectedTab,
-                containerColor = MaterialTheme.colorScheme.background,
-                contentColor = KairoxAccent,
-                edgePadding = 16.dp
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                tabs.forEachIndexed { idx, label ->
-                    Tab(
-                        selected = selectedTab == idx,
-                        onClick = { selectedTab = idx },
-                        text = { Text(label) },
-                        modifier = Modifier.testTag("mylist_tab_${label.lowercase()}")
-                    )
+                items(tabs.indices.toList()) { idx ->
+                    Box(modifier = Modifier.testTag("mylist_tab_${tabs[idx].lowercase()}")) {
+                        XChip(label = tabs[idx], active = selectedTab == idx) { selectedTab = idx }
+                    }
                 }
             }
 
@@ -391,74 +402,38 @@ private fun WatchlistListContent(
 ) {
     if (entries.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            AnifamEmptyState(
-                title = "Your Watchlist Is Empty",
-                subtitle = "Bookmark anime series you plan to watch or are currently following.",
-                actionLabel = "Browse Library",
-                onActionClick = onExplore
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                XEmptyState(
+                    title = "Your Watchlist Is Empty",
+                    subtitle = "Bookmark anime series you plan to watch or are currently following."
+                )
+                Button(onClick = onExplore, colors = ButtonDefaults.buttonColors(containerColor = KairoxAccent, contentColor = Color.White)) { Text("Browse Library") }
+            }
         }
         return
     }
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    // AnimeX My List shelf grid: poster cards with status badge + remove menu.
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(110.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(entries, key = { it.id }) { item ->
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { onAnimeClick(item.animeId) },
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Row(
-                    modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AnifamAsyncImage(
-                        url = item.posterUrl,
-                        contentDescription = item.animeTitle,
-                        modifier = Modifier
-                            .width(64.dp)
-                            .aspectRatio(0.72f)
-                            .clip(RoundedCornerShape(10.dp))
+        gridItems(entries, key = { it.id }) { item ->
+            Column {
+                Box {
+                    XAnimeCard(
+                        anime = Anime(id = item.animeId, title = item.animeTitle, posterUrl = item.posterUrl),
+                        onClick = { onAnimeClick(item.animeId) },
+                        width = 160
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item.animeTitle,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
-                            Text(
-                                text = WatchlistStatus.fromSerialized(item.status).label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
+                    Box(modifier = Modifier.align(Alignment.TopStart).padding(6.dp)) {
+                        XSmallBadge(text = WatchlistStatus.fromSerialized(item.status).label.uppercase(), accent = true)
                     }
-                    IconButton(
-                        onClick = { onRemove(item.animeId) },
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = "Remove from watchlist",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                }
+                IconButton(onClick = { onRemove(item.animeId) }, modifier = Modifier.minimumInteractiveComponentSize()) {
+                    Icon(imageVector = Icons.Filled.Delete, contentDescription = "Remove from watchlist", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -474,61 +449,32 @@ private fun FavoritesListContent(
 ) {
     if (entries.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            AnifamEmptyState(
-                title = "No Favorites Yet",
-                subtitle = "Tap the heart on any anime detail page to add it to your favorites.",
-                actionLabel = "Browse Library",
-                onActionClick = onExplore
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                XEmptyState(
+                    title = "No Favorites Yet",
+                    subtitle = "Tap the heart on any anime detail page to add it to your favorites."
+                )
+                Button(onClick = onExplore, colors = ButtonDefaults.buttonColors(containerColor = KairoxAccent, contentColor = Color.White)) { Text("Browse Library") }
+            }
         }
         return
     }
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(110.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(entries, key = { it.id }) { item ->
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { onAnimeClick(item.animeId) },
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Row(
-                    modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AnifamAsyncImage(
-                        url = item.posterUrl,
-                        contentDescription = item.animeTitle,
-                        modifier = Modifier
-                            .width(64.dp)
-                            .aspectRatio(0.72f)
-                            .clip(RoundedCornerShape(10.dp))
-                    )
-                    Text(
-                        text = item.animeTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = { onRemove(item.animeId) },
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = "Remove favorite",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+        gridItems(entries, key = { it.id }) { item ->
+            Column {
+                XAnimeCard(
+                    anime = Anime(id = item.animeId, title = item.animeTitle, posterUrl = item.posterUrl),
+                    onClick = { onAnimeClick(item.animeId) },
+                    width = 160
+                )
+                IconButton(onClick = { onRemove(item.animeId) }, modifier = Modifier.minimumInteractiveComponentSize()) {
+                    Icon(imageVector = Icons.Filled.Delete, contentDescription = "Remove favorite", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -546,12 +492,10 @@ private fun WatchHistoryListContent(
 ) {
     if (entries.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            AnifamEmptyState(
-                title = emptyTitle,
-                subtitle = emptySubtitle,
-                actionLabel = "Browse Library",
-                onActionClick = onExplore
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                XEmptyState(title = emptyTitle, subtitle = emptySubtitle)
+                Button(onClick = onExplore, colors = ButtonDefaults.buttonColors(containerColor = KairoxAccent, contentColor = Color.White)) { Text("Browse Library") }
+            }
         }
         return
     }

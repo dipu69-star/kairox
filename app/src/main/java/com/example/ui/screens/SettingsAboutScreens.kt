@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,7 +26,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +33,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,17 +55,29 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.model.ThemeMode
 import com.example.data.model.UiState
+import com.example.ui.components.XChip
 import com.example.ui.theme.ACCENT_PRESETS
 import com.example.ui.theme.KairoxAccent
 import com.example.ui.theme.accentColorFromArgb
 import com.example.ui.viewmodel.ProfileSettingsViewModel
 
+/**
+ * Settings + About (1.9.0, AnimeX theme): section headers in the
+ * accent colour, plain switch / radio / chip rows and an accent
+ * preset row, over the same [ProfileSettingsViewModel] calls as
+ * before — theme mode, accent presets plus the fully custom colour
+ * picker, preferred quality, preferred subtitle language and the
+ * autoplay switch. The About section at the bottom is informational
+ * (this screen's signature has no About navigation callback; the full
+ * About page is reachable from Profile).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -84,7 +95,13 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = {
+                    Text(
+                        "Settings",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -98,157 +115,170 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(bottom = 32.dp)
         ) {
             // Appearance
+            item { SettingsHeader("Appearance") }
             item {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Appearance",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = KairoxAccent
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        ThemeMode.entries.forEach { mode ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { viewModel.updateThemeMode(mode) }
-                                    .padding(vertical = 6.dp)
-                                    .testTag("settings_theme_${mode.serialized}"),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = currentTheme == mode,
-                                    onClick = { viewModel.updateThemeMode(mode) }
-                                )
-                                Text(
-                                    text = mode.label,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                )
-                            }
-                        }
-                        // Accent colour (1.5.1): presets + a fully custom
-                        // picker. Applies live across the whole app and is
-                        // stored locally (DataStore), so it survives
-                        // restarts. Electric Violet is the default.
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "Accent colour",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Used for buttons, highlights and progress bars across the app.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        AccentSwatchGrid(
-                            currentArgb = currentAccentArgb,
-                            onPick = { color ->
-                                viewModel.updateAccentColor(color.toArgb().toLong())
-                            }
-                        )
-                    }
-                }
-            }
-
-            // Playback Quality
-            item {
-                val qualities = listOf("Auto", "1080p", "720p", "480p")
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Preferred Video Quality",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = KairoxAccent
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            qualities.forEach { q ->
-                                FilterChip(
-                                    selected = currentQuality == q,
-                                    onClick = { viewModel.updatePreferredQuality(q) },
-                                    label = { Text(q) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Preferred Subtitles
-            item {
-                val langs = listOf("off" to "Off", "en" to "English", "ja" to "Japanese", "es" to "Spanish")
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Preferred Subtitle Language",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = KairoxAccent
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            langs.forEach { (code, label) ->
-                                FilterChip(
-                                    selected = currentSub == code,
-                                    onClick = { viewModel.updatePreferredSubtitleLang(code) },
-                                    label = { Text(label) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Auto-Play Next
-            item {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Auto-Play Next Episode", style = MaterialTheme.typography.titleMedium)
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Text(
+                        text = "Theme",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    ThemeMode.entries.forEach { mode ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.updateThemeMode(mode) }
+                                .padding(vertical = 4.dp)
+                                .testTag("settings_theme_${mode.serialized}"),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = currentTheme == mode,
+                                onClick = { viewModel.updateThemeMode(mode) }
+                            )
                             Text(
-                                "Automatically start the next episode when playback ends",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = mode.label,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(start = 8.dp)
                             )
                         }
-                        Switch(
-                            checked = autoPlayNext,
-                            onCheckedChange = viewModel::updateAutoPlayNext,
-                            modifier = Modifier.testTag("settings_autoplay_switch")
-                        )
                     }
+                    // Accent colour: presets + a fully custom picker.
+                    // Applies live across the whole app and is stored
+                    // locally (DataStore), so it survives restarts.
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Accent colour",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Used for buttons, highlights and progress bars across the app.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    AccentPresetRow(
+                        currentArgb = currentAccentArgb,
+                        onPick = { color ->
+                            viewModel.updateAccentColor(color.toArgb().toLong())
+                        }
+                    )
+                }
+            }
+
+            // Playback
+            item { SettingsHeader("Playback") }
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    Text(
+                        text = "Preferred quality",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(listOf("Auto", "1080p", "720p", "480p")) { q ->
+                            XChip(
+                                label = q,
+                                active = currentQuality == q,
+                                onClick = { viewModel.updatePreferredQuality(q) }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "Preferred subtitle language",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(
+                            listOf(
+                                "off" to "Off",
+                                "en" to "English",
+                                "ja" to "Japanese",
+                                "es" to "Spanish"
+                            )
+                        ) { (code, label) ->
+                            XChip(
+                                label = label,
+                                active = currentSub == code,
+                                onClick = { viewModel.updatePreferredSubtitleLang(code) }
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                SettingsSwitchRow(
+                    title = "Autoplay next episode",
+                    subtitle = "Automatically start the next episode when playback ends",
+                    checked = autoPlayNext,
+                    onCheckedChange = viewModel::updateAutoPlayNext,
+                    modifier = Modifier.testTag("settings_autoplay_switch")
+                )
+            }
+
+            // About (informational — no navigation callback on this screen)
+            item { SettingsHeader("About") }
+            item {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    Text(
+                        text = "KaiRox",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Version ${BuildConfig.VERSION_NAME} · Full version info, " +
+                            "credits and backend details are on the About page (Profile → About KaiRox).",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+    )
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.labelLarge)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -263,7 +293,13 @@ fun AboutScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("About KaiRox") },
+                title = {
+                    Text(
+                        "About KaiRox",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -282,43 +318,54 @@ fun AboutScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             item {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_anifam_logo),
-                    contentDescription = "KaiRox Logo",
-                    modifier = Modifier
-                        .size(84.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.displayMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "KaiRox Native Android Edition • v${BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = KairoxAccent
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(96.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF0A1120), Color(0xFF0C4A6E))
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_anifam_logo),
+                            contentDescription = "KaiRox Logo",
+                            modifier = Modifier
+                                .size(84.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.displayMedium,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "KaiRox Native Android Edition • v${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = KairoxAccent
+                    )
+                }
             }
 
             item {
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        AboutInfoRow("Platform", "Native Kotlin & Jetpack Compose")
-                        AboutInfoRow("Streaming Engine", "AndroidX Media3 ExoPlayer (HLS)")
-                        AboutInfoRow("Backend Sync", "Cloud Firestore & Firebase Auth")
-                        AboutInfoRow("Database ID", dbId)
-                        AboutInfoRow("Collections", "anime, genres, seasons, episodes, videoAssets, subtitles, users, watchHistory, watchlists, favorites, appSettings")
-                    }
+                    AboutInfoRow("Platform", "Native Kotlin & Jetpack Compose")
+                    AboutInfoRow("Streaming Engine", "AndroidX Media3 ExoPlayer (HLS)")
+                    AboutInfoRow("Backend Sync", "Cloud Firestore & Firebase Auth")
+                    AboutInfoRow("Database ID", dbId)
+                    AboutInfoRow("Collections", "anime, genres, seasons, episodes, videoAssets, subtitles, users, watchHistory, watchlists, favorites, appSettings")
                 }
             }
         }
@@ -334,13 +381,13 @@ private fun AboutInfoRow(label: String, value: String) {
 }
 
 /**
- * Accent colour swatches (1.5.1): the preset row plus a "Custom" swatch
- * that opens [AccentPickerDialog]. Plain circles and one static sweep
- * gradient on the Custom swatch — no animations, per the Classic Light
- * brief. The selected swatch carries a bold ring and a check mark.
+ * Accent colour presets (AnimeX row style): one swatch per preset in
+ * [ACCENT_PRESETS] plus a "Custom" swatch that opens
+ * [AccentPickerDialog]. The selected swatch carries a bold ring and a
+ * check mark.
  */
 @Composable
-private fun AccentSwatchGrid(
+private fun AccentPresetRow(
     currentArgb: Long,
     onPick: (Color) -> Unit
 ) {
@@ -349,29 +396,22 @@ private fun AccentSwatchGrid(
     val isCustomSelected = ACCENT_PRESETS.none { it.color.toArgb() == currentArgbInt }
     var showPicker by remember { mutableStateOf(false) }
 
-    // null cell = the Custom swatch, appended after the presets.
-    val cells: List<Color?> = ACCENT_PRESETS.map { it.color } + listOf(null)
-    val labels: List<String> = ACCENT_PRESETS.map { it.label } + listOf("Custom")
-
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        cells.chunked(5).forEachIndexed { rowIndex, rowCells ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowCells.forEachIndexed { colIndex, cellColor ->
-                    val index = rowIndex * 5 + colIndex
-                    AccentSwatch(
-                        color = cellColor,
-                        label = labels[index],
-                        selected = if (cellColor != null) {
-                            cellColor.toArgb() == currentArgbInt
-                        } else {
-                            isCustomSelected
-                        },
-                        onClick = {
-                            if (cellColor != null) onPick(cellColor) else showPicker = true
-                        }
-                    )
-                }
-            }
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(ACCENT_PRESETS) { preset ->
+            AccentSwatch(
+                color = preset.color,
+                label = preset.label,
+                selected = preset.color.toArgb() == currentArgbInt,
+                onClick = { onPick(preset.color) }
+            )
+        }
+        item {
+            AccentSwatch(
+                color = null,
+                label = "Custom",
+                selected = isCustomSelected,
+                onClick = { showPicker = true }
+            )
         }
     }
 
@@ -456,7 +496,7 @@ private fun AccentSwatch(
 }
 
 /**
- * Custom accent picker (1.5.1): three plain sliders (hue / saturation /
+ * Custom accent picker: three plain sliders (hue / saturation /
  * brightness), a live preview block and a hex field — stock Material 3
  * controls only, no new dependencies and nothing animated. Sliders and
  * the hex field stay in sync both ways; "Apply" commits the colour.

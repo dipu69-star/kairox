@@ -38,7 +38,10 @@ val KairoxSky = Color(0xFF38BDF8)
  *  it; it is no longer the identity colour anywhere. */
 val KairoxRed = Color(0xFFE50914)
 
-val KairoxAccentDefault = KairoxViolet
+/** 1.9.0: the AnimeX theme replaced the KaiRox UI wholesale (Md's
+ *  order, 2026-12-08). The default accent is the theme's sky blue;
+ *  users who picked another accent in Settings keep theirs. */
+val KairoxAccentDefault = KairoxSky
 
 object AppAccentState {
     var current: Color by mutableStateOf(KairoxAccentDefault)
@@ -62,22 +65,23 @@ val AnifamRose = Color(0xFFFF4D8D)
 val AnifamAmber = Color(0xFFFACC15)
 val AnifamEmerald = Color(0xFF22C55E)
 
-// Dark Theme Surface Hierarchy (charcoal neutrals)
-val DarkBackground = Color(0xFF0B0B0E)
-val DarkSurface = Color(0xFF15151B)
-val DarkSurfaceVariant = Color(0xFF1C1C24)
-val DarkSurfaceElevated = Color(0xFF23232D)
-val DarkOutline = Color(0xFF2C2C38)
-val DarkTextPrimary = Color(0xFFFFFFFF)
-val DarkTextSecondary = Color(0xFFB3B3B3)
+// Dark Theme Surface Hierarchy — AnimeX theme (1.9.0): deep ink navy
+// surfaces (#0B1120 / #131C2E / #1B2740) with sky-blue identity.
+val DarkBackground = Color(0xFF0B1120)
+val DarkSurface = Color(0xFF131C2E)
+val DarkSurfaceVariant = Color(0xFF1B2740)
+val DarkSurfaceElevated = Color(0xFF22314F)
+val DarkOutline = Color(0xFF2A3A52)
+val DarkTextPrimary = Color(0xFFF1F5F9)
+val DarkTextSecondary = Color(0xFFB6C2D2)
 
-// Light Theme Surface Hierarchy (kept for the system light scheme)
-val LightBackground = Color(0xFFF8F8FA)
+// Light Theme Surface Hierarchy — AnimeX theme (1.9.0): paper white.
+val LightBackground = Color(0xFFF6F9FC)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFEEEFF3)
-val LightSurfaceElevated = Color(0xFFE2E2EA)
-val LightOutline = Color(0xFFC7C7D1)
-val LightVioletPrimary = Color(0xFF6D28D9)
-val LightVioletSecondary = Color(0xFF6428D4)
-val LightTextPrimary = Color(0xFF131318)
-val LightTextSecondary = Color(0xFF55555F)
+val LightSurfaceVariant = Color(0xFFE8EFF6)
+val LightSurfaceElevated = Color(0xFFDCE7F2)
+val LightOutline = Color(0xFFCBD8E4)
+val LightVioletPrimary = Color(0xFF0284C7)
+val LightVioletSecondary = Color(0xFF0284C7)
+val LightTextPrimary = Color(0xFF0F172A)
+val LightTextSecondary = Color(0xFF51637A)

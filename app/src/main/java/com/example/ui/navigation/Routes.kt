@@ -90,3 +90,23 @@ data object AboutRoute
 
 @Serializable
 data object SupportRoute
+
+/** 1.9.0 (AnimeX theme): chat list (public room + watch rooms). */
+@Serializable
+data object CommunityChatRoute
+
+/** 1.9.0 (AnimeX theme): the live public community chat room. */
+@Serializable
+data object ChatRoomRoute
+
+/** 1.9.0 (AnimeX theme): Watch Together room list. */
+@Serializable
+data object WatchRoomsRoute
+
+/** 1.9.0 (AnimeX theme): one Watch Together room. */
+@Serializable
+data class WatchRoomRoute(val roomId: String)
+
+/** 1.9.0 (AnimeX theme): points Rewards & Shop. */
+@Serializable
+data object ShopRoute

@@ -121,6 +121,76 @@ fun onGoogleSignInClicked(
     }
 }
 
+/**
+ * Email + password auth (1.9.0): the AnimeX theme's Login/Register
+ * screens carry real email forms, and the Firebase project has
+ * Email/Password sign-in enabled, so these are wired to the same
+ * Firebase Auth the Google flow uses. Profile provisioning happens
+ * centrally in AnifamNavHost via ensureUserProfile, exactly as for
+ * Google accounts.
+ */
+fun signInWithEmail(
+    email: String,
+    password: String,
+    scope: CoroutineScope,
+    onAuthSuccess: () -> Unit,
+    onAuthError: (String) -> Unit
+) {
+    scope.launch {
+        try {
+            Firebase.auth.signInWithEmailAndPassword(email.trim(), password).await()
+            onAuthSuccess()
+        } catch (e: Exception) {
+            Log.e(AUTH_TAG, "Email sign-in failed", e)
+            onAuthError(e.localizedMessage ?: "Sign in failed")
+        }
+    }
+}
+
+fun registerWithEmail(
+    displayName: String,
+    email: String,
+    password: String,
+    scope: CoroutineScope,
+    onAuthSuccess: () -> Unit,
+    onAuthError: (String) -> Unit
+) {
+    scope.launch {
+        try {
+            val result = Firebase.auth
+                .createUserWithEmailAndPassword(email.trim(), password)
+                .await()
+            val name = displayName.trim()
+            if (name.isNotBlank()) {
+                val request = com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                    .setDisplayName(name)
+                    .build()
+                result.user?.updateProfile(request)?.await()
+            }
+            onAuthSuccess()
+        } catch (e: Exception) {
+            Log.e(AUTH_TAG, "Email registration failed", e)
+            onAuthError(e.localizedMessage ?: "Registration failed")
+        }
+    }
+}
+
+fun sendPasswordResetEmail(
+    email: String,
+    scope: CoroutineScope,
+    onResult: (String) -> Unit
+) {
+    scope.launch {
+        try {
+            Firebase.auth.sendPasswordResetEmail(email.trim()).await()
+            onResult("Password reset email sent — check your inbox.")
+        } catch (e: Exception) {
+            Log.e(AUTH_TAG, "Password reset failed", e)
+            onResult(e.localizedMessage ?: "Could not send the reset email")
+        }
+    }
+}
+
 fun signOut(
     credentialManager: CredentialManager,
     scope: CoroutineScope,

@@ -20,15 +20,14 @@ data class AccentPreset(
     val color: Color
 )
 
+/** 1.9.0: preset list replaced with the AnimeX theme's own accent
+ *  presets (Sky Blue first — the theme identity). Custom colours from
+ *  the picker still work exactly as before. */
 val ACCENT_PRESETS: List<AccentPreset> = listOf(
     AccentPreset("Sky Blue", KairoxSky),
-    AccentPreset("Electric Violet", KairoxViolet),
-    AccentPreset("Netflix Red", KairoxRed),
-    AccentPreset("Crimson", Color(0xFFFF1744)),
-    AccentPreset("Blue", Color(0xFF2196F3)),
-    AccentPreset("Cyan", Color(0xFF00B8D4)),
-    AccentPreset("Emerald", AnifamEmerald),
-    AccentPreset("Amber", Color(0xFFFFB300)),
-    AccentPreset("Orange", Color(0xFFFF7A00)),
-    AccentPreset("Rose", AnifamRose)
+    AccentPreset("White Ice", Color(0xFFE0F2FE)),
+    AccentPreset("Violet", KairoxViolet),
+    AccentPreset("Emerald", Color(0xFF34D399)),
+    AccentPreset("Amber", Color(0xFFFBBF24)),
+    AccentPreset("Pink", Color(0xFFF472B6))
 )

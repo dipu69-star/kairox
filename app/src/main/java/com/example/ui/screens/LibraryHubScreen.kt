@@ -29,7 +29,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -52,12 +51,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.model.Anime
 import com.example.data.model.UiState
 import com.example.data.model.WatchHistoryEntry
 import com.example.ui.components.AnifamAsyncImage
 import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.KaiRoxStatItem
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.XChip
+import com.example.ui.components.XEmptyState
+import com.example.ui.components.XPosterArt
+import com.example.ui.components.XSectionHeader
+import com.example.ui.components.XSmallBadge
 import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.LibraryHubData
 import com.example.ui.viewmodel.LibraryHubViewModel
@@ -172,7 +177,7 @@ private fun LibraryContent(
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -229,6 +234,7 @@ private fun LibraryContent(
                 ) {
                     KaiRoxStatItem(value = data.items.size.toString(), label = "Titles")
                     KaiRoxStatItem(value = data.episodesWatched.toString(), label = "Episodes seen")
+                    KaiRoxStatItem(value = data.completedEpisodes.toString(), label = "Completed")
                     KaiRoxStatItem(
                         value = data.continueWatching.size.toString(),
                         label = "In progress"
@@ -244,7 +250,7 @@ private fun LibraryContent(
         if (data.continueWatching.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
-                    SectionHeader(title = "Continue Watching")
+                    XSectionHeader(title = "Continue Watching")
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(data.continueWatching.take(12), key = { it.episodeId }) { entry ->
                             ContinueCard(
@@ -262,33 +268,17 @@ private fun LibraryContent(
         item(span = { GridItemSpan(maxLineSpan) }) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    FilterChip(
-                        selected = selectedShelf == null,
-                        onClick = { onSelectShelf(null) },
-                        label = { Text("All (${data.items.size})") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = KairoxAccent,
-                            selectedLabelColor = Color.White
-                        )
-                    )
+                    XChip(label = "All (${data.items.size})", active = selectedShelf == null) { onSelectShelf(null) }
                 }
                 items(LibraryShelf.entries, key = { it.name }) { shelf ->
-                    FilterChip(
-                        selected = selectedShelf == shelf,
-                        onClick = { onSelectShelf(shelf) },
-                        label = { Text("${shelf.label} (${data.countFor(shelf)})") },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = KairoxAccent,
-                            selectedLabelColor = Color.White
-                        )
-                    )
+                    XChip(label = "${shelf.label} (${data.countFor(shelf)})", active = selectedShelf == shelf) { onSelectShelf(shelf) }
                 }
             }
         }
 
         if (visibleItems.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                AnifamEmptyState(
+                XEmptyState(
                     title = when (selectedShelf) {
                         null -> "Your library is empty"
                         LibraryShelf.WATCHING -> "Nothing in Watching yet"
@@ -316,10 +306,10 @@ private fun LibraryContent(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column {
                     Spacer(modifier = Modifier.height(4.dp))
-                    SectionHeader(
+                    XSectionHeader(
                         title = "Recently Watched",
-                        actionLabel = "Clear",
-                        onActionClick = onClearHistory
+                        action = "Clear",
+                        onAction = onClearHistory
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         data.history.take(15).forEach { entry ->
@@ -358,11 +348,14 @@ private fun LibraryGridItem(
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .clickable { onClick() }
         ) {
-            AnifamAsyncImage(
-                url = item.posterUrl,
-                contentDescription = item.animeTitle,
-                modifier = Modifier.fillMaxSize()
+            XPosterArt(
+                anime = Anime(id = item.animeId, title = item.animeTitle, posterUrl = item.posterUrl),
+                modifier = Modifier.fillMaxSize(),
+                showTitle = false
             )
+            Box(modifier = Modifier.align(Alignment.TopStart).padding(6.dp)) {
+                XSmallBadge(text = item.shelf.label.uppercase(), accent = true)
+            }
             IconButton(
                 onClick = { menuOpen = true },
                 modifier = Modifier

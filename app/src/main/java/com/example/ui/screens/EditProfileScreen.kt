@@ -231,9 +231,10 @@ fun EditProfileScreen(
                     Button(
                         onClick = onOpenAuth,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = KairoxAccent,
-                            contentColor = Color.White
-                        )
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Text("Sign In")
                     }
@@ -276,8 +277,15 @@ fun EditProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Live preview of the header as it will look (1.7.3:
-                    // no banner — avatar, name and bio only).
-                    Column {
+                    // no banner — avatar, name and bio only). 1.9.0: the
+                    // preview sits in an AnimeX-style surface card.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(14.dp)
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             ProfileAvatar(
                                 name = displayName.ifBlank { "Anime Fan" },
@@ -475,8 +483,8 @@ fun EditProfileScreen(
                         },
                         enabled = !saving && !processingImage && displayName.isNotBlank(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = KairoxAccent,
-                            contentColor = Color.White
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier

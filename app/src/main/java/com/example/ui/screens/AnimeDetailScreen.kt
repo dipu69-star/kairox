@@ -36,8 +36,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,7 +46,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -72,27 +69,32 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.Anime
 import com.example.data.model.Episode
 import com.example.data.model.UiState
+import com.example.data.model.WatchHistoryEntry
 import com.example.data.model.WatchlistStatus
 import com.example.ui.components.AnifamAsyncImage
-import com.example.ui.components.AnifamEmptyState
 import com.example.ui.components.AnifamErrorState
 import com.example.ui.components.EpisodeDownloadButton
-import com.example.ui.components.KaiRoxPosterCard
-import com.example.ui.components.SectionHeader
+import com.example.ui.components.XAnimeRail
+import com.example.ui.components.XBackdropArt
+import com.example.ui.components.XChip
+import com.example.ui.components.XEmptyState
+import com.example.ui.components.XPosterArt
+import com.example.ui.components.XSectionHeader
+import com.example.ui.components.XSmallBadge
 import com.example.ui.theme.AnifamAmber
 import com.example.ui.theme.KairoxAccent
 import com.example.ui.viewmodel.AnimeDetailViewModel
 import java.util.Locale
 
 /**
- * Anime details (1.7.0 rebuild, spec §4): banner header, poster + meta,
- * Watch Now / My List (all five library statuses) / Favorite / Share /
- * Episodes actions, synopsis, a facts grid (status, format, year,
- * episodes, rating, audio + subtitle availability from the episode
- * records), season selector with a searchable paginated episode list,
- * and related titles by shared genre. Rows with no underlying catalog
- * data (e.g. studio/director — not stored in the catalog) are omitted,
- * never invented.
+ * Anime details (1.9.0, AnimeX theme): backdrop header with gradient
+ * fade, poster + title block, Watch Now / watchlist status menu /
+ * Favorite / Share actions, synopsis, genre chips, a details list
+ * (status, format, year, episodes, rating, audio + subtitle
+ * availability derived from the episode records), season chips with a
+ * searchable paginated episode list, and a related rail. Rows with no
+ * underlying catalog data are omitted, never invented. The Episode
+ * model carries no filler flag, so no FILLER badge is rendered.
  */
 @Composable
 fun AnimeDetailScreen(
@@ -131,7 +133,7 @@ fun AnimeDetailScreen(
                 Column(modifier = Modifier.fillMaxSize()) {
                     DetailBackBar(onBack = onBack)
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        AnifamEmptyState(
+                        XEmptyState(
                             title = "Couldn't load this title",
                             subtitle = current.message
                         )
@@ -145,12 +147,13 @@ fun AnimeDetailScreen(
                 val displayedEpisodes = episodeSearchResults ?: episodesState.episodes
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 28.dp),
+                    contentPadding = PaddingValues(bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
                     item {
                         DetailHeader(
                             anime = anime,
+                            episodes = episodesState.episodes,
                             onBack = onBack
                         )
                     }
@@ -182,30 +185,22 @@ fun AnimeDetailScreen(
                     if (anime.synopsis.isNotBlank()) {
                         item {
                             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                                Text(
-                                    text = "Synopsis",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
                                 ExpandableSynopsis(text = anime.synopsis)
                             }
                         }
                     }
                     item {
-                        FactsGrid(
+                        DetailsBlock(
                             anime = anime,
                             episodes = episodesState.episodes
                         )
                     }
                     item {
                         Column {
-                            SectionHeader(
+                            XSectionHeader(
                                 title = "Episodes",
-                                actionLabel = "View all",
-                                onActionClick = {
+                                action = "View all",
+                                onAction = {
                                     onOpenEpisodesScreen(anime.id, episodesState.selectedSeasonId)
                                 }
                             )
@@ -216,20 +211,12 @@ fun AnimeDetailScreen(
                                     modifier = Modifier.padding(bottom = 8.dp)
                                 ) {
                                     items(data.seasons, key = { it.id }) { season ->
-                                        FilterChip(
-                                            selected = episodesState.selectedSeasonId == season.id,
-                                            onClick = { viewModel.selectSeason(season.id) },
-                                            label = {
-                                                Text(
-                                                    season.title.ifBlank {
-                                                        "Season ${season.seasonNumber}"
-                                                    }
-                                                )
+                                        XChip(
+                                            label = season.title.ifBlank {
+                                                "Season ${season.seasonNumber}"
                                             },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = KairoxAccent,
-                                                selectedLabelColor = Color.White
-                                            )
+                                            active = episodesState.selectedSeasonId == season.id,
+                                            onClick = { viewModel.selectSeason(season.id) }
                                         )
                                     }
                                 }
@@ -270,7 +257,7 @@ fun AnimeDetailScreen(
                                 }
 
                                 displayedEpisodes.isEmpty() -> {
-                                    AnifamEmptyState(
+                                    XEmptyState(
                                         title = "No episodes yet",
                                         subtitle = if (episodeSearchQuery.isNotBlank()) {
                                             "No episode matches your search in this season."
@@ -286,15 +273,7 @@ fun AnimeDetailScreen(
                                             EpisodeRow(
                                                 episode = episode,
                                                 anime = anime,
-                                                progress = data.historyByEpisodeId[episode.id]?.let { entry ->
-                                                    if (entry.durationMs > 0L) {
-                                                        (entry.positionMs.toFloat() / entry.durationMs.toFloat())
-                                                            .coerceIn(0f, 1f)
-                                                    } else {
-                                                        (entry.progressPercent.toFloat() / 100f)
-                                                            .coerceIn(0f, 1f)
-                                                    }
-                                                },
+                                                progress = watchedProgress(data.historyByEpisodeId[episode.id]),
                                                 resumeMs = data.historyByEpisodeId[episode.id]?.positionMs ?: -1L,
                                                 onPlay = { posMs ->
                                                     onPlayEpisode(anime.id, episode.id, posMs)
@@ -306,7 +285,8 @@ fun AnimeDetailScreen(
                                                 onClick = { viewModel.loadMoreEpisodes() },
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                                shape = RoundedCornerShape(12.dp)
                                             ) {
                                                 Text(
                                                     if (episodesState.isLoadingMore) {
@@ -324,19 +304,8 @@ fun AnimeDetailScreen(
                     }
                     if (related.isNotEmpty()) {
                         item {
-                            Column {
-                                SectionHeader(title = "More Like This")
-                                LazyRow(
-                                    contentPadding = PaddingValues(horizontal = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    items(related, key = { it.id }) { other ->
-                                        KaiRoxPosterCard(
-                                            anime = other,
-                                            onClick = { onAnimeClick?.invoke(other.id) }
-                                        )
-                                    }
-                                }
+                            XAnimeRail(title = "More Like This", items = related) { other ->
+                                onAnimeClick?.invoke(other.id)
                             }
                         }
                     }
@@ -349,6 +318,35 @@ fun AnimeDetailScreen(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 16.dp)
         )
+    }
+}
+
+/** Watched fraction (0f..1f) for one episode from its history entry. */
+private fun watchedProgress(entry: WatchHistoryEntry?): Float? =
+    entry?.let {
+        if (it.durationMs > 0L) {
+            (it.positionMs.toFloat() / it.durationMs.toFloat()).coerceIn(0f, 1f)
+        } else {
+            (it.progressPercent.toFloat() / 100f).coerceIn(0f, 1f)
+        }
+    }
+
+/**
+ * Short audio-availability label ("Dub & Sub" / "English Dub" /
+ * "Subtitled") derived from the episodes' audioType classification —
+ * the same derivation the details list uses. Null when no episode
+ * carries a classification.
+ */
+private fun audioShortLabel(episodes: List<Episode>): String? {
+    val audioKinds = episodes.map { it.audioType.trim().lowercase() }
+        .filter { it.isNotBlank() }.distinct()
+    return when {
+        audioKinds.any { it.contains("dub") } && audioKinds.any { it.contains("sub") } ->
+            "Dub & Sub"
+
+        audioKinds.any { it.contains("dub") } -> "English Dub"
+        audioKinds.any { it.contains("sub") } -> "Subtitled"
+        else -> null
     }
 }
 
@@ -372,27 +370,23 @@ private fun DetailBackBar(onBack: () -> Unit) {
 }
 
 @Composable
-private fun DetailHeader(anime: Anime, onBack: () -> Unit) {
+private fun DetailHeader(anime: Anime, episodes: List<Episode>, onBack: () -> Unit) {
     val context = LocalContext.current
     Column {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(16f / 8.5f)
+                .aspectRatio(16f / 9f)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
-            AnifamAsyncImage(
-                url = anime.bannerUrl.ifBlank { anime.posterUrl },
-                contentDescription = anime.title,
-                modifier = Modifier.fillMaxSize()
-            )
+            XBackdropArt(anime = anime, modifier = Modifier.fillMaxSize())
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                Color.Black.copy(alpha = 0.35f),
+                                Color.Black.copy(alpha = 0.25f),
                                 Color.Transparent,
                                 MaterialTheme.colorScheme.background
                             )
@@ -448,21 +442,17 @@ private fun DetailHeader(anime: Anime, onBack: () -> Unit) {
             Box(
                 modifier = Modifier
                     .width(104.dp)
-                    .aspectRatio(0.68f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .aspectRatio(0.70f)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
             ) {
-                AnifamAsyncImage(
-                    url = anime.posterUrl,
-                    contentDescription = anime.title,
-                    modifier = Modifier.fillMaxSize()
-                )
+                XPosterArt(anime = anime, modifier = Modifier.fillMaxSize())
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = anime.title,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
@@ -470,82 +460,62 @@ private fun DetailHeader(anime: Anime, onBack: () -> Unit) {
                 if (anime.alternateTitle.isNotBlank() &&
                     !anime.alternateTitle.equals(anime.title, ignoreCase = true)
                 ) {
-                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = anime.alternateTitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (anime.rating > 0.0) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = null,
-                                tint = AnifamAmber,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text(
-                                text = String.format(Locale.US, "%.1f", anime.rating),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                        }
-                    }
-                    if (anime.releaseYear > 0L) {
-                        Text(
-                            text = anime.releaseYear.toString(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                Spacer(modifier = Modifier.height(6.dp))
+                if (anime.rating > 0.0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Star,
+                            contentDescription = null,
+                            tint = AnifamAmber,
+                            modifier = Modifier.size(16.dp)
                         )
-                    }
-                    if (anime.episodeCount > 0L) {
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
-                            text = "${anime.episodeCount} EP",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = String.format(Locale.US, "%.1f", anime.rating),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onBackground
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (anime.type.isNotBlank()) {
-                        MetaChip(text = anime.type.uppercase(Locale.US))
+                val metaLine = buildList {
+                    if (anime.releaseYear > 0L) add(anime.releaseYear.toString())
+                    if (anime.type.isNotBlank()) add(anime.type.uppercase(Locale.US))
+                    add(if (anime.status.equals("completed", true)) "Completed" else "Ongoing")
+                    if (anime.ageRating.isNotBlank()) add(anime.ageRating)
+                }.joinToString(" · ")
+                Text(
+                    text = metaLine,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val episodesLine = buildString {
+                    if (anime.episodeCount > 0L) {
+                        append("${anime.episodeCount} episode")
+                        if (anime.episodeCount != 1L) append("s")
                     }
-                    MetaChip(
-                        text = if (anime.status.equals("completed", true)) "Completed" else "Ongoing"
+                    val audio = audioShortLabel(episodes)
+                    if (audio != null) {
+                        if (isNotEmpty()) append(" · ")
+                        append(audio)
+                    }
+                }
+                if (episodesLine.isNotBlank()) {
+                    Text(
+                        text = episodesLine,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (anime.ageRating.isNotBlank()) {
-                        MetaChip(text = anime.ageRating)
-                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MetaChip(text: String) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(6.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
-        )
     }
 }
 
@@ -555,7 +525,7 @@ private fun DetailActions(
     watchlistStatus: WatchlistStatus?,
     localShelf: String?,
     isFavorite: Boolean,
-    resumeEntry: com.example.data.model.WatchHistoryEntry?,
+    resumeEntry: WatchHistoryEntry?,
     firstEpisode: Episode?,
     onPlay: (episodeId: String, positionMs: Long) -> Unit,
     onSetStatus: (WatchlistStatus) -> Unit,
@@ -570,7 +540,7 @@ private fun DetailActions(
         localShelf == "on_hold" -> "On Hold"
         localShelf == "dropped" -> "Dropped"
         watchlistStatus != null -> watchlistStatus.label
-        else -> "My List"
+        else -> "Watchlist"
     }
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
         Row(
@@ -591,8 +561,10 @@ private fun DetailActions(
                     containerColor = KairoxAccent,
                     contentColor = Color.White
                 ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.weight(1f)
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
@@ -600,12 +572,16 @@ private fun DetailActions(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(if (resumeEntry != null) "Resume" else "Watch Now")
+                Text(
+                    text = if (resumeEntry != null) "Resume" else "Watch Now",
+                    fontWeight = FontWeight.Bold
+                )
             }
             Box {
                 OutlinedButton(
                     onClick = { menuOpen = true },
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.height(48.dp)
                 ) {
                     Icon(
                         imageVector = if (inList) Icons.Filled.Check else Icons.Filled.Add,
@@ -622,23 +598,48 @@ private fun DetailActions(
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text("Watching") },
-                        onClick = { menuOpen = false; onSetStatus(WatchlistStatus.WATCHING) }
+                        onClick = { menuOpen = false; onSetStatus(WatchlistStatus.WATCHING) },
+                        trailingIcon = if (watchlistStatus == WatchlistStatus.WATCHING) {
+                            { Icon(Icons.Filled.Check, contentDescription = null) }
+                        } else {
+                            null
+                        }
                     )
                     DropdownMenuItem(
                         text = { Text("Plan to Watch") },
-                        onClick = { menuOpen = false; onSetStatus(WatchlistStatus.PLAN_TO_WATCH) }
+                        onClick = { menuOpen = false; onSetStatus(WatchlistStatus.PLAN_TO_WATCH) },
+                        trailingIcon = if (watchlistStatus == WatchlistStatus.PLAN_TO_WATCH) {
+                            { Icon(Icons.Filled.Check, contentDescription = null) }
+                        } else {
+                            null
+                        }
                     )
                     DropdownMenuItem(
                         text = { Text("Completed") },
-                        onClick = { menuOpen = false; onSetStatus(WatchlistStatus.COMPLETED) }
+                        onClick = { menuOpen = false; onSetStatus(WatchlistStatus.COMPLETED) },
+                        trailingIcon = if (watchlistStatus == WatchlistStatus.COMPLETED) {
+                            { Icon(Icons.Filled.Check, contentDescription = null) }
+                        } else {
+                            null
+                        }
                     )
                     DropdownMenuItem(
                         text = { Text("On Hold") },
-                        onClick = { menuOpen = false; onSetLocalShelf("on_hold") }
+                        onClick = { menuOpen = false; onSetLocalShelf("on_hold") },
+                        trailingIcon = if (localShelf == "on_hold") {
+                            { Icon(Icons.Filled.Check, contentDescription = null) }
+                        } else {
+                            null
+                        }
                     )
                     DropdownMenuItem(
                         text = { Text("Dropped") },
-                        onClick = { menuOpen = false; onSetLocalShelf("dropped") }
+                        onClick = { menuOpen = false; onSetLocalShelf("dropped") },
+                        trailingIcon = if (localShelf == "dropped") {
+                            { Icon(Icons.Filled.Check, contentDescription = null) }
+                        } else {
+                            null
+                        }
                     )
                     if (inList) {
                         DropdownMenuItem(
@@ -650,7 +651,8 @@ private fun DetailActions(
             }
             OutlinedButton(
                 onClick = onToggleFavorite,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.height(48.dp)
             ) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
@@ -663,7 +665,7 @@ private fun DetailActions(
         Spacer(modifier = Modifier.height(10.dp))
         OutlinedButton(
             onClick = onOpenEpisodes,
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("View Episodes")
@@ -677,7 +679,7 @@ private fun ExpandableSynopsis(text: String) {
     Column {
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = if (expanded) Int.MAX_VALUE else 4,
             overflow = TextOverflow.Ellipsis
@@ -696,16 +698,9 @@ private fun ExpandableSynopsis(text: String) {
 }
 
 @Composable
-private fun FactsGrid(anime: Anime, episodes: List<Episode>) {
-    val audioKinds = episodes.map { it.audioType.trim().lowercase() }
-        .filter { it.isNotBlank() }.distinct()
-    val baseAudioLabel = when {
-        audioKinds.any { it.contains("dub") } && audioKinds.any { it.contains("sub") } ->
-            "Dub & Sub"
-
-        audioKinds.any { it.contains("dub") } -> "English Dub"
-        audioKinds.any { it.contains("sub") } -> "Subtitled (Japanese audio)"
-        else -> null
+private fun DetailsBlock(anime: Anime, episodes: List<Episode>) {
+    val baseAudioLabel = audioShortLabel(episodes)?.let {
+        if (it == "Subtitled") "Subtitled (Japanese audio)" else it
     }
     // Extra audio languages probed from the actual episode files
     // (audioLanguages), beyond the English/Japanese pair the dub/sub
@@ -750,75 +745,51 @@ private fun FactsGrid(anime: Anime, episodes: List<Episode>) {
         if (subLabel != null) add("Subtitles" to subLabel)
     }
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-        Text(
-            text = "Details",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        facts.chunked(2).forEach { pair ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                pair.forEach { (label, value) ->
-                    FactCell(label = label, value = value, modifier = Modifier.weight(1f))
-                }
-                if (pair.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-        }
         if (anime.genreNames.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "Genres",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(anime.genreNames, key = { it }) { genre ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(50)
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = genre,
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(14.dp))
+        }
+        facts.forEach { (label, value) ->
+            MetaRow(label = label, value = value)
         }
     }
 }
 
 @Composable
-private fun FactCell(label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(10.dp)
+private fun MetaRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(120.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -834,12 +805,12 @@ private fun EpisodeRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onPlay(if (progress != null && progress < 0.95f) resumeMs else -1L) }
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .width(118.dp)
+                .width(104.dp)
                 .aspectRatio(16f / 9f)
                 .clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -852,16 +823,16 @@ private fun EpisodeRow(
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(30.dp)
+                    .size(26.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Color(0x990B0B0E)),
+                    .background(Color.Black.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
                     contentDescription = "Play",
                     tint = Color.White,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
             if (progress != null) {
@@ -879,8 +850,8 @@ private fun EpisodeRow(
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "${episode.episodeNumber}. ${episode.title.ifBlank { "Episode ${episode.episodeNumber}" }}",
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                text = "E${episode.episodeNumber} · ${episode.title.ifBlank { "Episode ${episode.episodeNumber}" }}",
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -888,10 +859,7 @@ private fun EpisodeRow(
             val sub = buildString {
                 append("S${episode.seasonNumber} E${episode.episodeNumber}")
                 if (episode.durationSeconds > 0L) {
-                    append(" • ${episode.durationSeconds / 60} min")
-                }
-                if (episode.audioType.isNotBlank()) {
-                    append(" • ${episode.audioType.replaceFirstChar { it.uppercase() }}")
+                    append(" · ${episode.durationSeconds / 60} min")
                 }
             }
             Text(
@@ -899,6 +867,20 @@ private fun EpisodeRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            val audioKind = episode.audioType.trim().lowercase()
+            if (audioKind.isNotBlank()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(top = 3.dp)
+                ) {
+                    if (audioKind.contains("sub")) {
+                        XSmallBadge("SUB")
+                    }
+                    if (audioKind.contains("dub")) {
+                        XSmallBadge("DUB", accent = true)
+                    }
+                }
+            }
         }
         EpisodeDownloadButton(
             episode = episode,
@@ -910,8 +892,8 @@ private fun EpisodeRow(
 }
 
 /**
- * Full episodes screen (1.7.0): season chips + the complete paginated
- * episode list for one title, reusing the detail view model.
+ * Full episodes screen: season chips + the complete paginated episode
+ * list for one title, reusing the detail view model.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -966,18 +948,10 @@ fun EpisodesListScreen(
                         modifier = Modifier.padding(bottom = 8.dp)
                     ) {
                         items(seasons, key = { it.id }) { season ->
-                            FilterChip(
-                                selected = episodesState.selectedSeasonId == season.id,
-                                onClick = { viewModel.selectSeason(season.id) },
-                                label = {
-                                    Text(
-                                        season.title.ifBlank { "Season ${season.seasonNumber}" }
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = KairoxAccent,
-                                    selectedLabelColor = Color.White
-                                )
+                            XChip(
+                                label = season.title.ifBlank { "Season ${season.seasonNumber}" },
+                                active = episodesState.selectedSeasonId == season.id,
+                                onClick = { viewModel.selectSeason(season.id) }
                             )
                         }
                     }
@@ -1008,7 +982,7 @@ fun EpisodesListScreen(
 
                 episodesState.episodes.isEmpty() -> {
                     item {
-                        AnifamEmptyState(
+                        XEmptyState(
                             title = "No episodes yet",
                             subtitle = "Episodes for this title haven't been added yet."
                         )
@@ -1022,14 +996,7 @@ fun EpisodesListScreen(
                             EpisodeRow(
                                 episode = episode,
                                 anime = anime,
-                                progress = historyMap[episode.id]?.let { entry ->
-                                    if (entry.durationMs > 0L) {
-                                        (entry.positionMs.toFloat() / entry.durationMs.toFloat())
-                                            .coerceIn(0f, 1f)
-                                    } else {
-                                        (entry.progressPercent.toFloat() / 100f).coerceIn(0f, 1f)
-                                    }
-                                },
+                                progress = watchedProgress(historyMap[episode.id]),
                                 resumeMs = historyMap[episode.id]?.positionMs ?: -1L,
                                 onPlay = { posMs ->
                                     onPlayEpisode(anime.id, episode.id, posMs)
@@ -1043,7 +1010,8 @@ fun EpisodesListScreen(
                                 onClick = { viewModel.loadMoreEpisodes() },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                shape = RoundedCornerShape(12.dp)
                             ) {
                                 Text(
                                     if (episodesState.isLoadingMore) "Loading…" else "Load more episodes"
